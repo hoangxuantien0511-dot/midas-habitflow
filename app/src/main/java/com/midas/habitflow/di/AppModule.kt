@@ -3,8 +3,20 @@ package com.midas.habitflow.di
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.analytics.analytics
+import com.google.firebase.remoteconfig.remoteConfig
+import com.midas.habitflow.BuildConfig
+import com.midas.habitflow.ads.AdClock
+import com.midas.habitflow.ads.AndroidNetworkStatus
+import com.midas.habitflow.ads.NetworkStatus
+import com.midas.habitflow.ads.SystemAdClock
 import com.midas.habitflow.core.time.AndroidTimeProvider
 import com.midas.habitflow.core.time.TimeProvider
+import com.midas.habitflow.data.firebase.CompositeAnalyticsTracker
+import com.midas.habitflow.data.firebase.FirebaseAnalyticsTracker
+import com.midas.habitflow.data.firebase.FirebaseFeatureFlagRepository
 import com.midas.habitflow.data.firebase.LocalFeatureFlagRepository
 import com.midas.habitflow.data.firebase.LogcatAnalyticsTracker
 import com.midas.habitflow.data.prefs.userPreferencesDataStore
@@ -59,20 +71,49 @@ abstract class AppModule {
 
     @Binds
     @Singleton
-    abstract fun bindFeatureFlagRepository(impl: LocalFeatureFlagRepository): FeatureFlagRepository
-
-    @Binds
-    @Singleton
     abstract fun bindUserPreferencesRepository(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
 
     @Binds
     @Singleton
-    abstract fun bindAnalyticsTracker(impl: LogcatAnalyticsTracker): AnalyticsTracker
+    abstract fun bindAdClock(impl: SystemAdClock): AdClock
+
+    @Binds
+    @Singleton
+    abstract fun bindNetworkStatus(impl: AndroidNetworkStatus): NetworkStatus
 
     companion object {
         @Provides
         @Singleton
         fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
             context.userPreferencesDataStore
+
+        @Provides
+        @Singleton
+        fun provideAnalyticsTracker(@ApplicationContext context: Context): AnalyticsTracker {
+            val logcat = LogcatAnalyticsTracker()
+            if (!BuildConfig.FIREBASE_ENABLED) return logcat
+            val firebase = runCatching {
+                if (FirebaseApp.getApps(context).isEmpty()) return@runCatching null
+                FirebaseAnalyticsTracker(Firebase.analytics)
+            }.getOrNull() ?: return logcat
+            return CompositeAnalyticsTracker(listOf(logcat, firebase))
+        }
+
+        @Provides
+        @Singleton
+        fun provideFeatureFlagRepository(
+            @ApplicationContext context: Context,
+            analyticsTracker: AnalyticsTracker,
+        ): FeatureFlagRepository {
+            if (!BuildConfig.FIREBASE_ENABLED) return LocalFeatureFlagRepository()
+            return runCatching {
+                if (FirebaseApp.getApps(context).isEmpty()) return@runCatching null
+                FirebaseFeatureFlagRepository(
+                    remoteConfig = Firebase.remoteConfig,
+                    analyticsTracker = analyticsTracker,
+                    debug = BuildConfig.DEBUG,
+                )
+            }.getOrNull() ?: LocalFeatureFlagRepository()
+        }
     }
 }
