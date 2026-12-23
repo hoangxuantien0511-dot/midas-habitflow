@@ -117,4 +117,5 @@ cd /d/MIDAS-HabitFlow
 
 ## 10. Trạng thái hiện tại
 
-Phase 0 đang hoàn tất và chờ Product Owner phê duyệt trước Phase 1. Xem `docs/PROGRESS.md` để biết trạng thái mới nhất, bằng chứng kiểm chứng và các blocker cần PO quyết định (Firebase project/`google-services.json`, tài khoản ad network, GitHub repo).
+- Phase 0: DONE — PO đã duyệt.
+- Phase 1: DONE (2026-12-23) — chờ PO phê duyệt trước Phase 2. Bằng chứng: `testDebugUnitTest` 55 pass, `connectedDebugAndroidTest` 6 pass trên Pixel_4, `lintDebug` 0 error/27 warning, `assembleDebug` OK + smoke launch. Xem `docs/PROGRESS.md` §9 để biết chi tiết, quyết định (TZ-11 anchor fix, compatibility typealias, dev fallback flags/analytics), phần chưa kiểm chứng và các blocker cần PO quyết định (Firebase project/`google-services.json`, tài khoản ad network, xử lý `Home.kt`/`LaunchAds.kt`/`factory/`, GitHub repo).

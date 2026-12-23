@@ -1,19 +1,19 @@
 # Progress — HabitFlow
 
-Cập nhật lần cuối: 2026-12-23 (Phase 0) · Người cập nhật: Lead Orchestrator (Qoder)
+Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead Orchestrator (Qoder)
 
 ## 1. Trạng thái tổng quan
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
-| Phase 0 — Initialization | **DONE — chờ PO phê duyệt** | Đã tạo tài liệu, AI workflow/skills, kiểm tra môi trường, commit docs; xem §2–§4 |
-| Phase 1 — Foundation & Domain | NOT_STARTED | Chờ PO duyệt |
-| Phase 2 — Core UX | NOT_STARTED | |
+| Phase 0 — Initialization | **DONE — PO đã duyệt** | Đã tạo tài liệu, AI workflow/skills, kiểm tra môi trường, commit docs; xem §2–§4 |
+| Phase 1 — Foundation & Domain | **DONE — chờ PO phê duyệt** | Build/test/lint xanh; 55 unit test + 6 androidTest pass; APK debug + smoke launch trên emulator; xem §9–§14 |
+| Phase 2 — Core UX | NOT_STARTED | Chờ PO duyệt Phase 1 |
 | Phase 3 — Monetization & Firebase | NOT_STARTED | Blocker: Firebase config, ad accounts (một phần) |
 | Phase 4 — QA & Hardening | NOT_STARTED | |
 | Phase 5 — Release & Submission | NOT_STARTED | Chờ PO duyệt push/nộp |
 
-**Gate hiện tại:** chờ Product Owner phê duyệt báo cáo Phase 0 trước khi bắt đầu Phase 1.
+**Gate hiện tại:** chờ Product Owner phê duyệt báo cáo Phase 1 trước khi bắt đầu Phase 2. Phase 2 có thể gộp gate với Phase 3 nếu PO đồng ý (theo `IMPLEMENTATION_PLAN.md`).
 
 ## 2. Kết quả kiểm tra môi trường (2026-12-23, thực tế đã chạy)
 
@@ -103,3 +103,72 @@ Cập nhật lần cuối: 2026-12-23 (Phase 0) · Người cập nhật: Lead O
 - Phase 1: thêm dependency, skeleton, theme, Room/DataStore/Hilt, `StreakCalculator` + tests; build + test có bằng chứng.
 - Phase 2: hoàn thiện UI flow; chạy emulator.
 - Báo cáo tại gate Phase 2 để xin duyệt Phase 3.
+
+---
+
+## 9. Phase 1 — Foundation & Domain (2026-12-23)
+
+**Trạng thái:** DONE — chờ PO phê duyệt. Không sửa/xóa `Home.kt`, `LaunchAds.kt`, `factory/` (vẫn untracked, không commit).
+
+### 9.1 Đã làm
+
+- **Build config (`app/build.gradle`):** thêm Compose plugin `2.1.0`, KSP `2.1.0-1.0.29`, Hilt `2.54` (+ `hilt-navigation-compose:1.2.0`), Room `2.6.1` + KSP + export schema, DataStore `1.1.1`, Lifecycle `2.8.7`, Navigation `2.8.5`, Activity Compose `1.9.3`, Coroutines Android `1.9.0`; giữ GMA Next-Gen `1.7.0`, Unity Ads `4.16.2`, Firebase BoM `34.5.0` (xem xét nâng ở Phase 3), google-services plugin `4.4.4` chỉ apply khi có `app/google-services.json`; androidTest: ext:junit `1.3.0`, runner `1.7.0`, core `1.7.0`, espresso `3.7.0`, room-ktx, coroutines-android, datastore-preferences.
+- **Skeleton & DI:** `HabitFlowApp` (`@HiltAndroidApp`, khai báo trong `AndroidManifest.xml`), `MainActivity` (`@AndroidEntryPoint`, edge-to-edge, placeholder hiển thị ngày theo `TimeProvider.observeToday()`), `di/AppModule` + `di/DatabaseModule` (bind singleton interface → implementation; DataStore `user_prefs`).
+- **Theme (`core/designsystem/Theme.kt`):** light/dark colors + typography theo `docs/UI_UX.md`.
+- **Time (`core/time`):** `TimeProvider`/`TodaySnapshot`; `AndroidTimeProvider` với `callbackFlow`: broadcast `ACTION_TIMEZONE_CHANGED`/`ACTION_DATE_CHANGED`/`ACTION_TIME_CHANGED` (API 33+ dùng `RECEIVER_NOT_EXPORTED`), `ProcessLifecycleOwner` ON_START, midnight ticker theo `ZonedDateTime`, emit snapshot ban đầu; `FakeTimeProvider` cho test.
+- **Domain model & repository interface:** `Habit`, `CheckIn`, `BridgeDay`, `ZoneObservation`, `StreakSummary`, `DayStatus`, `DayState`, `HabitWithProgress`, `AppFlags` (đủ 18 key/default theo `docs/ANALYTICS.md`); `HabitRepository`, `CheckInRepository`, `BridgeRepository`, `ClockStateRepository`, `PaywallRepository`, `FeatureFlagRepository`, `AnalyticsTracker`.
+- **Streak engine:** `StreakCalculator` (current/best/summary/last7Days), `TravelReconciler` (bridge theo `projectedPrevDate`, `MAX_BRIDGE_DAYS=2`, westbound không bridge).
+- **Data:** Room v1 (`habits`, `check_ins` unique `(habitId, localDate)` + FK CASCADE, `calendar_bridges` unique `(localDate, reason)`, `zone_observations` singleton id=1) + DAO + mappers + Room repositories; `DataStorePaywallRepository`; `LocalFeatureFlagRepository`; `LogcatAnalyticsTracker`; schema export `app/schemas/com.midas.habitflow.data.local.HabitFlowDatabase/1.json`.
+- **Use cases:** `ReconcileClockUseCase`, `ObserveTodayHabitsUseCase`, `CreateHabitUseCase` (validate trim/blank/40 ký tự/trùng không phân biệt hoa thường/bỏ qua habit archived; free limit theo `AppFlags` + premium/paywall disabled; analytics `habit_created`/`habit_create_failed`), `ToggleCheckInUseCase` (`toggle`, `checkIn` idempotent, `undo` idempotent; reconcile trước khi ghi; analytics `habit_checked_in`/`check_in_undone`), `PurchaseMockUseCase`, `ResetDemoUseCase`; Mutex cho create/toggle để tuần tự hóa.
+- **Compatibility:** `HabitCompatibility.kt` (`typealias Habit`) để `Home.kt` có sẵn compile mà không sửa; sẽ refactor/xóa ở Phase 2.
+- **Tests:** 55 unit test pure JUnit (fake repos + `runBlocking`), 6 androidTest (Room 5 + DataStore 1) trên emulator.
+
+### 9.2 Bằng chứng kiểm chứng thực tế (2026-12-23, chạy trong phiên)
+
+| Lệnh | Kết quả | Thời điểm/Ghi chú |
+|---|---|---|
+| `./gradlew compileDebugKotlin` | BUILD SUCCESSFUL | 1m 27s |
+| `./gradlew testDebugUnitTest` | BUILD SUCCESSFUL — 55 tests, 0 failed | Sau khi sửa lỗi test/anchor (xem §10) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL — `app/build/outputs/apk/debug/app-debug.apk` 19,232,862 bytes | 1m 42s |
+| `./gradlew connectedDebugAndroidTest` | BUILD SUCCESSFUL — 6 tests on Pixel_4(AVD) API 37 | Room 5 test + DataStore 1 test |
+| `./gradlew lintDebug` | BUILD SUCCESSFUL — 0 error, 27 warning | Chủ yếu newer-version, thiếu app icon; report `app/build/reports/lint-results-debug.html` |
+| `adb install -r` + `am start -W com.midas.habitflow/.MainActivity` | Status ok, COLD, TotalTime ~2405ms, topResumedActivity=MainActivity, không AndroidRuntime error | Ảnh `app/build/outputs/screenshots/phase1-main.png`: "HabitFlow", "Tiny wins, low guilt.", "Wednesday, Dec 23" |
+
+**Phạm vi test đã cover:** `StreakCalculator` (TZ-02..05, TZ-10, TZ-11, TZ-12, TZ-17, bridge/today/7-day states), `TravelReconciler` (TZ-08, TZ-10, TZ-12, TZ-15, TZ-16, cap 2 ngày), `ReconcileClockUseCase` (idempotent, analytics), `ToggleCheckInUseCase` (TZ-01, TZ-06, TZ-07, TZ-08, TZ-09, TZ-10, TZ-11, lỗi repo), `CreateHabitUseCase` (11 case), `ObserveTodayHabitsUseCase` (TZ-18), `PaywallUseCases`, `LocalFeatureFlagRepositoryTest` (18 defaults + Logcat format), androidTest TZ-06/07/08/19/20 + cascade/unique/singleton + DataStore persistence/reset.
+
+### 9.3 Chưa kiểm chứng / giới hạn (trung thực)
+
+- Chưa tích hợp và chưa kiểm chứng Firebase thật (`google-services.json` chưa có); hiện bind `LocalFeatureFlagRepository` + `LogcatAnalyticsTracker`.
+- Chưa kiểm chứng ads/interstitial/paywall UI (Phase 3); `LaunchAds.kt` có sẵn chưa được gọi từ `MainActivity` và chưa chạy thật.
+- Chưa có UI flow thật (onboarding/home/create/check-in) — Phase 2; smoke hiện tại chỉ là placeholder Compose đọc ngày.
+- TZ-13/14 (DST) mới đảm bảo ở logic `LocalDate` + TimeProvider, chưa có manual test đổi timezone/DST trên emulator (Phase 4).
+- Chưa chạy `connectedDebugAndroidTest` với cấu hình Firebase thật; chưa test process death/manual matrix.
+- Lint còn 27 warning không chặn build (newer-version, thiếu app icon).
+
+### 9.4 Quyết định kỹ thuật & trade-off trong Phase 1
+
+- **TZ-11 anchor fix:** pseudocode cũ ưu tiên `today in S` trước `today+1 in S` → trả 1 cho kịch bản check-in 12/03 Tokyo rồi về NY 11/03 và check-in 11/03, trái bảng §4.1 (kỳ vọng 2). Đã đảo ưu tiên `today+1` lên trước; TZ-10 vẫn 1; đã cập nhật `docs/TIMEZONE_STRATEGY.md` + test `StreakCalculatorTest.TZ-11`.
+- **`checkIn`/`undo` idempotent:** `toggle` bấm lần 2 là undo (theo §6), nhưng use case tách thêm `checkIn` (đảm bảo đã check-in) / `undo` để đáp ứng TZ-07 và tránh tạo trùng; analytics chỉ log khi có thay đổi thực.
+- **Không dùng `kotlinx-coroutines-test`/Mockito:** unit test dùng `runBlocking` + fake repo + `Flow.first()`; đơn giản, đủ kiểm chứng logic, tránh tải thêm dependency.
+- **Dev fallback flags/analytics:** default là `LocalFeatureFlagRepository` (defaults/override) và `LogcatAnalyticsTracker`; Phase 3 sẽ thêm implementation Firebase chọn theo điều kiện có `google-services.json`, không giả lập Firebase thật.
+- **Compatibility shim `HabitCompatibility.kt`:** giữ code `Home.kt` có sẵn compile mà không sửa; nợ kỹ thuật có chủ đích, xử lý ở Phase 2.
+- **Không edit Home.kt/LaunchAds.kt/factory/:** tôn trọng kế hoạch, không xóa/ghi đè công việc có sẵn; chờ PO xác nhận hướng sử dụng.
+- **Version selection:** chọn tổ hợp Hilt `2.54`, Room `2.6.1`, KSP `2.1.0-1.0.29`, DataStore `1.1.1`, Lifecycle `2.8.7` tương thích AGP `8.7.3`/Kotlin `2.1.0`, đã build/test xanh; chưa nâng Firebase BoM/Unity Ads cho đến Phase 3.
+
+### 9.5 Rủi ro & đề xuất cho PO
+
+- **Cần PO xác nhận `Home.kt`/`LaunchAds.kt`:** có tiếp tục phát triển/refactor vào Phase 2 (đề xuất: dùng domain model/use case mới, bỏ typealias) hay giữ nguyên bản nháp? Nếu PO muốn dùng `LaunchAds.kt` làm nền cho Phase 3, cần review API/version trước khi tích hợp.
+- **Cần PO xác nhận `factory/`:** giữ trong repo hay loại trước khi nộp (hiện không commit, không ảnh hưởng build).
+- **Firebase/ad accounts** vẫn là blocker Phase 3 (như §6); nên chốt sớm trong ngày 23–24/12.
+- Đề xuất: **duyệt Phase 1 và cho phép bắt đầu Phase 2**, có thể gộp báo cáo gate Phase 2 với Phase 3 nếu thời gian gấp.
+
+## 10. Lịch sử sửa lỗi đáng chú ý trong Phase 1
+
+- `ObserveTodayHabitsUseCaseTest` thiếu `val` cho tham số constructor fixture → compile error; đã sửa.
+- 4 unit test fail lần đầu: TZ-10/TZ-11 dùng `day(2)` thay vì `day(1)`; TZ-11 lộ lỗi thứ tự anchor (sửa implementation + docs); test `archived habit...` kỳ vọng `sortOrder=1` trong khi implementation tính theo active habits (kết quả đúng là 0, đã sửa test).
+
+## 11. File Phase 1 chính
+
+- Sửa: `app/build.gradle`, `app/src/main/AndroidManifest.xml`, `docs/TIMEZONE_STRATEGY.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/PROGRESS.md`, `AGENTS.md`.
+- Thêm: `app/src/main/java/com/midas/habitflow/{HabitFlowApp,MainActivity,HabitCompatibility}.kt`, `core/{designsystem,time}`, `domain/{model,repository,streak,usecase}`, `data/{local,prefs,repository,firebase}`, `di/`; `app/schemas/.../1.json`; `app/src/test/...` (11 file); `app/src/androidTest/...` (2 file).
+- Không commit: `Home.kt`, `LaunchAds.kt`, `factory/`, build output, screenshot (trong `app/build/` đã gitignore).

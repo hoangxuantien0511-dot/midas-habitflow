@@ -258,21 +258,17 @@ MainActivity.onCreate
 
 ## 10. Dependency versions
 
-### Đã có trong bootstrap repo
-- Android Gradle Plugin `8.7.3`; Kotlin `2.1.0`; Compose BOM `2024.12.01`; compileSdk/targetSdk `36`; minSdk `26`; Java 17.
-- GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`.
-- Unity Ads SDK `com.unity3d.ads:unity-ads:4.16.2` (cần rà soát phiên bản khi tích hợp; tài liệu mediation Next-Gen test với `4.22.0`; nếu dùng direct SDK, xác nhận lại compatibility với targetSdk 36 và API hiện có trước khi nâng).
-- Firebase BoM `34.5.0` trong bootstrap — **cần xem xét nâng lên `35.3.0`** (bản mới nhất kiểm tra ngày 2026-12-23, Remote Config `24.0.2` sửa lỗi realtime backoff; Analytics `24.0.0`; plugin `4.6.0`) khi triển khai Phase 3, sau khi xác nhận build/test.
-- JUnit `4.13.2`.
+### Đã chốt và build/test thực tế (2026-12-23, Phase 1)
+- Build: Android Gradle Plugin `8.7.3`; Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.4.4` (chỉ apply khi có `app/google-services.json`); compileSdk/targetSdk `36`; minSdk `26`; Java/JVM target `17`.
+- UI: Compose BOM `2024.12.01` (`material3`, `material-icons-core`), `activity-compose:1.9.3`, `lifecycle-runtime-ktx/runtime-compose/viewmodel-ktx/viewmodel-compose/process:2.8.7`, `navigation-compose:2.8.5`.
+- Coroutines: `kotlinx-coroutines-android:1.9.0`.
+- DI: `hilt-android:2.54`, KSP `hilt-compiler:2.54`, `hilt-navigation-compose:1.2.0`.
+- Lưu trữ: Room `2.6.1` (`room-runtime`, `room-ktx`, KSP `room-compiler`, export schema tại `app/schemas/`); DataStore Preferences `1.1.1`.
+- Ads: GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`; Unity Ads `com.unity3d.ads:unity-ads:4.16.2` (giữ từ bootstrap, thực tế tích hợp/kiểm chứng ở Phase 3).
+- Firebase: BoM `34.5.0` (`firebase-config`, `firebase-analytics`) — giữ từ bootstrap ở Phase 1; **xem xét nâng `35.3.0`** (`Remote Config 24.0.2`, `Analytics 24.0.0`, plugin `4.6.0`) khi triển khai Phase 3 sau khi xác nhận build/test.
+- Test: JUnit `4.13.2`; androidTest `androidx.test.ext:junit:1.3.0`, `runner:1.7.0`, `core:1.7.0`, `espresso-core:3.7.0`, `room-ktx:2.6.1`, `coroutines-android:1.9.0`, `datastore-preferences:1.1.1`. Không thêm `kotlinx-coroutines-test`/Mockito ở Phase 1: unit test dùng `runBlocking` + fake repository + `Flow.first()` để giảm dependency và tránh tải mạng.
 
-### Cần bổ sung ở Phase 1–3 (kiểm tra compatibility trước khi thêm)
-- Hilt (`com.google.dagger:hilt-android` + KSP `hilt-compiler`; version khớp Kotlin 2.1.0 — xác minh từ Maven metadata/cache trước khi chốt).
-- Room (`androidx.room:room-runtime`, `room-ktx`, KSP `room-compiler`).
-- DataStore Preferences (`androidx.datastore:datastore-preferences`).
-- Lifecycle ViewModel Compose, Navigation Compose, Activity Compose, Coroutines Android/Test.
-- Compose UI Test, Espresso, Hilt testing nếu viết UI/instrumentation tests.
-
-> Không đưa version cụ thể chưa kiểm tra vào code. Khi thêm, ghi lại version + lý do vào commit và tài liệu này. Ưu tiên version ổn định tương thích với AGP 8.7.3/Kotlin 2.1.0 đã có trong cache Gradle local để tránh tải lỗi.
+> Không đưa version cụ thể chưa kiểm tra vào code. Khi thêm, ghi lại version + lý do vào commit và tài liệu này. Lint `lintDebug` báo 27 warning dạng "newer version available" và thiếu app icon (0 error); không nâng version chỉ vì lint gợi ý trong Phase 1 để giữ tổ hợp đã build xanh, sẽ rà soát khi cần ở Phase 3/5.
 
 ## 11. Error handling & resilience
 
@@ -301,3 +297,6 @@ MainActivity.onCreate
 | ADR-06 | Mock paywall lưu local bằng DataStore | Không có backend/billing thật; cần demo nhanh, bền vững | Không phải entitlement thật; ghi rõ demo |
 | ADR-07 | Firebase plugin bật khi có `google-services.json`; fallback local | Không commit secret; vẫn build/test được khi chưa có project | Cần test cả hai trạng thái; hành vi khác nhau giữa dev và prod phải ghi rõ |
 | ADR-08 | Không thêm backend/cloud sync ở P0 | Ngoài phạm vi 3 ngày; local-first đủ cho UA test | Dữ liệu mất khi xóa app — chấp nhận, ghi trong product notes |
+| ADR-09 | (Phase 1) Giữ `Home.kt`/`LaunchAds.kt` có sẵn mà không sửa; thêm `HabitCompatibility.kt` (`typealias Habit = domain.model.Habit`) để code cũ compile | Không xóa/ghi đè công việc có sẵn khi chưa có PO xác nhận; domain `Habit` cung cấp đúng `id/name/days/streak(LocalDate)` | Shim tạm thời; refactor `Home.kt` vào Phase 2 và xóa typealias khi không còn dùng |
+| ADR-10 | (Phase 1) `ToggleCheckInUseCase` có `toggle`, `checkIn` (idempotent true), `undo` (idempotent false) + `ReconcileClockUseCase` gọi trước mỗi lần đổi trạng thái | TZ-07 yêu cầu check-in 2 lần cùng ngày không tạo trùng; UI toggle vẫn undo khi bấm lại; reconcile trước khi tính streak đúng §3 | Repository `insert` trả `-1` khi trùng nhờ unique index + `@Insert(IGNORE)`; analytics chỉ log khi trạng thái thực sự đổi |
+| ADR-11 | (Phase 1) Dev fallback: `LocalFeatureFlagRepository` + `LogcatAnalyticsTracker` được bind mặc định | Chưa có `google-services.json`; cần build/test không phụ thuộc Firebase; không giả lập Firebase thật | Phase 3 thêm implementation Firebase và chọn theo điều kiện có `google-services`; hành vi phải ghi rõ trong báo cáo |

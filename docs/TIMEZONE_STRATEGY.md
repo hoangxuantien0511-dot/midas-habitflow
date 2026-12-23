@@ -103,16 +103,18 @@ Cho một habit:
 
 ```text
 fun currentStreak(S: Set<LocalDate>, B: Set<LocalDate>, today: LocalDate): Int {
-    // 1) Nếu hôm nay chưa check-in:
+    // 1) Bay về phía tây (ngày lặp lại): nếu ngày mai (today+1) đã check-in, user đã
+    //    sống qua ngày đó trước khi ngày local lặp lại. Anchor = today+1 để đếm cả
+    //    today+1 lẫn today (nếu today cũng đã check-in) — khớp TZ-10/TZ-11.
+    //    Không bao giờ cộng trùng một localDate vì S là tập ngày địa phương.
+    // 2) Nếu hôm nay chưa check-in:
     //    - Nếu hôm qua (today-1) đã check-in hoặc là bridge → streak vẫn còn "sống",
     //      bắt đầu đếm lùi từ hôm qua (chưa đến nửa đêm nên chưa coi là đứt).
-    //    - Nếu ngày mai (today+1) đã check-in → user vừa bay về phía tây (ngày lặp lại):
-    //      anchor = today+1 để không mất streak oan.
-    // 2) Nếu hôm nay đã check-in → anchor = today.
-    // 3) Đếm lùi từ anchor: ngày ∈ S thì +1; ngày ∈ B thì +0 nhưng tiếp tục; còn lại dừng.
+    // 3) Nếu hôm nay đã check-in → anchor = today.
+    // 4) Đếm lùi từ anchor: ngày ∈ S thì +1; ngày ∈ B thì +0 nhưng tiếp tục; còn lại dừng.
     val anchor: LocalDate = when {
+        today.plusDays(1) in S -> today.plusDays(1)      // westward repeat (TZ-10, TZ-11)
         today in S -> today
-        today.plusDays(1) in S -> today.plusDays(1)   // westward repeat grace
         today.minusDays(1) in S || today.minusDays(1) in B -> today.minusDays(1)
         else -> return 0
     }
@@ -125,6 +127,8 @@ fun currentStreak(S: Set<LocalDate>, B: Set<LocalDate>, today: LocalDate): Int {
     return count
 }
 ```
+
+> **Ghi chú phiên bản (2026-12-23, Phase 1):** pseudocode ban đầu kiểm tra `today in S` trước `today+1 in S`, khiến kịch bản TZ-11 (check-in 12/03 Tokyo, bay về NY còn 11/03, check-in 11/03) chỉ trả về 1 thay vì 2 như bảng §4.1 yêu cầu. Đã đảo thứ tự ưu tiên `today+1` lên trước (không thay đổi TZ-10: vẫn 1) và có unit test `StreakCalculatorTest.TZ-11` chứng minh.
 
 **Kiểm tra các tình huống:**
 

@@ -50,15 +50,15 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 
 ## 3. Task breakdown chi tiết
 
-### Phase 1 — Foundation & Domain
-- [ ] P1.1 Chốt & thêm Hilt, Room, DataStore, Lifecycle, Navigation; build `assembleDebug` pass.
-- [ ] P1.2 `core/designsystem`: Theme (light/dark), typography, màu theo `docs/UI_UX.md`.
-- [ ] P1.3 `core/time`: `TimeProvider`, `AndroidTimeProvider` (broadcast + lifecycle + midnight ticker), `FakeTimeProvider`.
-- [ ] P1.4 Domain model + repository interfaces (`HabitRepository`, `CheckInRepository`, `BridgeRepository`, `ClockStateRepository`, `PaywallRepository`, `FeatureFlagRepository`, `AnalyticsTracker`).
-- [ ] P1.5 `StreakCalculator` + `TravelReconciler` pure Kotlin; unit tests TZ-01…TZ-20 pass.
-- [ ] P1.6 Room schema v1 + DAO + mappers; DataStore keys; Hilt modules.
-- [ ] P1.7 Use cases + unit tests (fake repositories).
-- **Kiểm chứng:** `./gradlew testDebugUnitTest` pass; ghi log.
+### Phase 1 — Foundation & Domain (DONE 2026-12-23 — chờ PO phê duyệt)
+- [x] P1.1 Chốt & thêm Hilt `2.54`, Room `2.6.1`, DataStore `1.1.1`, Lifecycle `2.8.7`, Navigation `2.8.5`; `assembleDebug` pass (APK 19,232,862 bytes).
+- [x] P1.2 `core/designsystem`: Theme (light/dark), typography, màu theo `docs/UI_UX.md`.
+- [x] P1.3 `core/time`: `TimeProvider`, `AndroidTimeProvider` (broadcast + lifecycle + midnight ticker), `FakeTimeProvider`.
+- [x] P1.4 Domain model + repository interfaces (`HabitRepository`, `CheckInRepository`, `BridgeRepository`, `ClockStateRepository`, `PaywallRepository`, `FeatureFlagRepository`, `AnalyticsTracker`).
+- [x] P1.5 `StreakCalculator` + `TravelReconciler` pure Kotlin; unit tests pass cho các kịch bản TZ-01…TZ-18 ở tầng logic; TZ-19/20 kiểm chứng ở androidTest (archive/delete/cascade, persistence/unique index). TZ-11 điều chỉnh anchor `today+1` trước `today` (đã ghi trong `TIMEZONE_STRATEGY.md` + test).
+- [x] P1.6 Room schema v1 (`app/schemas/.../1.json`) + DAO + mappers; DataStore keys; Hilt modules.
+- [x] P1.7 Use cases + unit tests (fake repositories); `HabitFlowDatabaseTest` (5 test) + `DataStorePaywallRepositoryTest` (1 test) trên emulator `Pixel_4`.
+- **Kiểm chứng (2026-12-23):** `./gradlew testDebugUnitTest` → 55 test, 0 failed; `./gradlew connectedDebugAndroidTest` → 6 test trên Pixel_4 (API 37), 0 failed; `./gradlew lintDebug` → 0 error, 27 warning (chủ yếu newer-version, thiếu app icon); `./gradlew assembleDebug` → BUILD SUCCESSFUL; smoke launch `MainActivity` trên emulator OK (ảnh `app/build/outputs/screenshots/phase1-main.png`).
 
 ### Phase 2 — Core UX
 - [ ] P2.1 `MainActivity`, `HabitFlowApp`, navigation graph, bottom nav (Today/Insights/Settings).
