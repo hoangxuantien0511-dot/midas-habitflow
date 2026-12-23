@@ -19,6 +19,7 @@ import com.midas.habitflow.domain.usecase.RenameHabitResult
 import com.midas.habitflow.domain.usecase.RenameHabitUseCase
 import com.midas.habitflow.domain.usecase.ToggleCheckInResult
 import com.midas.habitflow.domain.usecase.ToggleCheckInUseCase
+import com.midas.habitflow.domain.usecase.UpdateHabitAppearanceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +36,7 @@ private data class DetailOverlay(
     val month: YearMonth? = null,
     val renameOpen: Boolean = false,
     val renameError: RenameHabitError? = null,
+    val appearanceOpen: Boolean = false,
     val closed: Boolean = false,
     val message: String? = null,
 )
@@ -47,6 +49,7 @@ data class HabitDetailUiState(
     val month: YearMonth = YearMonth.now(),
     val renameOpen: Boolean = false,
     val renameError: RenameHabitError? = null,
+    val appearanceOpen: Boolean = false,
     val closed: Boolean = false,
     val message: String? = null,
 )
@@ -61,6 +64,7 @@ class HabitDetailViewModel @Inject constructor(
     private val archiveHabitUseCase: ArchiveHabitUseCase,
     private val deleteHabitUseCase: DeleteHabitUseCase,
     private val renameHabitUseCase: RenameHabitUseCase,
+    private val updateHabitAppearanceUseCase: UpdateHabitAppearanceUseCase,
     timeProvider: TimeProvider,
     private val analyticsTracker: AnalyticsTracker,
 ) : ViewModel() {
@@ -86,6 +90,7 @@ class HabitDetailViewModel @Inject constructor(
             month = local.month ?: YearMonth.from(snapshot.today),
             renameOpen = local.renameOpen,
             renameError = local.renameError,
+            appearanceOpen = local.appearanceOpen,
             closed = local.closed,
             message = local.message,
         )
@@ -139,6 +144,27 @@ class HabitDetailViewModel @Inject constructor(
             when (val result = renameHabitUseCase(habitId, name)) {
                 is RenameHabitResult.Success -> overlay.update { it.copy(renameOpen = false, renameError = null) }
                 is RenameHabitResult.Failure -> overlay.update { it.copy(renameError = result.reason) }
+            }
+        }
+    }
+
+    fun openAppearance() {
+        overlay.update { it.copy(appearanceOpen = true) }
+    }
+
+    fun closeAppearance() {
+        overlay.update { it.copy(appearanceOpen = false) }
+    }
+
+    fun updateAppearance(iconKey: String, colorKey: String) {
+        viewModelScope.launch {
+            val saved = updateHabitAppearanceUseCase(habitId, iconKey, colorKey)
+            if (saved) {
+                overlay.update { it.copy(appearanceOpen = false) }
+            } else {
+                overlay.update {
+                    it.copy(appearanceOpen = false, message = "Couldn't save this look. Try again.")
+                }
             }
         }
     }

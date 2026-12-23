@@ -1,5 +1,13 @@
 package com.midas.habitflow.feature.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -47,6 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.core.designsystem.HabitIconBadge
+import com.midas.habitflow.core.designsystem.OnboardingScene
+import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -80,30 +92,45 @@ fun OnboardingScreen(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 16.dp),
+                    .padding(top = 12.dp),
             ) {
-                when (state.step) {
-                    0 -> GoalStep(
-                        selectedGoal = state.goal,
-                        onSelectGoal = viewModel::selectGoal,
-                    )
-                    1 -> HabitsStep(
-                        state = state,
-                        customInput = customInput,
-                        onCustomInputChange = { if (it.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH) customInput = it },
-                        onAddCustom = {
-                            val trimmed = customInput.trim()
-                            val canAdd = trimmed.isNotEmpty() &&
-                                trimmed.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH &&
-                                state.selected.none { it.name.equals(trimmed, ignoreCase = true) } &&
-                                state.selected.size < state.maxHabits
-                            viewModel.addCustom(customInput)
-                            if (canAdd) customInput = ""
-                        },
-                        onToggleQuickPick = viewModel::toggleQuickPick,
-                        onRemove = viewModel::removeSelected,
-                    )
-                    else -> ReadyStep(state = state)
+                AnimatedContent(
+                    targetState = state.step,
+                    transitionSpec = {
+                        (slideInHorizontally { it / 5 } + fadeIn()) togetherWith
+                            (slideOutHorizontally { -it / 5 } + fadeOut())
+                    },
+                    label = "onboarding-step",
+                ) { step ->
+                    Column(Modifier.fillMaxWidth()) {
+                        OnboardingScene(
+                            step = step,
+                            modifier = Modifier.padding(bottom = 18.dp),
+                        )
+                        when (step) {
+                            0 -> GoalStep(
+                                selectedGoal = state.goal,
+                                onSelectGoal = viewModel::selectGoal,
+                            )
+                            1 -> HabitsStep(
+                                state = state,
+                                customInput = customInput,
+                                onCustomInputChange = { if (it.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH) customInput = it },
+                                onAddCustom = {
+                                    val trimmed = customInput.trim()
+                                    val canAdd = trimmed.isNotEmpty() &&
+                                        trimmed.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH &&
+                                        state.selected.none { it.name.equals(trimmed, ignoreCase = true) } &&
+                                        state.selected.size < state.maxHabits
+                                    viewModel.addCustom(customInput)
+                                    if (canAdd) customInput = ""
+                                },
+                                onToggleQuickPick = viewModel::toggleQuickPick,
+                                onRemove = viewModel::removeSelected,
+                            )
+                            else -> ReadyStep(state = state)
+                        }
+                    }
                 }
             }
 
@@ -153,15 +180,20 @@ fun OnboardingScreen(
 private fun ProgressDots(step: Int, modifier: Modifier = Modifier) {
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(OnboardingViewModel.LAST_STEP + 1) { index ->
+            val width by animateDpAsState(
+                targetValue = if (index == step) 28.dp else 8.dp,
+                label = "dot-width",
+            )
+            val color by animateColorAsState(
+                targetValue = if (index <= step) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant,
+                label = "dot-color",
+            )
             Box(
                 modifier = Modifier
                     .height(8.dp)
-                    .size(width = if (index == step) 28.dp else 8.dp, height = 8.dp)
-                    .background(
-                        color = if (index <= step) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                        shape = CircleShape,
-                    ),
+                    .width(width)
+                    .background(color = color, shape = CircleShape),
             )
         }
     }
@@ -327,19 +359,11 @@ private fun ReadyStep(state: OnboardingUiState) {
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                Icons.Default.Check,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
+                        HabitIconBadge(
+                            iconKey = HabitAppearance.suggestIconKey(habit.name),
+                            colorKey = HabitAppearance.suggestColorKey(habit.name),
+                            size = 36.dp,
+                        )
                         Spacer(modifier = Modifier.size(12.dp))
                         Text(
                             text = habit.name,

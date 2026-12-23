@@ -91,9 +91,15 @@ class HomeViewModel @Inject constructor(
         overlay.update { it.copy(createOpen = false, createError = null) }
     }
 
-    fun createHabit(name: String, source: String, isCustom: Boolean) {
+    fun createHabit(
+        name: String,
+        source: String,
+        isCustom: Boolean,
+        iconKey: String? = null,
+        colorKey: String? = null,
+    ) {
         viewModelScope.launch {
-            when (val result = createHabitUseCase(name, source, isCustom)) {
+            when (val result = createHabitUseCase(name, source, isCustom, iconKey, colorKey)) {
                 is CreateHabitResult.Success -> overlay.update {
                     it.copy(createOpen = false, createError = null)
                 }

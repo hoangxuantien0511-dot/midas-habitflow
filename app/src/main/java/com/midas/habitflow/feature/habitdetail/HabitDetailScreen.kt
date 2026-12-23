@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -61,7 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.core.designsystem.BrandPine
+import com.midas.habitflow.core.designsystem.GlobeGlyph
+import com.midas.habitflow.core.designsystem.HabitAppearancePicker
+import com.midas.habitflow.core.designsystem.HabitIconBadge
+import com.midas.habitflow.core.designsystem.habitColor
 import com.midas.habitflow.domain.model.Habit
+import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.model.StreakSummary
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 import com.midas.habitflow.domain.usecase.RenameHabitError
@@ -127,6 +136,10 @@ fun HabitDetailScreen(
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
+                                    text = { Text("Change icon & color") },
+                                    onClick = { menuOpen = false; viewModel.openAppearance() },
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Edit name") },
                                     onClick = { menuOpen = false; viewModel.openRename() },
                                 )
@@ -187,6 +200,13 @@ fun HabitDetailScreen(
                 onRename = viewModel::rename,
             )
         }
+        if (state.appearanceOpen) {
+            AppearanceDialog(
+                habit = habit,
+                onDismiss = viewModel::closeAppearance,
+                onSave = viewModel::updateAppearance,
+            )
+        }
         if (deleting) {
             AlertDialog(
                 onDismissRequest = { deleting = false },
@@ -208,6 +228,7 @@ fun HabitDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailContent(
     habit: Habit,
@@ -219,6 +240,7 @@ private fun DetailContent(
     onNextMonth: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val accent = habitColor(habit.colorKey)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -226,6 +248,72 @@ private fun DetailContent(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = accent.copy(alpha = 0.14f),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    HabitIconBadge(
+                        iconKey = habit.iconKey,
+                        colorKey = habit.colorKey,
+                        size = 54.dp,
+                        filled = streak.checkedToday,
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = habit.name,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = when {
+                                streak.current > 0 -> "${streak.current}-day streak"
+                                streak.checkedToday -> "Day one starts now"
+                                else -> "Start your streak today"
+                            },
+                            style = MaterialTheme.typography.titleSmall,
+                            color = accent,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+                FlowRow(
+                    modifier = Modifier.padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (streak.checkedToday) {
+                        DetailTag(text = "Checked in today")
+                    }
+                    DetailTag(
+                        text = "Timezone-safe",
+                        leading = {
+                            GlobeGlyph(
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
+                Row(
+                    modifier = Modifier.padding(top = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        text = "Streaks follow your local timezone — even when you travel.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -254,6 +342,7 @@ private fun DetailContent(
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = MaterialTheme.colorScheme.surface,
+            shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(Modifier.padding(14.dp)) {
@@ -288,15 +377,16 @@ private fun DetailContent(
                     today = today,
                     doneDates = habit.days,
                     bridgeDates = habit.bridges,
+                    accent = accent,
                 )
                 Row(
                     modifier = Modifier.padding(top = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LegendDot(MaterialTheme.colorScheme.primary, "Done")
+                    LegendDot(accent, "Done")
                     LegendDot(MaterialTheme.colorScheme.secondary, "Travel day")
-                    LegendDot(Color.Transparent, "Today", border = MaterialTheme.colorScheme.primary)
+                    LegendDot(Color.Transparent, "Today", border = accent)
                 }
             }
         }
@@ -327,11 +417,36 @@ private fun DetailContent(
 }
 
 @Composable
+private fun DetailTag(
+    text: String,
+    leading: (@Composable () -> Unit)? = null,
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            leading?.invoke()
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
 private fun StatCard(title: String, value: String, unit: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 14.dp),
@@ -365,11 +480,13 @@ private fun CalendarGrid(
     today: LocalDate,
     doneDates: Set<LocalDate>,
     bridgeDates: Set<LocalDate>,
+    accent: Color,
 ) {
     val leading = month.atDay(1).dayOfWeek.value - 1
     val daysInMonth = month.lengthOfMonth()
     val totalCells = ((leading + daysInMonth + 6) / 7) * 7
     val scheme = MaterialTheme.colorScheme
+    val onAccent = if (accent.luminance() > 0.45f) BrandPine else Color.White
     Column(modifier = Modifier.padding(top = 8.dp)) {
         for (weekStart in 0 until totalCells step 7) {
             Row(Modifier.fillMaxWidth()) {
@@ -384,12 +501,12 @@ private fun CalendarGrid(
                         val bridge = date in bridgeDates && !done
                         val isToday = date == today
                         val bg = when {
-                            done -> scheme.primary
+                            done -> accent
                             bridge -> scheme.secondary
                             else -> Color.Transparent
                         }
                         val textColor = when {
-                            done -> scheme.onPrimary
+                            done -> onAccent
                             bridge -> scheme.onSecondary
                             date.isAfter(today) -> scheme.onSurfaceVariant
                             else -> scheme.onSurface
@@ -417,7 +534,7 @@ private fun CalendarGrid(
                                     .background(bg)
                                     .then(
                                         if (isToday) {
-                                            Modifier.border(1.5.dp, scheme.primary, CircleShape)
+                                            Modifier.border(1.5.dp, accent, CircleShape)
                                         } else {
                                             Modifier
                                         },
@@ -451,6 +568,50 @@ private fun LegendDot(color: Color, label: String, border: Color? = null) {
         )
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+@Composable
+private fun AppearanceDialog(
+    habit: Habit,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+) {
+    var iconKey by rememberSaveable(habit.id) {
+        mutableStateOf(HabitAppearance.resolveIconKey(habit.iconKey, habit.name))
+    }
+    var colorKey by rememberSaveable(habit.id) {
+        mutableStateOf(HabitAppearance.resolveColorKey(habit.colorKey, habit.name))
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Icon & color", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HabitIconBadge(iconKey = iconKey, colorKey = colorKey, size = 48.dp)
+                    Text(
+                        text = habit.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+                HabitAppearancePicker(
+                    iconKey = iconKey,
+                    colorKey = colorKey,
+                    onIconSelected = { iconKey = it },
+                    onColorSelected = { colorKey = it },
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(iconKey, colorKey) }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable

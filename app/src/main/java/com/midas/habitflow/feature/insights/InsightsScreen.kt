@@ -1,5 +1,7 @@
 package com.midas.habitflow.feature.insights
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.core.designsystem.EmptyStateScene
+import com.midas.habitflow.core.designsystem.HabitIconBadge
+import com.midas.habitflow.domain.model.HabitAppearance
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -64,21 +71,33 @@ fun InsightsScreen(
 
             if (!state.hasData) {
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        EmptyStateScene(
+                            modifier = Modifier
+                                .padding(bottom = 6.dp)
+                                .size(width = 190.dp, height = 140.dp),
+                        )
                         Text(
                             text = "Your progress will show up here",
                             style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
                         )
                         Text(
                             text = "After your first check-in, you'll see your 7-day rhythm and wins.",
                             style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
                         )
                     }
                 }
@@ -101,14 +120,21 @@ fun InsightsScreen(
 
                 state.bestHabitName?.let { name ->
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surface,
+                        shadowElevation = 1.dp,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
+                            HabitIconBadge(
+                                iconKey = HabitAppearance.suggestIconKey(name),
+                                colorKey = HabitAppearance.suggestColorKey(name),
+                                size = 42.dp,
+                            )
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = "Top habit",
@@ -132,8 +158,9 @@ fun InsightsScreen(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(16.dp)) {
@@ -157,8 +184,9 @@ fun InsightsScreen(
 private fun InsightStat(value: String, label: String, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 1.dp,
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 16.dp),
@@ -189,7 +217,13 @@ private fun WeekBars(week: List<DayInsight>) {
     ) {
         week.forEachIndexed { index, day ->
             val fraction = if (day.total == 0) 0f else day.done.toFloat() / maxTotal
+            val animatedFraction by animateFloatAsState(
+                targetValue = fraction,
+                animationSpec = tween(durationMillis = 550),
+                label = "week-bar",
+            )
             val isToday = index == week.lastIndex
+            val primary = MaterialTheme.colorScheme.primary
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -210,11 +244,13 @@ private fun WeekBars(week: List<DayInsight>) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((96 * fraction).coerceAtLeast(6f).dp)
-                        .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                        .height((96 * animatedFraction).coerceAtLeast(6f).dp)
+                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
                         .background(
-                            if (isToday) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                            Brush.verticalGradient(
+                                if (isToday) listOf(primary, primary.copy(alpha = 0.7f))
+                                else listOf(primary.copy(alpha = 0.42f), primary.copy(alpha = 0.22f)),
+                            ),
                         ),
                 )
                 Spacer(Modifier.height(6.dp))
