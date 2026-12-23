@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<defaultsMap>
+    <entry><key>ads_enabled</key><value>true</value></entry>
+    <entry><key>interstitial_open_enabled</key><value>true</value></entry>
+    <entry><key>interstitial_on_first_launch</key><value>false</value></entry>
+    <entry><key>interstitial_open_min_interval_sec</key><value>0</value></entry>
+    <entry><key>interstitial_preload_buffer_size</key><value>2</value></entry>
+    <entry><key>ad_network_priority</key><value>admob</value></entry>
+    <entry><key>admob_interstitial_unit_id</key><value></value></entry>
+    <entry><key>unity_game_id</key><value></value></entry>
+    <entry><key>unity_interstitial_placement_id</key><value></value></entry>
+    <entry><key>paywall_enabled</key><value>true</value></entry>
+    <entry><key>free_habit_limit</key><value>3</value></entry>
+    <entry><key>paywall_show_onboarding_offer</key><value>false</value></entry>
+    <entry><key>paywall_soft_prompt_after_checkins</key><value>0</value></entry>
+    <entry><key>paywall_experiment_variant</key><value>control</value></entry>
+    <entry><key>paywall_default_plan</key><value>annual</value></entry>
+    <entry><key>paywall_annual_price</key><value>$29.99/year</value></entry>
+    <entry><key>paywall_weekly_price</key><value>$4.99/week</value></entry>
+    <entry><key>onboarding_steps_enabled</key><value>goal,habits,ready</value></entry>
+</defaultsMap>

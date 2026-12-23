@@ -15,4 +15,6 @@ object PreferenceKeys {
     val PREMIUM_MOCK = booleanPreferencesKey("premium_mock")
     val PREMIUM_PLAN_ID = stringPreferencesKey("premium_plan_id")
     val PREMIUM_ACTIVATED_AT = longPreferencesKey("premium_activated_at")
+    val PAYWALL_SOFT_PROMPT_SHOWN = booleanPreferencesKey("paywall_soft_prompt_shown")
+    val LAST_INTERSTITIAL_SHOWN_AT = longPreferencesKey("last_interstitial_shown_at")
 }

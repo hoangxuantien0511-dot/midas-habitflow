@@ -15,9 +15,27 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override val onboardingCompleted: Flow<Boolean> =
         dataStore.data.map { prefs -> prefs[PreferenceKeys.ONBOARDING_COMPLETED] ?: false }
 
+    override val paywallSoftPromptShown: Flow<Boolean> =
+        dataStore.data.map { prefs -> prefs[PreferenceKeys.PAYWALL_SOFT_PROMPT_SHOWN] ?: false }
+
+    override val lastInterstitialShownAt: Flow<Long?> =
+        dataStore.data.map { prefs -> prefs[PreferenceKeys.LAST_INTERSTITIAL_SHOWN_AT] }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    override suspend fun setPaywallSoftPromptShown(shown: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.PAYWALL_SOFT_PROMPT_SHOWN] = shown
+        }
+    }
+
+    override suspend fun setLastInterstitialShownAt(epochMillis: Long) {
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.LAST_INTERSTITIAL_SHOWN_AT] = epochMillis
         }
     }
 }
