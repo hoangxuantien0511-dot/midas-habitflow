@@ -81,10 +81,19 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `paywall_annual_price` | String | `"$29.99/year"` | Giá hiển thị (mock) |
 | `paywall_weekly_price` | String | `"$4.99/week"` | Giá hiển thị (mock) |
 | `onboarding_steps_enabled` | String | `"goal,habits,ready"` | (Tùy chọn) cấu hình bước onboarding cho experiment; mặc định đủ 3 bước |
+| `admob_banner_unit_ids` | String (CSV) | `""` | Danh sách banner unit ID theo thứ tự waterfall; trống → test banner ID (thêm 2026-12-23, Giai đoạn A) |
+| `admob_native_unit_ids` | String (CSV) | `""` | Danh sách native unit ID (dành cho Giai đoạn B; hiện bỏ qua an toàn) |
+| `banner_home_enabled` | Boolean | `true` | Bật/tắt banner cuối Home |
+| `banner_insights_enabled` | Boolean | `true` | Bật/tắt banner cuối Insights |
+| `native_insights_enabled` | Boolean | `false` | Native card cuối Insights (Giai đoạn B — chưa làm) |
+| `banner_refresh_interval_sec` | Long | `60` | Chu kỳ auto-reload banner; clamp 30..600 |
+| `banner_fail_timeout_ms` | Long | `5000` | Timeout load/waterfall cho banner; clamp 1000..15000 |
 
-**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần.
+**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`, `banner_`, `native_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần. Tổng cộng **25 key** (2026-12-23).
 
-**Khi thay đổi flag:** log `remote_config_fetched` (active, updated_keys nếu có) và `feature_flag_evaluated` chỉ ở debug hoặc khi cần điều tra; không log mọi lần đọc flag để tránh nhiễu.
+**Khi thay đổi flag:** log `remote_config_fetched` (active, updated_keys nếu có, `source` = `firebase`/`cache`/`defaults`) và `feature_flag_evaluated` chỉ ở debug hoặc khi cần điều tra; không log mọi lần đọc flag để tránh nhiễu.
+
+**Last-known-good cache & debug override (2026-12-23):** khi Firebase bật, `FirebaseFeatureFlagRepository` đọc `RemoteConfigCache` (DataStore, codec `key:base64url(value)`, không padding) để merge với defaults trước khi có fetch mới; sau fetch thành công ghi lại cache. Giá trị sai định dạng/key lạ bị bỏ qua. Ở dev fallback (`LocalFeatureFlagRepository`) và cả Firebase, `DebugOverriddenFeatureFlagRepository` combine flags với `DebugAdOverrides` (DataStore riêng, chỉ ghi từ dialog `Ads debug` ở debug build) — không ảnh hưởng giá trị RC/cache thật.
 
 ## 4. Analytics — event taxonomy
 
@@ -123,15 +132,20 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `purchase_mock_cancelled` | Đóng paywall sau khi bắt đầu | `plan_id`, `placement` | |
 | `paywall_dismissed` | Đóng paywall (Not now/back) | `placement`, `dismiss_method` | |
 | `demo_reset` | Reset demo entitlement | — | Debug/demo |
-| `ad_requested` | Bắt đầu request/preload ad | `ad_format` (`interstitial`), `placement` (`launch`), `network` | |
-| `ad_loaded` | Preload thành công | `ad_format`, `placement`, `network`, `latency_ms` | Không log ad unit ID đầy đủ nếu không cần |
-| `ad_impression` | Ad hiển thị (onAdImpression/onUnityAdsShowStart) | `ad_format`, `placement`, `network`, `mediation_adapter` (nếu có) | |
+| `ad_requested` | Bắt đầu request/preload ad (waterfall thử từng unit) | `ad_format` (`interstitial`/`banner`), `placement` (`launch`/`home_banner`/`insights_banner`), `network` (`admob`/`unity`), `unit_index` (banner, 0-based), `unit_source` (`test`/`rc`) | |
+| `ad_loaded` | Preload/load thành công | `ad_format`, `placement`, `network`, `latency_ms`, `unit_index`, `unit_source` (banner) | Không log ad unit ID đầy đủ nếu không cần |
+| `ad_impression` | Ad hiển thị (onAdImpression/onUnityAdsShowStart/banner `BannerAdEventCallback.onAdImpression`) | `ad_format`, `placement`, `network`, `mediation_adapter` (nếu có), `unit_index`, `unit_source` (banner) | |
 | `ad_clicked` | Click ad | `ad_format`, `placement`, `network` | |
-| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`), `error_code` (nếu có) | Không log thông điệp lỗi dài |
+| `ad_paid` | SDK báo revenue (banner `BannerAdEventCallback.onAdPaid(AdValue)`) | `ad_format`, `placement`, `network`, `value_micros` (long), `currency` | Thêm 2026-12-23; hiện chỉ log nội bộ, không tích hợp Adjust |
+| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`/`no_units`), `error_code` (nếu có), `unit_index`, `unit_source` (banner) | Không log thông điệp lỗi dài |
 | `ad_dismissed` | Đóng ad | `ad_format`, `placement`, `network`, `shown_duration_ms` (nếu đo được) | |
-| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`) | Giúp debug vì sao không có ad. `paywall_enabled=false` cũng log `premium` vì Pro được mở khóa toàn bộ (demo mode) |
+| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap/consent | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`/`consent`), `network`, `unit_index`, `unit_source` (banner) | `paywall_enabled=false` cũng log `premium`. Banner `consent_pending` **không** log để tránh nhiễu. Thêm `reason=consent` cho interstitial khi UMP không ALLOWED (2026-12-23) |
+| `consent_info_updated` | UMP `requestConsentInfoUpdate` hoàn tất | `success` (bool); khi thành công: `can_request_ads` (bool), `privacy_options_required` (bool); khi fail: `error_code` | Thêm 2026-12-23 (Giai đoạn A) |
+| `consent_form_result` | Form UMP `loadAndShowConsentFormIfRequired` đóng | `status` (`obtained`/`failed`), `error_code` (mã lỗi hoặc `none`) | Không log lựa chọn consent chi tiết/PII |
+| `privacy_options_opened` | User bấm hàng `Privacy options` trong Settings | — | Chỉ khi `privacyOptionsRequirementStatus` yêu cầu |
+| `privacy_options_result` | Form Privacy options đóng | `status` (`obtained`/`failed`), `error_code` (mã lỗi hoặc `none`) | |
 | `network_selected` | Router chọn network | `network`, `priority_list`, `fallback_attempt` (int) | |
-| `remote_config_fetched` | `fetchAndActivate` hoàn tất | `success` (bool), `updated` (bool), `error_code` (nếu fail) | |
+| `remote_config_fetched` | `fetchAndActivate` hoàn tất | `success` (bool), `updated` (bool), `source` (`firebase`/`cache`/`defaults`), `error_code` (khi fail) | |
 | `remote_config_fetch_failed` | Fetch/activate lỗi (có thể gộp vào trên) | `error_code` | |
 | `experiment_exposure` | User lần đầu thấy variant của experiment | `experiment`, `variant`, `placement` | Dùng cho phân tích A/B |
 | `screen_viewed` | (Tùy chọn) chuyển màn hình chính | `screen_name` (`home`/`insights`/`settings`/`habit_detail`/`paywall`) | Firebase auto screen_view có thể đủ nếu dùng screen names; nếu tự log, tránh trùng |
@@ -176,8 +190,8 @@ Kèm nhánh ads: `ad_requested → ad_loaded → ad_impression → ad_dismissed`
 
 - App local-first; không có tài khoản/backend. Analytics gửi event ẩn danh do SDK Firebase xử lý (advertising ID tùy phiên bản/cài đặt; cần data safety declaration khi phát hành thật).
 - Không log tên habit tự nhập, nội dung nhật ký, vị trí chính xác, danh bạ, email.
-- Privacy note trong app (Settings → Privacy) mô tả ngắn gọn dữ liệu thu thập (event sử dụng ẩn danh, Firebase/AdMob) và mock paywall không giao dịch thật; cập nhật khi tích hợp Firebase thật.
-- Không bật personalized ads production khi chưa có consent framework; bài test chỉ dùng test ads.
+- Privacy note trong app (Settings → Privacy) mô tả ngắn gọn dữ liệu thu thập (event sử dụng ẩn danh, Firebase/AdMob test ads, có thể đổi consent ở Privacy options) và mock paywall không giao dịch thật; cập nhật khi tích hợp Firebase thật.
+- **Consent UMP là cổng ad:** không request banner/interstitial khi `AdConsentStatus` không phải `ALLOWED` (`canRequestAds()`); event consent chỉ ghi trạng thái kỹ thuật (`success`, `can_request_ads`, `privacy_options_required`, `status`, `error_code`), không ghi nội dung lựa chọn chi tiết hay PII. Chi tiết luồng + giới hạn UMP testing phase: `docs/MONETIZATION.md` §5.
 
 ## 7. Blocker cần PO cung cấp
 

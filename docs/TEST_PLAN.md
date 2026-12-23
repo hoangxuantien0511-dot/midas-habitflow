@@ -62,7 +62,7 @@ UI tests chạy với `addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTI
 ## 5. Ads test plan
 
 Dùng test IDs:
-- App ID `ca-app-pub-3940256099942544~3347511713`; Interstitial `ca-app-pub-3940256099942544/1033173712`.
+- App ID `ca-app-pub-3940256099942544~3347511713`; Interstitial `ca-app-pub-3940256099942544/1033173712`; Banner `ca-app-pub-3940256099942544/6300978111` (native Giai đoạn B `.../2247696110`).
 - Emulator là test device tự động.
 
 | ID | Kịch bản | Kỳ vọng |
@@ -81,6 +81,23 @@ Dùng test IDs:
 | AD-12 | Analytics sequence | `ad_requested` → `ad_loaded` → `ad_impression` → `ad_dismissed` (hoặc `ad_failed`) khớp thực tế |
 
 **Lưu ý:** không thể kiểm chứng fill quảng cáo từ mạng thứ ba thật nếu không có tài khoản/placement/mediation group; ghi rõ trong báo cáo. Không click ad khi test (tránh vi phạm chính sách).
+
+### 5.1 Ads Giai đoạn A — UMP + banner + RC cache (2026-12-23)
+
+Chi tiết kế hoạch/ma trận manual: `docs/ADS_PLAN.md` §10; kết quả: `docs/PROGRESS.md` §21. Tóm tắt tự động hóa:
+
+| ID | Test | Nội dung |
+|---|---|---|
+| AD-13..15 | `LaunchAdCoordinatorTest` | Consent `Denied` → skip reason `consent`, không chạm network; consent `UPDATING` quá budget → skip; chờ consent rồi mới chọn network (không load khi chưa ALLOWED) |
+| AD-15 | `BannerPolicyTest` (6) | Show mặc định; Hide premium/paywall tắt/ads tắt/flag placement tắt; consent `DENIED`/`FAILED` → `consent`; `NOT_STARTED`/`UPDATING` → `consent_pending`; offline → `offline` (chỉ khi đã ALLOWED) |
+| AD-16 | `AdWaterfallTest` (6) | CSV trim/dedupe; rỗng → test ID; có cấu hình → `rc`; waterfall dừng ở success đầu tiên (`unit-1@0`, `unit-2@1`); fail hết → lỗi cuối (`load`/`error-unit-2`); danh sách rỗng → `no_units` |
+| AD-17 | `RemoteConfigFlagsTest` | 25 key; clamp 30..600 / 1000..15000; `mergeDefaults` ưu tiên cache hợp lệ hơn defaults, bỏ key lạ/giá trị sai |
+| AD-18 | `RemoteConfigCacheTest` (4) | Round-trip codec base64url (gồm `$29.99/year`, `a:b\nc`); sorted keys; bỏ dòng lỗi (`not-a-line`, `:empty-key`, `bad:%%%`); blank → empty |
+| AD-19 | `DebugOverriddenFeatureFlagRepositoryTest` (3) | Partial override; combine live với `FakeDebugAdOverrides`; delegate `initialize`/`refresh` |
+| A5 | `SettingsViewModelTest` (+2) | State lộ consent/privacyRequired/banner flags/adUnitSource/debug overrides; override toggle + clear; `adUnitSource=rc` khi có unit ID |
+| UI | `HabitFlowUiTest` | Launch qua intent `EXTRA_DISABLE_ADS` (debug-only) để tắt ads qua `DebugAdOverrides` trước khi `LaunchAdCoordinator` chạy — flow Compose không bị interstitial che |
+
+**Kết quả (2026-12-23, build sạch):** `testDebugUnitTest` **150 pass, 0 failed** (19 suite cũ + 4 file test mới); `connectedDebugAndroidTest` **9 pass** trên Pixel_4; `lintDebug` 0 error/32 warning. Banner slot lifecycle (load khi RESUMED/auto-reload/retry/destroy) không có unit test JVM trực tiếp vì phụ thuộc `AdView`/Android lifecycle — được phủ bằng manual emulator (log reload sau interval, xoay ngang reload 915ms, rời màn destroy, đổi Pro/override ẩn). `onAdPaid`/`onAdClicked` chỉ mới thấy `onAdPaid` trên emulator (`ad_paid` event); click ad **không** test theo chính sách AdMob.
 
 ## 6. Paywall & Remote Config test
 

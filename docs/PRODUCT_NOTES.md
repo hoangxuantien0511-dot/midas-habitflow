@@ -43,13 +43,13 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 
 ### 4.1 IAA — Ads
 
-- **SDK:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0` + Preloading API (`InterstitialAdPreloader.start`/`pollAd` → gán `adEventCallback` → `show`).
-- **Init:** `MobileAds.initialize` trên background thread; chỉ load ad sau khi init xong.
-- **Placement:** interstitial khi **cold launch** (app mở từ đầu, không phải warm resume), phủ ngay đầu funnel theo yêu cầu đề.
-- **Skip rules (đều log `ad_skipped` kèm `reason`):** `first_launch` (chỉ khi `interstitial_on_first_launch=false`), `premium` (Pro hoặc `paywall_enabled=false`), `offline`, `not_resumed` (user rời app trước khi ad load xong), `disabled` (`ads_enabled=false`), `frequency_cap` (`interstitial_open_min_interval_sec`).
-- **Ngân sách load 8000ms:** hết hạn thì bỏ qua launch ad để không treo trải nghiệm; ad preload có thể hoàn tất nền cho lần sau. Trên emulator mạng chậm, GMA init+load mất 4–6s nên ngân sách 8s giúp test ad hiện ổn định.
-- **Đa mạng:** `AdNetworkRouter` chọn network theo `ad_network_priority` (ví dụ `admob,unity`), fallback network kế tiếp khi lỗi/no-fill; `GmaInterstitialSource` + `UnityInterstitialSource` (direct, chỉ bật khi có `unity_game_id`/`unity_interstitial_placement_id`; mặc định trống → bỏ qua an toàn). Không thêm mediation adapter vì cần tài khoản/mediation group thật; kiến trúc cho phép bổ sung sau qua Remote Config.
-- **Test IDs:** app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`. Đây là ID công khai của Google, không phải secret.
+- **SDK:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0` + Preloading API (`InterstitialAdPreloader.start`/`pollAd` → gán `adEventCallback` → `show`); **UMP** `com.google.android.ump:user-messaging-platform:4.0.0` làm cổng consent cho mọi ad request (Giai đoạn A).
+- **Init + consent:** `AdsInitializer` xử lý `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → `MobileAds.initialize` trên background thread; chỉ load ad khi `canRequestAds()` (trạng thái `ALLOWED`). Từ chối consent → app vẫn đủ tính năng, không ads (`ad_skipped reason=consent/consent_pending`). Settings có `Privacy options` khi UMP yêu cầu; debug build có dialog `Ads debug` (override trên máy) và `-PumpDebugEea=true` để test form EEA (không dùng cho bản nộp).
+- **Placement:** interstitial khi **cold launch** (app mở từ đầu, không phải warm resume), phủ ngay đầu funnel theo yêu cầu đề; **banner thích ứng** `home_banner` (cuối scroll Home) và `insights_banner` (cuối scroll Insights) — chỉ compose khi cuộn tới, không che CTA/check-in, auto-reload 60s (`banner_refresh_interval_sec`), retry 3 lần, collapse khi fail/premium/offline. Native Insights (`native_insights_enabled=false`), app open/in-app interstitial/rewarded chưa làm (Giai đoạn B/C).
+- **Skip rules (đều log `ad_skipped` kèm `reason`):** `consent` (UMP chưa/không ALLOWED), `first_launch` (chỉ khi `interstitial_on_first_launch=false`), `premium` (Pro hoặc `paywall_enabled=false`), `offline`, `not_resumed` (user rời app trước khi ad load xong), `disabled` (`ads_enabled=false` hoặc `banner_*_enabled=false`), `frequency_cap` (`interstitial_open_min_interval_sec`). Banner `consent_pending` không log skip.
+- **Ngân sách load 8000ms** (interstitial; consent chờ tối đa 4000ms) + `banner_fail_timeout_ms=5000` (banner): hết hạn thì bỏ qua để không treo trải nghiệm; ad preload có thể hoàn tất nền cho lần sau. Trên emulator mạng chậm, GMA init+load mất 4–6s nên ngân sách 8s giúp test ad hiện ổn định.
+- **Đa mạng:** `AdNetworkRouter` chọn network theo `ad_network_priority` (ví dụ `admob,unity`), fallback network kế tiếp khi lỗi/no-fill; `GmaInterstitialSource` + `UnityInterstitialSource` (direct, chỉ bật khi có `unity_game_id`/`unity_interstitial_placement_id`; mặc định trống → bỏ qua an toàn). Banner Giai đoạn A đi AdMob waterfall theo `admob_banner_unit_ids`. Không thêm mediation adapter vì cần tài khoản/mediation group thật; kiến trúc cho phép bổ sung sau qua Remote Config.
+- **Test IDs:** app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, banner `ca-app-pub-3940256099942544/6300978111`. Đây là ID công khai của Google, không phải secret.
 
 ### 4.2 IAP — Mock paywall
 
@@ -84,6 +84,13 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 | `paywall_default_plan` | `annual` | `annual` / `weekly` |
 | `paywall_annual_price`, `paywall_weekly_price` | `$29.99/year`, `$4.99/week` | Giá hiển thị (mock) |
 | `onboarding_steps_enabled` | `goal,habits,ready` | Cấu hình bước onboarding cho experiment |
+| `admob_banner_unit_ids` | `""` | CSV banner unit ID waterfall (rỗng → test banner ID) |
+| `admob_native_unit_ids` | `""` | CSV native unit ID (dành cho Giai đoạn B) |
+| `banner_home_enabled` | `true` | Bật/tắt banner cuối Home |
+| `banner_insights_enabled` | `true` | Bật/tắt banner cuối Insights |
+| `native_insights_enabled` | `false` | Native Insights (Giai đoạn B — chưa làm) |
+| `banner_refresh_interval_sec` | `60` | Chu kỳ auto-reload banner (30–600) |
+| `banner_fail_timeout_ms` | `5000` | Timeout load/waterfall banner (1000–15000 ms) |
 
 Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí nghiệm: `docs/AB_TESTING.md`.
 
@@ -108,10 +115,10 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 
 | Hạng mục | Kết quả |
 |---|---|
-| Unit tests (`./gradlew testDebugUnitTest`) | **127 pass, 0 failed** |
+| Unit tests (`./gradlew testDebugUnitTest`) | **150 pass, 0 failed** |
 | Instrumented tests (`./gradlew connectedDebugAndroidTest`) | **9 pass, 0 failed** trên emulator Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | Lint (`./gradlew lintDebug`) | **0 error, 32 warning** (chủ yếu gợi ý version mới) |
-| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,944,823 bytes, SHA-256 `9940d0dc9caa1fc99cdbeeec236758a22e32b99f05033000611c9505a9e7ebac` |
+| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,994,227 bytes, SHA-256 `4e2ae8ffcf700a7607c3addbe27b193fba8b4fd0909f48d45b7f8faccba0a6e7` |
 | Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch; sau thiết kế lại icon: launcher icon mới hiển thị đúng trên home grid, app drawer, dock (Pixel_4 launcher API 37); sau **Neo-brutalist redesign** (fresh data): onboarding 3 bước, AdMob test interstitial, Home 0/1 → check-in confetti + "1/1 All done!" + "1-day streak", paywall scrim rõ chữ → `Simulate purchase` → `Pro demo`, Insights, Settings, Create habit dialog, dark mode Home + Habit detail, cài `dist/habitflow-debug.apk` cold launch 3166ms OK; sau **Playful bento editorial redesign** (fresh data, thay thế Neo-brutalist): onboarding nền pastel phẳng → AdMob test interstitial → Home 2 card `DAILY GOAL`/`STREAK` số poster + stamp `KEEP GOING` + chip `Timezone-safe streak` → check-in `Drink water` → "1-day streak" + `Longest active: 1d` → Habit detail hero Sky/3 stat/calendar → Insights → Settings → Paywall hero Lilac + stamp `PRO` + `Best value · Save 88%` → `Simulate purchase` → `Pro demo`; dark mode Home + Habit detail; cài `dist/habitflow-debug.apk` cold launch 2747ms OK |
 | Secret scan | Không có secret/keystore/`google-services.json` trong repo; chỉ AdMob test ID công khai |
 
@@ -119,8 +126,8 @@ Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12�
 
 ## 7. Giới hạn & việc cần làm cho production
 
-- **Chưa kiểm chứng:** Firebase Remote Config/Analytics thật (thiếu `google-services.json`), Unity Ads fill thật/mediation đa mạng (thiếu game ID/tài khoản), kịch bản skipped-day bridge thủ công (đã có unit + Room test), TalkBack phát âm, thiết bị thật, release build/R8, xoay màn hình ngay lúc interstitial đang load.
-- **Trước khi phát hành thật:** thay AdMob test ID bằng ID production; thay mock paywall bằng Play Billing thật (hoặc backend entitlement) nếu muốn thu tiền; cấp `google-services.json` và cấu hình Remote Config trên Firebase Console; tài khoản Unity/mediation; ký release keystore (không commit); kiểm tra trên thiết bị thật.
+- **Chưa kiểm chứng:** Firebase Remote Config/Analytics thật (thiếu `google-services.json`), UMP consent form thật với AdMob account (chỉ test form qua `ConsentDebugSettings` EEA ở debug build; lưu ý UMP testing phase có thể trả `canRequestAds()=true` dù chọn "Do not consent"), Unity Ads fill thật/mediation đa mạng (thiếu game ID/tài khoản), kịch bản skipped-day bridge thủ công (đã có unit + Room test), TalkBack phát âm, thiết bị thật, release build/R8, xoay màn hình ngay lúc interstitial đang load. Giai đoạn B (native Insights) và C (app open/in-app interstitial/rewarded) chưa làm — xem `docs/ADS_PLAN.md`.
+- **Trước khi phát hành thật:** thay AdMob test ID bằng ID production; tạo UMP Privacy & messaging form trên AdMob account; thay mock paywall bằng Play Billing thật (hoặc backend entitlement) nếu muốn thu tiền; cấp `google-services.json` và cấu hình Remote Config trên Firebase Console; tài khoản Unity/mediation; ký release keystore (không commit); kiểm tra trên thiết bị thật.
 - **File nháp:** `Home.kt`/`LaunchAds.kt` (draft Phase 0) đã được loại khỏi source set và APK, lưu ở `archive/phase0-drafts/` (gitignored); `HabitCompatibility.kt` đã xoá.
 
 ## 8. Demo script ngắn

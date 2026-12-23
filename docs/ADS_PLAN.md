@@ -1,6 +1,6 @@
 # Ads Plan — HabitFlow (UMP → Load ads → Remote Config)
 
-Ngày lập: 2026-12-23 · Trạng thái: **ĐỀ XUẤT, chờ Product Owner phê duyệt** (chưa sửa code) · Deadline nộp bài: 12h00 ngày 26/12/2026.
+Ngày lập: 2026-12-23 · Trạng thái: **Giai đoạn A DONE 2026-12-23 (PO đã duyệt "ok làm đi")** — chi tiết triển khai/kiểm chứng ở §13 và `docs/PROGRESS.md` §21; Giai đoạn B/C chưa làm, chờ PO quyết định · Deadline nộp bài: 12h00 ngày 26/12/2026.
 
 Tài liệu này trả lời yêu cầu của PO: *"đặt vị trí ads, tham khảo Mixora từ khâu UMP → load ads → Remote Config"*. Nguồn tham chiếu là code thật của Mixora (`D:\wavez\Mixora`, package `com.summers.djmusicmixer`) đã đọc ngày 2026-12-23; HabitFlow hiện tại đã đọc cùng ngày. Mọi tên class/file Mixora trong tài liệu là để đối chiếu, **không copy nguyên** — HabitFlow giữ single-module, ít class, đúng phạm vi MVP.
 
@@ -279,11 +279,35 @@ Test IDs dùng cho debug: app `ca-app-pub-3940256099942544~3347511713`; intersti
 
 ## 12. Definition of Done (Giai đoạn A)
 
-- [ ] UMP dependency + `AdsInitializer`; mọi ad request đi qua cổng consent; `showPrivacyOptions` hoạt động; Settings có hàng "Privacy options" khi cần.
-- [ ] Banner adaptive trên Home + Insights, chỉ hiện khi đủ điều kiện (ads/paywall/premium/consent/flags), auto-reload theo gap, collapse khi fail, destroy đúng lifecycle.
-- [ ] Key RC mới + defaults XML + `AppFlags` + last-known-good cache + debug override (debug only).
-- [ ] Analytics event/params mới (consent, placement, ad_format, unit_index) — không PII.
-- [ ] `testDebugUnitTest` (số pass mới ghi rõ), `connectedDebugAndroidTest`, `lintDebug` 0 error, `assembleDebug` OK — chạy thật trong phiên.
-- [ ] Manual emulator theo §10.2 (ghi rõ mục nào pass/chưa kiểm chứng được, đặc biệt UMP EEA với test App ID).
-- [ ] Cập nhật `docs/MONETIZATION.md`, `docs/ANALYTICS.md`, `docs/TEST_PLAN.md`, `docs/PROGRESS.md`, `README.md`, `docs/PRODUCT_NOTES.md`, `AGENTS.md` §10, `docs/IMPLEMENTATION_PLAN.md`; refresh `dist/habitflow-debug.apk` + `.sha256` + `sha256sum -c`.
-- [ ] Không commit secret; không push GitHub; không gửi email.
+- [x] UMP dependency + `AdsInitializer`; mọi ad request đi qua cổng consent; `showPrivacyOptions` hoạt động; Settings có hàng "Privacy options" khi cần.
+- [x] Banner adaptive trên Home + Insights, chỉ hiện khi đủ điều kiện (ads/paywall/premium/consent/flags), auto-reload theo gap, collapse khi fail, destroy đúng lifecycle.
+- [x] Key RC mới + defaults XML + `AppFlags` + last-known-good cache + debug override (debug only).
+- [x] Analytics event/params mới (consent, placement, ad_format, unit_index) — không PII.
+- [x] `testDebugUnitTest` (150 pass, +23), `connectedDebugAndroidTest` (9 pass trên Pixel_4), `lintDebug` 0 error/32 warning, `assembleDebug` OK — chạy thật trong phiên.
+- [x] Manual emulator theo §10.2 (ghi rõ mục pass/chưa kiểm chứng được, đặc biệt UMP EEA với test App ID) — xem §13.3.
+- [x] Cập nhật `docs/MONETIZATION.md`, `docs/ANALYTICS.md`, `docs/TEST_PLAN.md`, `docs/PROGRESS.md`, `README.md`, `docs/PRODUCT_NOTES.md`, `AGENTS.md` §10, `docs/IMPLEMENTATION_PLAN.md`; refresh `dist/habitflow-debug.apk` + `.sha256` + `sha256sum -c`.
+- [x] Không commit secret; không push GitHub; không gửi email.
+
+## 13. Kết quả triển khai Giai đoạn A (2026-12-23)
+
+### 13.1 File thêm/sửa chính
+
+- **Mới:** `ads/AdConsent.kt`, `ads/AdsInitializer.kt`, `ads/AdUnitCatalog.kt`, `ads/AdWaterfall.kt`, `ads/BannerPolicy.kt`, `ads/GmaBannerSource.kt`, `ads/BannerAdViewModel.kt`, `ads/AdBannerSlot.kt`, `core/ActivityExt.kt`, `data/firebase/RemoteConfigCache.kt`, `data/firebase/DebugOverriddenFeatureFlagRepository.kt`, `data/prefs/DebugAdOverrides.kt`.
+- **Sửa:** `app/build.gradle` (UMP 4.0.0 + `UMP_DEBUG_EEA`), `ads/GmaInterstitialSource.kt` (bỏ tự init), `ads/LaunchAdCoordinator.kt` (chờ consent), `domain/model/AppFlags.kt`, `data/firebase/RemoteConfigFlags.kt`, `data/firebase/FirebaseFeatureFlagRepository.kt`, `data/prefs/UserPreferencesDataStore.kt`, `di/AppModule.kt`, `res/xml/remote_config_defaults.xml`, `MainActivity.kt` (consent gate + hook debug `EXTRA_DISABLE_ADS`), `feature/home/HomeScreen.kt`, `feature/insights/InsightsScreen.kt`, `feature/settings/SettingsViewModel.kt`, `feature/settings/SettingsScreen.kt`.
+- **Test mới:** `BannerPolicyTest.kt`, `AdWaterfallTest.kt`, `RemoteConfigCacheTest.kt`, `DebugOverriddenFeatureFlagRepositoryTest.kt`; **mở rộng:** `LaunchAdCoordinatorTest.kt`, `SettingsViewModelTest.kt`, `RemoteConfigFlagsTest.kt`, `testing/Fakes.kt`, `HabitFlowUiTest.kt`.
+- **Không đổi:** schema Room, domain model, timezone/streak, paywall pricing, copy test-critical (contentDescription); không thêm mediation adapter/native/rewarded/app open.
+
+### 13.2 Quyết định triển khai (trade-off)
+
+- **Banner không shimmer/placeholder:** khi chưa đủ điều kiện hoặc load fail/timeout, slot collapse hoàn toàn để không tạo khoảng trống/nhấp nháy; đổi lại người dùng không thấy skeleton — chấp nhận được cho vị trí end-of-scroll.
+- **Banner là item cuối `LazyColumn`:** chỉ compose khi cuộn tới → không làm chậm màn hình đầu, không che CTA; đổi lại impression đến muộn hơn so với banner ghim cố định.
+- **Consent gate ở coordinator + banner:** interstitial chờ tối đa `CONSENT_BUDGET_MS=4000L` rồi mới chọn network; nếu chưa ALLOWED → `ad_skipped(reason=consent)` (không log `consent_pending` cho banner để tránh nhiễu). Code gate đúng theo `canRequestAds()`; lưu ý hành vi UMP testing-phase (chọn "Do not consent" vẫn có thể trả `true`) được ghi rõ trong `docs/MONETIZATION.md` §5.
+- **Last-known-good cache:** lưu dạng `key:base64url(value)` trong DataStore, merge với `defaultsMap` khi fetch lỗi/offline; giá trị cache sai định dạng bị bỏ qua; chỉ chấp nhận key đã biết (25 key).
+- **Debug override tách khỏi flags thật:** `DebugOverriddenFeatureFlagRepository` combine `flags` + `DebugAdOverrides` (DataStore riêng, chỉ UI debug ghi); không ảnh hưởng `RemoteConfigFlags` hay giá trị production.
+- **UI test deterministic:** hook `EXTRA_DISABLE_ADS` chỉ hoạt động khi `BuildConfig.DEBUG`, ghi `DebugAdOverrides.setAdsEnabled(false)` trước khi `LaunchAdCoordinator` chạy → tránh interstitial AdMob che Compose UI giữa flow; app thật không có intent extra này.
+
+### 13.3 Kết quả kiểm chứng
+
+- Build sạch từ `clean` (`./gradlew --stop`; `rm -rf app/build build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`): **BUILD SUCCESSFUL in 3m 4s**; `testDebugUnitTest` **150 pass**; `connectedDebugAndroidTest` **9 pass** trên Pixel_4 (`emulator-5554`); `lintDebug` **0 error, 32 warning**; APK `dist/habitflow-debug.apk` 19,994,227 bytes, SHA-256 `4e2ae8ffcf700a7607c3addbe27b193fba8b4fd0909f48d45b7f8faccba0a6e7`, `sha256sum -c` OK.
+- Manual emulator (§10.2): **1–5, 7–10 pass** trong dev fallback (chi tiết log/latency ở `docs/PROGRESS.md` §21.2). Mục 5 (EEA) chỉ pass với `ConsentDebugSettings` EEA (`-PumpDebugEea=true`, debug-only): form hiện, `privacy_options_required=true`, Settings → Privacy options mở lại form; "Do not consent" trong testing phase của UMP vẫn có thể trả `canRequestAds()=true` (giới hạn của UMP test mode, không phải bug app).
+- **Chưa kiểm chứng:** Firebase thật (`google-services.json`), UMP form thật với AdMob account, fill ngoài Google/Unity, mediation adapter, native Insights (Giai đoạn B), app open/in-app interstitial/rewarded (Giai đoạn C), font 200%/TalkBack riêng cho banner. Không push GitHub/không gửi email (P5.4 chờ PO).
