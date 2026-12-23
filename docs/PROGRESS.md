@@ -431,3 +431,52 @@ PO báo mở app nhưng không thấy quảng cáo nào. Điều tra trên emula
 - Ad hiển thị là **AdMob test ad** trên emulator; fill thật/mediation ngoài Google vẫn chưa kiểm chứng (như §14.5).
 - Trên thiết bị/mạng nhanh, thời gian load sẽ ngắn hơn; nếu mạng chậm > 8s thì vẫn skip `timeout` theo thiết kế.
 - Nút đóng ad test trên emulator không đóng bằng phím Back trong lần kiểm tra (Android 17/AdActivity); ad tự đóng/hết session khi connected test gỡ app — không ảnh hưởng luồng show.
+
+## 18. Thiết kế lại launcher icon (2026-12-23)
+
+PO yêu cầu thiết kế lại icon cho đẹp hơn, tham khảo icon đối thủ.
+
+### 18.1 Tham khảo & định hướng
+
+- Đã xem artwork chính thức trên App Store (iTunes Search API) của **Streaks, Habitify, Finch, Habitica, Fabulous, HabitKit, Onrise, Atoms** (ảnh lưu tạm `/tmp/icons/`, không đưa vào repo). Điểm chung: một biểu tượng tiêu điểm lớn, nền đậm/chuyển sắc, ít chi tiết, có điểm nhấn ấm (amber/coral) để nổi bật ở 48dp.
+- Không copy asset của đối thủ; toàn bộ hình được tự vẽ bằng `tools/icon/IconGen.java` theo bảng màu brand HabitFlow.
+- Hướng chọn: giữ ý tưởng "sunrise over hills + streak ring + check" đã dùng trong UI Polish Pass để app icon đồng nhất với illustration trong app; nâng cấp từ vector phẳng sang nhiều lớp có chiều sâu (gradient, glow, bóng mềm).
+
+### 18.2 Thay đổi
+
+- `mipmap-anydpi-v26/ic_launcher.xml`: `<background>`/`<foreground>` trỏ tới PNG mipmap mới; giữ `<monochrome>` trỏ `drawable/ic_launcher_monochrome.xml`.
+- Thêm 10 PNG adaptive layer: `mipmap-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher_{background,foreground}.png` (108/162/216/324/432 px, tổng ~268 KB).
+- Thêm `drawable/ic_launcher_monochrome.xml` (vector silhouette: cung 270°, check, chấm tròn) cho themed icons.
+- Thêm `tools/icon/IconGen.java` — generator Java2D tất định để render lại toàn bộ PNG (`java tools/icon/IconGen.java app/src/main/res`).
+- Xoá `drawable/ic_launcher_foreground.xml` và `values/colors.xml` (không còn dùng).
+- Chi tiết hình học/màu: `docs/UI_UX.md` §11.
+
+Quyết định kỹ thuật: **PNG layers thay vì vector drawable** vì vector Android không hỗ trợ drop shadow/soft glow nhiều lớp như thiết kế; PNG đảm bảo render giống nhau trên mọi launcher/OEM. Trade-off: tăng ~268 KB APK và cần chạy lại `IconGen.java` khi đổi thiết kế. Phương án thay thế đã cân nhắc: vector + `aapt:attr` gradient (đã thử, hoạt động, nhưng không có shadow/glow mềm nên kém nổi khối hơn). Lớp monochrome giữ vector vì chỉ là silhouette 1 màu.
+
+### 18.3 Điều tra vòng sáng quanh icon trên dock
+
+Khi kiểm tra trên Pixel_4 (Pixel Launcher API 37) thấy icon có vòng mint `#92E4CF` bao quanh. Kết quả thử nghiệm có kiểm soát:
+
+- Vòng xuất hiện giống nhau với vector gradient, vector solid, PNG, icon tối giản chỉ có 1 chấm trắng, và cả icon cũ — tức **không phụ thuộc resource của HabitFlow**.
+- Icon HabitFlow hiển thị **sạch** trên home grid và app drawer; trong dock, app khác (DJ Mixer, icon nền navy) cũng bị vòng lavender.
+- Sau khi kéo icon ra khỏi dock rồi thêm lại vào dock, vòng biến mất (đôi khi xuất hiện thoáng qua ngay sau khi cài mới).
+- Kết luận: **backplate của hotseat do Pixel Launcher vẽ cho icon nền tối**, không phải lỗi icon/app; không cần workaround.
+
+### 18.4 Bằng chứng kiểm chứng (2026-12-23)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch từ `clean` (`./gradlew --stop`, xoá `app/build` + `build`, `./gradlew assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest`) | BUILD SUCCESSFUL (2m 34s) |
+| `./gradlew testDebugUnitTest` | **127 pass, 0 failed** |
+| `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 |
+| `./gradlew lintDebug` | **0 error, 32 warning** (không phát sinh warning mới; `UnusedResources` không báo cho PNG mới) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL |
+| APK & checksum | `dist/habitflow-debug.apk` 19,895,671 bytes, SHA-256 `5c88ea31b1704c1367dbedd79caf027d6ccdc9d74f4488f1d43a1a24ff31e589`; `cd dist && sha256sum -c` → OK (thay cho hash ở §17.2) |
+| Manual visual trên `emulator-5554` | Icon hiển thị đúng nền gradient pine, vòng cung mint, check trắng, chấm amber — kiểm tra trên home grid, app drawer, dock, sau khi cài lại `dist/habitflow-debug.apk`; không bị cắt/xén trong mặt nạ 72dp; không crash launcher |
+
+### 18.5 Chưa kiểm chứng / giới hạn
+
+- Chưa bật thử **Themed icons** trên launcher để xem lớp `monochrome` thực tế (chỉ xác nhận file tồn tại và build/lint chấp nhận).
+- Vòng backplate trên dock là hành vi riêng của Pixel Launcher API 37; launcher OEM khác chưa kiểm chứng (không có thiết bị thật).
+- Ảnh chụp kiểm chứng lưu tạm ngoài repo (`C:\Users\tienh\AppData\Local\Temp\hf_*.png`), không commit.
+- Trạng thái P5.4 không đổi: chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email.

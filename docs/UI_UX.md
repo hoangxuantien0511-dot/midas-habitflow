@@ -58,6 +58,7 @@
 - Icon chức năng: Material Icons (Add, Check, MoreVert, Settings, Calendar, Lock, Close...). Không dùng emoji làm icon chức năng chính.
 - Habit icon: bộ chọn icon vector/emoji tùy chọn ở P1; P0 có thể dùng màu + thứ tự.
 - Illustration: artwork vector đơn giản tự vẽ bằng Compose Canvas/vector (ví dụ "sunrise over hills" trong progress card — xanh rêu, mint, vàng nắng). Không dùng asset có bản quyền chưa rõ.
+- Launcher icon: adaptive icon 2 lớp PNG + lớp monochrome vector — xem §11.
 
 ## 3. Information architecture
 
@@ -198,3 +199,15 @@ Sau khi so sánh với app habit tracker thị trường, bản UI được nân
 - **Tương phản:** calendar tô theo màu habit, chữ trên màu sáng chuyển sang `BrandPine` (luminance > 0.45) để giữ tương phản.
 
 Kiểm chứng: xem `docs/PROGRESS.md` §16.
+
+## 11. Launcher icon (2026-12-23)
+
+Thiết kế lại sau khi tham khảo artwork chính thức trên App Store của Streaks, Habitify, Finch, Habitica, Fabulous, HabitKit, Onrise, Atoms: điểm chung là **một biểu tượng tiêu điểm lớn, nền màu đậm/chuyển sắc, ít chi tiết, có điểm nhấn ấm** để đọc rõ ở kích thước 48dp. HabitFlow giữ tinh thần "tiny wins, low-guilt" qua hình ảnh *mặt trời mọc sau đồi + vòng streak + check*.
+
+- **Cấu trúc:** `<adaptive-icon>` tại `mipmap-anydpi-v26/ic_launcher.xml` gồm 2 lớp PNG (`mipmap-{mdpi..xxxhdpi}/ic_launcher_background.png` + `ic_launcher_foreground.png`, viewport 108×108, kích thước 108/162/216/324/432 px) và lớp `monochrome` vector (`drawable/ic_launcher_monochrome.xml`).
+- **Background:** gradient tuyến tính `#0B3A30 → #176B52 → #2FA070` (góc trên-trái → dưới-phải), glow radial amber `#FFCB63` (alpha 0x55→0) tại (78, 26) bán kính 48, hai lớp đồi cong `#BCF5CA` (alpha 0x1F) và `#23A876` (alpha 0x2E) ở đáy.
+- **Foreground (trong safe-zone ~66dp):** glow radial mint `#BCF5CA` (0x33→0) tâm (54, 54) bán kính 29; vòng nền tối `#10343A` (0x40) stroke 7.4; cung streak mint `#BCF5CA` 270° từ góc 25° (stroke 5.6, round cap); dấu check trắng `#FFFFFF` (stroke 7, round join/cap, toạ độ 43.8,55.6 → 51.6,62.8 → 65.2,46.4) kèm bóng đổ mềm `#10343A` (0x3D, dịch 0.5,1.0); chấm "sun" amber radial `#FFDF8F → #F6B43F` tâm (61.5, 33.3) bán kính 5.5 + highlight trắng alpha 0x8C.
+- **Monochrome:** cùng hình học (cung 270°, check, chấm tròn) với `stroke/fill #FF000000` để launcher tự tô màu theo themed icon.
+- **Sinh lại asset:** `java tools/icon/IconGen.java app/src/main/res` (Java2D, cần JDK 17). Lý do chọn PNG thay vector: vector Android không có drop shadow/soft glow nhiều lớp; PNG cho cùng một kết quả render trên mọi OEM; chi phí ~268 KB cho 10 file. Lớp monochrome vẫn để vector vì chỉ là silhouette 1 màu.
+- **Đã xoá:** `drawable/ic_launcher_foreground.xml` và `values/colors.xml` (chỉ chứa `ic_launcher_background` cũ, không còn dùng).
+- **Lưu ý launcher Pixel (API 37):** icon nền tối đặt trong dock/hotseat có thể được launcher vẽ thêm vòng backplate màu tint (với icon HabitFlow là vòng mint `#92E4CF`) — đây là hành vi của Pixel Launcher, không phải lỗi resource; icon hiển thị sạch trên home grid và app drawer. Chi tiết điều tra: `docs/PROGRESS.md` §18.

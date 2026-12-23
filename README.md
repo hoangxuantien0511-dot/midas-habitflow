@@ -3,9 +3,9 @@
 HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi, được xây dựng cho bài test **MIDAS Studio Android Engineer Test**. Sản phẩm theo hướng "tiny wins, low-guilt" và sẵn sàng cho UA test qua TikTok Ads với monetization hybrid IAA + IAP (mock paywall).
 
 - **Package:** `com.midas.habitflow`
-- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng, đã cộng thêm **UI Polish Pass (Option A)**. **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
+- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng, đã cộng thêm **UI Polish Pass (Option A)** và **launcher icon thiết kế lại** (adaptive icon nhiều lớp). **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
 - **Deadline nộp bài:** 12h00 ngày 26/12/2026.
-- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,644,913 bytes (~18.7 MiB), SHA-256 `9e18adf54c878ed90d6fd638a5416f5f8d7e9200bcf4233588e6584169f57f46` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
+- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,895,671 bytes (~19.0 MiB), SHA-256 `5c88ea31b1704c1367dbedd79caf027d6ccdc9d74f4488f1d43a1a24ff31e589` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
 - **Product notes:** [`docs/PRODUCT_NOTES.md`](docs/PRODUCT_NOTES.md) — ý tưởng, tính năng, monetization, A/B testing & monitoring.
 
 ## Tính năng
@@ -17,6 +17,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 | Quản lý habit | Habit detail (hero theo màu habit, stats, lịch sử/calendar tô theo màu habit, ghi chú "Streaks follow your local timezone — even when you travel."), đổi icon & màu, rename, archive, delete |
 | Cá nhân hóa | 8 màu × 12 icon (Canvas tự vẽ, không thêm dependency `material-icons-extended`), gợi ý icon/màu theo tên habit, lưu trong cột nullable `iconKey`/`colorKey` sẵn có (không cần migration) |
 | Khác | Insights (completion 7 ngày, tổng check-in, top habit, biểu đồ bar animate, empty state có minh họa); Settings (plan, refresh remote config, reset onboarding, reset demo entitlement, debug status) |
+| Launcher icon | Adaptive icon nhiều lớp PNG (nền gradient pine → teal, đỉnh đồi mint, vòng cung mint 270°, dấu check trắng có bóng, chấm sun amber) + lớp `monochrome` vector cho themed icons; render lại bằng `java tools/icon/IconGen.java app/src/main/res` |
 | Paywall mock | `HabitFlow Pro` với hero gradient, Weekly `$4.99/week` và Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá), gói đang chọn được highlight; placements `habit_limit`, `home_banner`, `settings`, `soft_prompt`, `onboarding_offer`; "Simulate purchase" (mock, không dùng Play Billing), mô phỏng processing, cancel, restore; disclaimer "Demo only. No payment or subscription." |
 | Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, AdMob **test** IDs, interstitial khi cold launch (kể cả lần đầu: hiện sau khi hoàn tất onboarding; skip `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` nếu tắt flag), timeout 8000ms, router đa mạng (`admob`, `unity`) |
 | Firebase | Remote Config bật/tắt ads/paywall/limit/experiment + Analytics event taxonomy; **dev fallback** tự động khi thiếu `google-services.json` |
@@ -75,8 +76,9 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 | `./gradlew testDebugUnitTest` | **127 pass, 0 failed** (streak/timezone TZ-01…TZ-20, use case, ViewModel Home/Onboarding/Paywall/Settings, router/coordinator/flags, thêm `HabitAppearanceTest` 4, appearance trong `CreateHabitUseCaseTest`/`ManageHabitUseCasesTest` 5, `PaywallPricingTest` 5) |
 | `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | `./gradlew lintDebug` | **0 error, 32 warning** (29 gợi ý version, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26) |
-| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,644,913 bytes |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,895,671 bytes |
 | Ads sau khi sửa timeout/first-launch | Fresh data (`pm clear`) → Skip onboarding → interstitial AdMob test hiện sau ~4.2s (`ad_requested`→`ad_loaded` 4171ms→`ad_impression`); cold launch lại → load 4246ms → hiện; ảnh chụp "This is an interstitial test ad." |
+| Icon launcher (manual, 2026-12-23) | Cài `dist/habitflow-debug.apk` lên Pixel_4 → icon hiển thị đúng trên home grid, app drawer và dock: nền gradient xanh pine, vòng cung mint, check trắng, chấm amber; không lỗi cắt/xén; xem `docs/PROGRESS.md` §18 |
 | Smoke + manual UI (sau UI Polish Pass) | `adb install -r` bản debug → Success; onboarding 3 bước (minh họa + dots) → Home hero gradient; check-in "Drink water" thấy confetti, check bounce, "1-day streak", pill "Longest active: 1d"; tạo "Practice guitar" với icon heart + màu violet, preview cập nhật; Habit detail đổi icon leaf + màu teal và lưu đúng; paywall hiện "Best value · Save 88%"; Insights/Settings; dark mode; font 200%; empty state Home/Insights; cold relaunch hiện AdMob test interstitial rồi đóng bình thường |
 | Manual matrix (Phase 4) | Timezone bay Honolulu ↔ Kiritimati, offline/airplane, dark/light, font 200%, cold launch ×10 (1689–1886ms), process death, rotation, 20 habit, accessibility ≥48dp, reset demo — chi tiết `docs/PROGRESS.md` §14 |
 

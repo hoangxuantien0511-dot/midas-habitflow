@@ -110,11 +110,11 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 | Unit tests (`./gradlew testDebugUnitTest`) | **127 pass, 0 failed** |
 | Instrumented tests (`./gradlew connectedDebugAndroidTest`) | **9 pass, 0 failed** trên emulator Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | Lint (`./gradlew lintDebug`) | **0 error, 32 warning** (chủ yếu gợi ý version mới) |
-| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,644,913 bytes, SHA-256 `12d899a0928f73e79c16090579721225a9bba97e111e601f32bf20c8bf0868e6` |
-| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch |
+| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,895,671 bytes, SHA-256 `5c88ea31b1704c1367dbedd79caf027d6ccdc9d74f4488f1d43a1a24ff31e589` |
+| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch; sau thiết kế lại icon: launcher icon mới hiển thị đúng trên home grid, app drawer, dock (Pixel_4 launcher API 37) |
 | Secret scan | Không có secret/keystore/`google-services.json` trong repo; chỉ AdMob test ID công khai |
 
-Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§16 và `docs/TEST_PLAN.md` §9.
+Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§18 và `docs/TEST_PLAN.md` §9.
 
 ## 7. Giới hạn & việc cần làm cho production
 
