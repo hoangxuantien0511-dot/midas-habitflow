@@ -1,0 +1,123 @@
+# Implementation Plan — HabitFlow
+
+Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Nguyên tắc: làm theo chiều dọc, kiểm chứng từng bước, dừng ở milestone để PO phê duyệt.
+
+## 1. Tổng quan phase & milestone
+
+| Phase | Nội dung | Đầu ra kiểm chứng được | Gate |
+|---|---|---|---|
+| **Phase 0** | Khởi tạo: đọc đề, kiểm tra môi trường, Git, AI workflow, tài liệu nền | Repo + AGENTS.md + 10 skills + 15 docs; báo cáo môi trường/rủi ro | **PO duyệt trước Phase 1** |
+| **Phase 1** | Foundation & Domain: Gradle/Hilt/Room/DataStore, theme, domain model, streak engine + test | Build skeleton chạy; `testDebugUnitTest` pass cho TZ-01…TZ-20 và use case | Báo cáo + PO duyệt (có thể gộp với Phase 2 nếu PO đồng ý) |
+| **Phase 2** | Core UX: onboarding, home, tạo/xem/xóa/archive habit, check-in/undo, chi tiết habit, insights, settings | App chạy trên emulator: tạo habit → check-in → streak; UI test flow chính | **PO duyệt trước Phase 3** |
+| **Phase 3** | Monetization & Firebase: mock paywall, GMA Next-Gen init/preload/interstitial, multi-network router, Remote Config + Analytics + dev fallback | Ads test ID hiện khi cold launch; paywall mock hoạt động; flags bật/tắt; event log đúng | PO duyệt trước Phase 4 |
+| **Phase 4** | QA & Hardening: full unit/integration/UI tests, manual matrix, timezone/bay, offline, accessibility, security review, bug fix | Test evidence; không còn blocker; APK debug ổn định | PO duyệt trước Phase 5 |
+| **Phase 5** | Release & Submission: APK vào `dist/`, README hoàn chỉnh, product notes, secret scan, GitHub, quyền View Firebase, email nộp | Link repo, APK, product notes, xác nhận đã gửi | PO duyệt trước khi push/gửi |
+
+## 2. Lịch trình đề xuất (3 ngày)
+
+### Ngày 1 — 23/12/2026 (sau khi PO duyệt Phase 0)
+- **Phase 1 (sáng–chiều):**
+  - Chốt dependency versions tương thích (Hilt, Room, DataStore, Lifecycle, Navigation) dựa trên cache/official docs; build xanh.
+  - Tạo skeleton package theo `docs/ARCHITECTURE.md`; theme Material 3 (light/dark); Hilt; Room DB v1; DataStore; `TimeProvider`/`FakeTimeProvider`.
+  - Cài đặt `StreakCalculator`, `TravelReconciler` pure Kotlin + unit tests TZ-01…TZ-20.
+  - Use case: observe today habits, create habit, toggle check-in, reconcile clock, paywall/entitlement.
+- **Phase 2 (chiều–tối, có thể sang sáng 24/12):**
+  - Onboarding, Home, Create Habit, Habit Detail, Insights, Settings; mock paywall UI (chưa cần ads) với ViewModel + test.
+  - Chạy app trên emulator, kiểm tra flow chính; commit nhỏ theo bước.
+
+### Ngày 2 — 24/12/2026
+- **Hoàn tất Phase 2 & gate:** UI test flow chính; sửa lỗi; báo cáo PO xin duyệt Phase 3.
+- **Phase 3:**
+  - Mock paywall persistence + free limit + entry points.
+  - GMA Next-Gen: init background, preloader, `LaunchAdCoordinator` với timeout 4.5s, test IDs; xử lý premium/offline/no-fill; Analytics events.
+  - Multi-network: `AdNetworkRouter` + AdMob source + Unity direct source (bỏ qua an toàn nếu thiếu ID); (tùy chọn) mediation adapter nếu có account.
+  - Firebase: defaults + `FeatureFlagRepository` (Local + Firebase), `AnalyticsTracker` (Logcat + Firebase); conditional google-services; test bật/tắt flags.
+- Cuối ngày: build + smoke test ads/paywall; commit; cập nhật PROGRESS.
+
+### Ngày 3 — 25/12/2026
+- **Phase 4:**
+  - Hoàn thiện integration tests (Room/DataStore), UI tests, test ViewModel/router/flags.
+  - Manual test: cold launch ad nhiều lần, offline/airplane, đổi timezone trên emulator, undo, free limit, reset demo, dark mode, font scale.
+  - Accessibility pass; lint; performance smoke; security/code review (secret scan, Manifest, logging).
+  - Sửa blocker/major; ghi lại minor còn mở.
+- **Phase 5 (tối 25/12):**
+  - Product notes (tóm tắt từ docs), README build instructions; kiểm tra lại lệnh build từ clean.
+  - Tạo APK debug (và release nếu signing an toàn), copy `dist/`, checksum.
+  - Secret scan lần cuối; commit sạch; xin PO duyệt push GitHub + cấp quyền Firebase + gửi email.
+- **Sáng 26/12 (buffer):** xử lý phát sinh, gửi bài trước 12h00. Không để việc quan trọng đến sát deadline.
+
+> Lịch này là mục tiêu; nếu chậm, cắt P1 (reminder, streak freeze, share card, insights nâng cao) trước khi cắt test hoặc bỏ yêu cầu bắt buộc.
+
+## 3. Task breakdown chi tiết
+
+### Phase 1 — Foundation & Domain
+- [ ] P1.1 Chốt & thêm Hilt, Room, DataStore, Lifecycle, Navigation; build `assembleDebug` pass.
+- [ ] P1.2 `core/designsystem`: Theme (light/dark), typography, màu theo `docs/UI_UX.md`.
+- [ ] P1.3 `core/time`: `TimeProvider`, `AndroidTimeProvider` (broadcast + lifecycle + midnight ticker), `FakeTimeProvider`.
+- [ ] P1.4 Domain model + repository interfaces (`HabitRepository`, `CheckInRepository`, `BridgeRepository`, `ClockStateRepository`, `PaywallRepository`, `FeatureFlagRepository`, `AnalyticsTracker`).
+- [ ] P1.5 `StreakCalculator` + `TravelReconciler` pure Kotlin; unit tests TZ-01…TZ-20 pass.
+- [ ] P1.6 Room schema v1 + DAO + mappers; DataStore keys; Hilt modules.
+- [ ] P1.7 Use cases + unit tests (fake repositories).
+- **Kiểm chứng:** `./gradlew testDebugUnitTest` pass; ghi log.
+
+### Phase 2 — Core UX
+- [ ] P2.1 `MainActivity`, `HabitFlowApp`, navigation graph, bottom nav (Today/Insights/Settings).
+- [ ] P2.2 Onboarding (3 bước + skip) + lưu trạng thái.
+- [ ] P2.3 Home: progress card, 7-day strip, habit list, toggle, empty state, New habit CTA.
+- [ ] P2.4 Create Habit dialog + validation + free limit hook (paywall placeholder).
+- [ ] P2.5 Habit detail: stats, calendar/history, archive/delete; Insights; Settings.
+- [ ] P2.6 ViewModel + UI state; UI tests flow chính.
+- **Kiểm chứng:** cài APK lên emulator, chạy flow thủ công; UI tests pass (ghi rõ).
+
+### Phase 3 — Monetization & Firebase
+- [ ] P3.1 Mock paywall UI + plans + persistence + reset demo + entry points; unit/UI tests.
+- [ ] P3.2 GMA Next-Gen init + `GmaInterstitialSource` + `LaunchAdCoordinator`; test ID; timeout/fallback; events.
+- [ ] P3.3 Multi-network router + Unity direct source (optional IDs) hoặc mediation adapter (nếu account); test fallback.
+- [ ] P3.4 `FeatureFlagRepository` (Local/Firebase) + defaults XML/code; conditional Firebase binding; fetch/activate; dev override (debug).
+- [ ] P3.5 `AnalyticsTracker` (Logcat/Firebase) + toàn bộ event taxonomy; wire vào use case/ViewModel/ads.
+- [ ] P3.6 Test bật/tắt ads/paywall; cold launch ad; offline/no-fill; event log.
+- **Kiểm chứng:** log + mô tả; lưu ý phần Firebase thật cần `google-services.json`.
+
+### Phase 4 — QA & Hardening
+- [ ] P4.1 Hoàn thiện unit/integration/UI tests + chạy thực tế.
+- [ ] P4.2 Manual matrix: timezone/bay, offline, dark mode, font scale, cold launch ×10, process death.
+- [ ] P4.3 Accessibility & bug fix.
+- [ ] P4.4 Security/code review + secret scan; lint; performance smoke.
+- **Kiểm chứng:** báo cáo test + danh sách bug còn mở; không còn blocker.
+
+### Phase 5 — Release
+- [ ] P5.1 Product notes (`docs/PRODUCT_NOTES.md` hoặc mục trong README) + README hoàn chỉnh.
+- [ ] P5.2 Build sạch, tạo APK `dist/habitflow-debug.apk` (+ checksum).
+- [ ] P5.3 Secret scan, `git status` sạch, commit cuối.
+- [ ] P5.4 (Sau duyệt PO) push GitHub, cấp quyền Firebase View, gửi email nộp bài.
+- **Kiểm chứng:** link repo/APK + xác nhận gửi.
+
+## 4. Critical path & rủi ro tiến độ
+
+```text
+Streak engine + tests  →  Home/Check-in UI  →  Paywall mock  →  Ads/paywall flags  →  QA  →  Release
+        (Phase 1)              (Phase 2)          (Phase 2/3)        (Phase 3)         (Phase 4) (Phase 5)
+```
+
+- **Critical path:** streak engine và check-in UI phải xong trước; ads/paywall không được làm chậm core.
+- **Rủi ro dependency:** nếu thiếu version Hilt/Room tương thích Kotlin 2.1.0/AGP 8.7.3, ưu tiên version có sẵn trong Gradle cache hoặc giảm phức tạp (ví dụ dùng `ViewModelProvider.Factory` thủ công? — Không: Hilt bắt buộc theo đề, nên phải xử lý version; thử version ổn định gần nhất).
+- **Rủi ro Firebase:** không có `google-services.json` → vẫn làm dev fallback + hướng dẫn; khi PO cung cấp, bật và test lại (cần thời gian buffer).
+- **Rủi ro ads:** no-fill/test ID trên emulator có thể không hiển thị ngay; kiểm chứng bằng log + retry/timeout; không che giấu nếu không show được.
+- **Rủi ro thiết bị:** emulator đang chạy `Pixel_4`/`emulator-5554`; nếu chậm, dùng API thấp hơn hoặc thiết bị thật.
+
+## 5. Những gì sẽ báo cáo PO tại mỗi gate
+
+1. Đã hoàn thành gì (file, tính năng) + commit hash.
+2. Bằng chứng kiểm chứng: command + kết quả thực tế (build/test/log/screenshot nếu có).
+3. Điều gì chưa kiểm chứng được và vì sao.
+4. Quyết định kỹ thuật mới + trade-off.
+5. Rủi ro/blocker + cần PO quyết định gì.
+6. Đề xuất bước tiếp theo và xin phê duyệt.
+
+## 6. Việc cần PO quyết định trước khi bắt đầu Phase 1
+
+1. Phê duyệt báo cáo Phase 0 và cho phép bắt đầu Phase 1.
+2. Firebase: PO tạo project hay ứng viên tạo? Cung cấp `google-services.json` qua kênh nào (không commit)?
+3. Ad network: có tài khoản/ID cho AdMob/Unity/Meta/Pangle không, hay dùng test IDs?
+4. GitHub: repo đích, public/private, quyền; dùng tài khoản `hoangxuantien0511-dot` hiện có?
+5. Xác nhận tên app `HabitFlow`, package `com.midas.habitflow`, và có muốn thêm P1 nào (reminder, streak freeze) trong 3 ngày không.

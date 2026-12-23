@@ -1,0 +1,155 @@
+# Test Plan — HabitFlow
+
+Mục tiêu: chứng minh các yêu cầu trong `docs/REQUIREMENTS.md` hoạt động thực tế, đặc biệt streak theo timezone, launch interstitial, mock paywall và Remote Config. **Không đánh dấu pass nếu chưa chạy.**
+
+## 1. Test pyramid & phạm vi
+
+| Tầng | Công cụ | Phạm vi | Chạy ở đâu |
+|---|---|---|---|
+| Unit (pure JVM) | JUnit4, kotlinx-coroutines-test | `StreakCalculator`, `TravelReconciler`, use case, ViewModel, mapping, flag defaults | `./gradlew testDebugUnitTest` |
+| Integration (Android) | Room in-memory, DataStore, Hilt test | DAO + repository, unique index, cascade, observation/reconcile | Instrumented test trên emulator (`connectedDebugAndroidTest`) hoặc Robolectric nếu bổ sung |
+| UI (Compose) | `createAndroidComposeRule`, `createComposeRule` | Onboarding, Home, tạo habit, check-in/undo, paywall, Settings | Instrumented trên emulator |
+| Manual/Device | Emulator `Pixel_4` (API 37), thiết bị thật nếu có | Timezone/bay, ads, offline, dark mode, font scale, cold launch | Thủ công, ghi evidence |
+| Static/Review | Android Lint, code review, secret scan | Chất lượng, bảo mật, dependency | `./gradlew lintDebug`, `git diff` |
+
+## 2. Unit tests bắt buộc
+
+### 2.1 Timezone/streak (chi tiết ở `docs/TIMEZONE_STRATEGY.md` §7)
+Tối thiểu phải có test cho: TZ-01 đêm muộn UTC khác ngày, TZ-02/03/04/05 cơ bản, TZ-06 undo, TZ-07 idempotent, TZ-08/09 bay đông + bridge, TZ-10/11 bay tây/lặp ngày, TZ-12 offline lâu + bay, TZ-13/14 DST, TZ-15 đổi zone, TZ-16 lùi ngày, TZ-17 best streak có bridge, TZ-18 nhiều habit. Dùng `FakeTimeProvider`; test phải deterministic, không dùng `LocalDate.now()` thật.
+
+### 2.2 Domain/use case
+- `CreateHabit`: trim tên, từ chối rỗng, từ chối trùng (case-insensitive, bỏ khoảng trắng đầu/cuối), giới hạn 40 ký tự, giới hạn free (`free_habit_limit`) → trả `FreeLimitReached` khi chưa premium; premium tạo được; `paywall_enabled=false` coi như premium.
+- `ToggleCheckIn`: chưa check-in → tạo; đã check-in → undo; cập nhật observation; gọi analytics đúng event.
+- `ReconcileClock`: chưa có observation → lưu, không bridge; bay đông 1 ngày → tạo bridge đúng; bay tây → không bridge; offline lâu chỉ bridge phần bị nhảy; `MAX_BRIDGE_DAYS`; không tạo bridge trùng.
+- `PurchaseMock`: lưu plan, premium=true; `ResetDemo` xóa đúng; `paywall_enabled=false` → premium ảo.
+- `ObserveTodayHabits`: kết hợp habit + check-in + bridge + today; habit archive bị loại khỏi Home; `last7Days` đúng.
+
+### 2.3 ViewModel
+- `HomeViewModel`: initial Loading → Content; toggle cập nhật state; lỗi repository → Error state thông báo thân thiện; sự kiện paywall khi vượt limit.
+- `PaywallViewModel`: chọn plan, simulate purchase cập nhật state, dismiss.
+- `OnboardingViewModel`: chọn goal/habit, hoàn tất tạo habit, skip.
+- `SettingsViewModel`: trạng thái premium, reset demo.
+
+### 2.4 Flags/analytics
+- `LocalFeatureFlagRepository`: defaults đúng bảng `docs/ANALYTICS.md`; override debug hoạt động.
+- `LogcatAnalyticsTracker`/fake tracker: event name + params đúng taxonomy (không có PII).
+- `AdNetworkRouter`: thứ tự ưu tiên, fallback khi source đầu fail, source không cấu hình bị bỏ qua, `ad_network_priority` rỗng → default admob.
+
+## 3. Integration tests
+
+- Room: insert habit → observe; insert check-in; insert trùng `(habitId, localDate)` bị chặn (unique index) hoặc `upsert` idempotent; xóa habit cascade xóa check-in; bridge unique `(localDate, reason)`; observation singleton.
+- Repository: map entity ↔ domain đúng (localDate ISO, zoneId, offset); Flow phát khi dữ liệu đổi.
+- DataStore: onboarding/premium/clock state đọc ghi bền vững; reset đúng key.
+- Reconcile + Room: set observation cũ + zone mới → tạo bridge trong DB → StreakCalculator nhận bridge → current streak đúng.
+
+## 4. UI tests (Compose)
+
+| ID | Luồng | Kiểm tra |
+|---|---|---|
+| UI-01 | Onboarding lần đầu | Hiện welcome → chọn goal → chọn habit → Start → Home có habit, không còn onboarding sau restart |
+| UI-02 | Tạo habit | Mở dialog, nhập tên, tạo → xuất hiện trên Home; tên rỗng/trùng bị chặn; quick pick điền tên |
+| UI-03 | Check-in/undo | Tap toggle → checked + progress tăng + streak cập nhật; tap lần nữa → undo |
+| UI-04 | Empty state | Chưa có habit → hiện "What's one small win?" + CTA |
+| UI-05 | Free limit → paywall | Với limit 3, tạo habit thứ 4 → paywall hiện; Simulate purchase → Pro → tạo được habit; Settings hiện Pro |
+| UI-06 | Paywall mở/dismiss | Settings → Go Pro → paywall; Not now đóng; không thay đổi gói |
+| UI-07 | Settings reset demo | Pro demo → Reset → về Free; nút Try Pro hiện lại (nếu paywall bật) |
+| UI-08 | Insights | Sau check-in, Insights hiển thị dữ liệu (không rỗng) |
+| UI-09 | Habit detail | Mở từ menu → thấy streak/lịch sử; archive ẩn khỏi Home; delete có confirm |
+| UI-10 | Accessibility cơ bản | contentDescription cho toggle/menu; touch target đủ; dark mode hiển thị đúng |
+
+UI tests chạy với `addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)`/rule riêng để tránh phụ thuộc trạng thái; hoặc dựng `HabitFlowApp` với fake flags/ads tắt để không bị interstitial chặn (test ads không nên xuất hiện trong UI test; dùng `ads_enabled=false` qua test override/Hilt binding).
+
+## 5. Ads test plan
+
+Dùng test IDs:
+- App ID `ca-app-pub-3940256099942544~3347511713`; Interstitial `ca-app-pub-3940256099942544/1033173712`.
+- Emulator là test device tự động.
+
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| AD-01 | Cold launch online, flags bật, free | Splash/launch → preload → interstitial hiện trong timeout (≤ 4.5s) → đóng → Home |
+| AD-02 | Cold launch lần đầu (chưa onboarding) | Không có interstitial chen giữa onboarding (mặc định `interstitial_on_first_launch=false`) |
+| AD-03 | Cold launch sau onboarding (flags bật, free) | Interstitial hiện ngay khi mở app |
+| AD-04 | Premium mock | Không có interstitial dù flags bật |
+| AD-05 | `ads_enabled=false` | Không init/show ad; không log ad_requested (hoặc log `ad_skipped` reason disabled) |
+| AD-06 | `interstitial_open_enabled=false` | Không show dù `ads_enabled=true` |
+| AD-07 | Offline/airplane mode | Không treo; vào app trong timeout; log `ad_skipped(offline)`/`ad_failed` |
+| AD-08 | No-fill/timeout giả lập (debug override) | Vào app bình thường; log timeout/failed; không crash |
+| AD-09 | Resume từ background | Không show lại interstitial (chỉ cold launch) |
+| AD-10 | Xoay màn hình/back khi ad đang load | Không leak Activity, không crash; coordinator dọn đúng |
+| AD-11 | Multi-network | `ad_network_priority="admob,unity"`: nếu Unity ID trống → bỏ qua an toàn, dùng AdMob; nếu có ID test → kiểm tra fallback/ghi network đúng |
+| AD-12 | Analytics sequence | `ad_requested` → `ad_loaded` → `ad_impression` → `ad_dismissed` (hoặc `ad_failed`) khớp thực tế |
+
+**Lưu ý:** không thể kiểm chứng fill quảng cáo từ mạng thứ ba thật nếu không có tài khoản/placement/mediation group; ghi rõ trong báo cáo. Không click ad khi test (tránh vi phạm chính sách).
+
+## 6. Paywall & Remote Config test
+
+| ID | Kịch bản | Kỳ vọng |
+|---|---|---|
+| PW-01 | Settings → Go Pro | Paywall mở, disclaimer "Demo only", plan annual mặc định |
+| PW-02 | Simulate purchase | Delay ngắn → Pro; ẩn Try Pro; giới hạn habit bỏ; ads launch tắt; log purchase_mock_completed |
+| PW-03 | Restart sau purchase | Vẫn Pro (DataStore) |
+| PW-04 | Reset demo | Về Free; onboarding/entitlement đúng như mô tả dialog |
+| PW-05 | Chọn Weekly rồi mua | `plan_id=weekly` được lưu và log |
+| PW-06 | `paywall_enabled=false` | Không entry point paywall; tạo habit không giới hạn; không ads; Settings nói Pro unlocked demo |
+| PW-07 | `free_habit_limit=1` | Tạo habit thứ 2 bị chặn → paywall placement habit_limit |
+| RC-01 | Dev không Firebase | App dùng defaults; đổi local override (nếu có) thay đổi hành vi |
+| RC-02 | Firebase thật (khi có config) | Fetch/activate thành công; đổi `ads_enabled`/`paywall_enabled` trên Console → hành vi đổi sau fetch; log `remote_config_fetched` |
+| RC-03 | Firebase fetch lỗi (offline) | Dùng defaults/cache; không crash; log fail |
+
+## 7. Timezone manual test trên emulator
+
+- Đổi timezone: `adb shell cmd alarm set-timezone Asia/Tokyo` (hoặc Settings → Date & time); đổi lại `America/New_York`. Có thể dùng `adb shell service call alarm ...` nếu lệnh trên khác phiên bản; kiểm tra `adb shell getprop persist.sys.timezone`.
+- Kịch bản: tạo habit, check-in (ngày A theo NY) → đổi sang Tokyo (ngày A+1) → mở lại app → kiểm tra bridge/streak không mất oan → check-in → đổi lại NY → kiểm tra không cộng trùng/mất streak.
+- Không cần chờ nửa đêm thật: unit test bao phủ logic; manual test xác nhận broadcast/receiver + UI cập nhật "Today". Có thể đổi ngày/giờ emulator (tắt auto time) để kiểm tra ticker/broadcast.
+- Ghi lại screenshot/log/timezone trước-sau làm bằng chứng.
+
+## 8. Manual/device matrix
+
+| Hạng mục | Biến thể cần kiểm tra |
+|---|---|
+| Màn hình | Pixel 4 emulator (mặc định), font scale 100%/200%, xoay dọc (P0 chỉ dọc), dark/light |
+| Mạng | Online, offline/airplane, mạng chậm (giả lập nếu được) |
+| Trạng thái | First install, restart, process death (kill app), upgrade cài đè (cùng version) |
+| Dữ liệu | 0 habit, 1 habit, 3 habit, >3 habit (Pro), nhiều check-in lịch sử |
+| Flags | ads on/off, paywall on/off, free limit thay đổi, variant paywall |
+| Accessibility | TalkBack đọc toggle/streak, contrast dark/light, touch target |
+| Hiệu năng | Cold start, cuộn danh sách 20 habit, check-in liên tục |
+
+## 9. Exit criteria cho Phase 4 / Release
+
+- [ ] Toàn bộ unit test streak/timezone bắt buộc pass (TZ-01…TZ-20 hoặc tương đương).
+- [ ] Unit test domain/ViewModel/use case/flag/router pass.
+- [ ] Integration test Room/DataStore chính pass.
+- [ ] UI test flow chính pass trên emulator (hoặc ghi rõ test nào chưa chạy được + lý do).
+- [ ] Manual smoke: onboarding → tạo habit → check-in → undo → paywall mock → reset → cold launch ad (test ID) → offline → timezone change.
+- [ ] Không có crash/ANR trong smoke; launch ad không treo quá timeout.
+- [ ] `./gradlew assembleDebug` thành công; APK cài và chạy được trên emulator.
+- [ ] Lint không có lỗi nghiêm trọng (ghi lại warning còn lại).
+- [ ] Không có secret trong repo/diff; `git status` sạch sau commit.
+- [ ] Mọi mục chưa kiểm chứng được ghi rõ trong `docs/PROGRESS.md` (không che giấu).
+
+## 10. Quản lý bug
+
+- **Blocker:** crash, mất dữ liệu, streak sai trong kịch bản bắt buộc, launch treo do ads, paywall giả giao dịch thật. Phải sửa trước release.
+- **Major:** sai UX rõ ràng, event analytics sai, flag không tác dụng. Sửa nếu còn thời gian, nếu không ghi rõ giới hạn.
+- **Minor/Nit:** polish, copy, spacing. Ghi backlog, không chặn nếu core tốt.
+- Mọi bug ghi: mô tả, bước tái hiện, kỳ vọng/thực tế, mức độ, trạng thái, bằng chứng (log/screenshot).
+
+## 11. Lệnh tham khảo
+
+```bash
+export JAVA_HOME="/c/Users/tienh/scoop/apps/temurin17-jdk/current"
+export PATH="$JAVA_HOME/bin:$PATH"
+cd /d/MIDAS-HabitFlow
+
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest        # cần emulator/device đang chạy
+./gradlew lintDebug
+./gradlew assembleDebug
+
+# Emulator
+"$ANDROID_HOME/platform-tools/adb.exe" devices
+"$ANDROID_HOME/platform-tools/adb.exe" shell cmd alarm set-timezone Asia/Tokyo
+"$ANDROID_HOME/platform-tools/adb.exe" logcat -s HabitFlowAnalytics
+```
