@@ -1,6 +1,6 @@
 # Ads Plan — HabitFlow (UMP → Load ads → Remote Config)
 
-Ngày lập: 2026-12-23 · Trạng thái: **Giai đoạn A DONE 2026-12-23 (PO đã duyệt "ok làm đi")** — chi tiết triển khai/kiểm chứng ở §13 và `docs/PROGRESS.md` §21; Giai đoạn B/C chưa làm, chờ PO quyết định · Deadline nộp bài: 12h00 ngày 26/12/2026.
+Ngày lập: 2026-12-23 · Trạng thái: **Giai đoạn A DONE 2026-12-23 (PO đã duyệt "ok làm đi")** và **Giai đoạn B DONE 2026-12-23 (PO yêu cầu "làm tiếp Giai đoạn B đi")** — chi tiết triển khai/kiểm chứng ở §13, §14 và `docs/PROGRESS.md` §21, §22; Giai đoạn C chưa làm, chờ PO quyết định · Deadline nộp bài: 12h00 ngày 26/12/2026.
 
 Tài liệu này trả lời yêu cầu của PO: *"đặt vị trí ads, tham khảo Mixora từ khâu UMP → load ads → Remote Config"*. Nguồn tham chiếu là code thật của Mixora (`D:\wavez\Mixora`, package `com.summers.djmusicmixer`) đã đọc ngày 2026-12-23; HabitFlow hiện tại đã đọc cùng ngày. Mọi tên class/file Mixora trong tài liệu là để đối chiếu, **không copy nguyên** — HabitFlow giữ single-module, ít class, đúng phạm vi MVP.
 
@@ -55,7 +55,7 @@ Nguyên tắc: **không chặn core loop** (tạo habit, check-in, xem streak lu
 | `launch` | Interstitial (GMA Next-Gen Preloading) | Cold launch: sau khi onboarding xong (lần đầu) hoặc ngay khi mở app (các lần sau) | 1 lần/process | `interstitial_open_min_interval_sec` (0 = mỗi cold launch đủ điều kiện) | **ON** | Đã có — giữ, chỉ thêm cổng consent |
 | `home_banner` | Anchored adaptive banner | Home: cuối nội dung, **trong scroll**, dưới habit list/empty state, trên bottom bar; full width trừ padding; **không** nổi đè lên `New habit`/habit card | Home RESUMED + flags + consent + ad ready | Load 1 lần khi vào Home; auto-reload sau `banner_refresh_interval_sec` (mặc định 60s) khi vẫn visible; retry tối đa 3 lần (5s/15s/30s) rồi dừng, thử lại khi mở lại màn | **ON** | A |
 | `insights_banner` | Anchored adaptive banner | Insights: cuối scroll, sau "top habits" | Insights RESUMED + flags + consent + ad ready | Như `home_banner` | **ON** (tự ẩn nếu `native_insights_enabled` load thành công) | A |
-| `insights_native` | Native card (media + headline + body + CTA, nhãn "Ad") | Insights: cuối scroll, thay chỗ banner khi native sẵn sàng; cùng padding/bo góc bento | Insights RESUMED + flags + consent + ad ready | 1 ad/lần vào màn; cache tối đa 30 phút | **ON** khi làm xong | B (P1) |
+| `insights_native` | Native card (media + headline + body + CTA, nhãn "Ad") | Insights: cuối scroll, thay chỗ banner khi native sẵn sàng; cùng padding/bo góc bento | Insights RESUMED + flags + consent + ad ready | 1 ad/lần vào màn; cache tối đa 30 phút | **ON** | B — DONE |
 | `app_open` | App Open (TTL 4h) | Warm resume từ background | Foreground (bỏ qua lần đầu, onboarding, paywall, sau ad click) | `open_ad_gap` mặc định 4h (TTL); `open_ad_inter_ad_gap` | **OFF** | C (P2) |
 | `inapp_interstitial` | Interstitial | Sau khi user đóng paywall bằng `Not now` (không phải sau check-in/undo) | `AdGapGate` toàn app | `inter_ad_gap` 90s; tối đa 1 lần/phiên | **OFF** | C (P2) |
 | `reward_unlock` | Rewarded | Nút "Watch ad for +1 habit slot today" trong paywall/dialog giới hạn | User chủ động bấm | Không prewarm; mỗi lần xem cấp 1 slot dùng trong ngày (DataStore) | **OFF** | C (P2) |
@@ -211,11 +211,11 @@ Thứ tự công việc:
 
 Ước lượng: 0,5–0,75 ngày công; không đổi schema Room, không đổi domain.
 
-### Giai đoạn B — Native Insights (P1, nếu còn thời gian trước deadline)
+### Giai đoạn B — Native Insights (P1, nếu còn thời gian trước deadline) — **DONE 2026-12-23**
 
-- `GmaNativeSource` + `NativeAdSlot` (1 slot, TTL 30 phút, không pool) + `NativeAdCard` Compose (media/headline/body/CTA + nhãn "Ad"); ưu tiên hiển thị native thay banner Insights khi `native_insights_enabled && native loaded`; fail → quay về `insights_banner`.
+- `GmaNativeSource` + `NativeInsightsViewModel`/`AdInsightsSlot` (1 slot, TTL 30 phút, không pool) + `NativeAdCard` Compose (media/headline/body/CTA + nhãn "Ad"); ưu tiên hiển thị native thay banner Insights khi `native_insights_enabled && native loaded`; fail → quay về `insights_banner`.
 - Test ID native `ca-app-pub-3940256099942544/2247696110`; key `admob_native_unit_ids`; manual kiểm chứng + unit test slot logic.
-- Ước lượng: ~0,4 ngày. Rủi ro cao hơn banner (NativeAdView trong Compose, asset media) → chỉ nhận nếu Giai đoạn A xong sạch và còn buffer.
+- Kết quả: xem §14.
 
 ### Giai đoạn C — App Open / in-app interstitial / rewarded (P2, sau khi nộp hoặc nếu PO yêu cầu)
 
@@ -237,6 +237,8 @@ Thứ tự công việc:
 | AD-17 | `RemoteConfigFlags` key mới | Default đúng (`banner_*_enabled=true`, `banner_refresh_interval_sec=60`, clamp); parse bool/long/CSV |
 | AD-18 | `RemoteConfigCacheStore` | Fetch fail → giữ last-known-good; fetch ok → ghi cache; cache rỗng → defaults |
 | AD-19 | Banner slot lifecycle (fake source) | Load khi RESUMED; reload sau interval; dừng khi dispose; fail lần đầu → collapse; retry tối đa 3 |
+| AD-20 | `NativeAdPolicy` (`NativeAdPolicyTest`) | Show khi free + ONLINE + consent Allowed + `native_insights_enabled`; Hide `premium`/`disabled`/`consent`/`consent_pending`/`offline` đúng thứ tự ưu tiên |
+| AD-21 | `NativeInsightsViewModel` (`NativeInsightsViewModelTest`, fake `NativeAdSource`) | Load khi RESUMED → `ad_requested` → `ad_loaded(latency_ms)` → `ad_impression`/`ad_clicked`/`ad_paid`; waterfall `unit_index`/`unit_source`; fail/timeout → `ad_failed` không retry → `Failed` (UI quay về banner); ẩn theo flag/premium/offline/consent, `consent_pending` không log `ad_skipped`; giữ ad qua pause, reload sau TTL 30 phút; dispose hủy load đang chạy |
 
 ### 10.2 Manual trên emulator `Pixel_4` (sau khi implement)
 
@@ -310,4 +312,34 @@ Test IDs dùng cho debug: app `ca-app-pub-3940256099942544~3347511713`; intersti
 
 - Build sạch từ `clean` (`./gradlew --stop`; `rm -rf app/build build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`): **BUILD SUCCESSFUL in 3m 4s**; `testDebugUnitTest` **150 pass**; `connectedDebugAndroidTest` **9 pass** trên Pixel_4 (`emulator-5554`); `lintDebug` **0 error, 32 warning**; APK `dist/habitflow-debug.apk` 19,994,227 bytes, SHA-256 `4e2ae8ffcf700a7607c3addbe27b193fba8b4fd0909f48d45b7f8faccba0a6e7`, `sha256sum -c` OK.
 - Manual emulator (§10.2): **1–5, 7–10 pass** trong dev fallback (chi tiết log/latency ở `docs/PROGRESS.md` §21.2). Mục 5 (EEA) chỉ pass với `ConsentDebugSettings` EEA (`-PumpDebugEea=true`, debug-only): form hiện, `privacy_options_required=true`, Settings → Privacy options mở lại form; "Do not consent" trong testing phase của UMP vẫn có thể trả `canRequestAds()=true` (giới hạn của UMP test mode, không phải bug app).
-- **Chưa kiểm chứng:** Firebase thật (`google-services.json`), UMP form thật với AdMob account, fill ngoài Google/Unity, mediation adapter, native Insights (Giai đoạn B), app open/in-app interstitial/rewarded (Giai đoạn C), font 200%/TalkBack riêng cho banner. Không push GitHub/không gửi email (P5.4 chờ PO).
+- **Chưa kiểm chứng:** Firebase thật (`google-services.json`), UMP form thật với AdMob account, fill ngoài Google/Unity, mediation adapter, native Insights (Giai đoạn B — đã làm ở §14), app open/in-app interstitial/rewarded (Giai đoạn C), font 200%/TalkBack riêng cho banner. Không push GitHub/không gửi email (P5.4 chờ PO).
+
+## 14. Kết quả triển khai Giai đoạn B — Native Insights (2026-12-23)
+
+### 14.1 File thêm/sửa chính
+
+- **Mới:** `ads/GmaNativeSource.kt` (`NativeAdSource` + `NativeAdEvents` + `NativeAdLoader.load`/`NativeAdEventCallback`), `ads/NativeAdPolicy.kt`, `ads/NativeInsightsViewModel.kt`, `ads/AdInsightsSlot.kt`, `feature/insights/NativeAdCard.kt`.
+- **Sửa:** `di/AppModule.kt` (`bindNativeAdSource`), `feature/insights/InsightsScreen.kt` (`AdBannerSlot(INSIGHTS)` → `AdInsightsSlot()`).
+- **Test mới:** `ads/NativeAdPolicyTest.kt` (5 test), `ads/NativeInsightsViewModelTest.kt` (10 test, fake `NativeAdSource` + `NativeAd` proxy, fake clock/network/consent).
+- **Không đổi:** schema Room, domain, timezone/streak, paywall, `AppFlags`/`RemoteConfigFlags`/`remote_config_defaults.xml` (key `native_insights_enabled`, `admob_native_unit_ids` đã có từ Giai đoạn A; giá trị mặc định `true` từ trước — đã đúng với kế hoạch "ON khi làm xong"), Settings (toggle `Native on Insights` đã có sẵn trong dialog `Ads debug`), `AdBannerSlot`/banner Home nguyên vẹn.
+
+### 14.2 Quyết định triển khai (trade-off)
+
+- **Slot 3 trạng thái thay vì "native hay banner" song song:** `NativeInsightsViewModel` giữ `NativeInsightsState` (`Idle`/`Loading`/`Ready`/`Failed`) + cờ `decided`. `Idle`/`Failed` (sau khi đã quyết định) → `AdBannerSlot(INSIGHTS)`; `Loading` → không compose gì (tránh nháy banner rồi đổi sang native); `Ready` → `NativeAdCard`. Trước khi `onResume` chạy lần đầu (`decided=false`) → không compose gì để không bắn request banner thừa trên mỗi lần vào màn; nếu chính sách ẩn native (`premium`/`disabled`/`consent`/`offline`), `decided=true` ngay và banner (với policy riêng của nó) quay lại.
+- **Không retry native:** khác banner (retry 3 lần 5s/15s/30s), native fail/timeout (`banner_fail_timeout_ms` 5000ms) → `ad_failed` → `Failed` → banner Insights hiển thị. Lý do: native là ad thay thế banner (không phải slot duy nhất), retry sẽ giữ slot trống lâu và tăng request; người dùng vẫn thấy ad (banner) ngay.
+- **TTL 30 phút + 1 ad/lần vào màn:** `NativeInsightsViewModel` giữ `Ready(ad)` khi pause; resume trước TTL không load lại; quá TTL → `Loading` → load ad mới. `onScreenDisposed` (rời màn/xoay màn) reset `Idle`, `decided=false`, `loadedAtMs=null`; `NativeAdCard` dispose gọi `view.destroy()` + `ad.destroy()` (ad không bị giữ lại sau khi view bị hủy). Xoay màn/đổi dark mode tạo activity mới → native load lại (đã kiểm chứng landscape + dark mode).
+- **Native card dựng bằng Android View trong `AndroidView`:** `NativeAdView` (FrameLayout) + `LinearLayout` gồm hàng badge "Ad" (lilac) + advertiser, headline, body, `MediaView` (168dp, `CENTER_CROP`), footer icon 40dp + CTA pill; đăng ký đủ `headlineView`/`bodyView`/`callToActionView`/`iconView`/`advertiserView` + `registerNativeAd(ad, media)`. Màu lấy từ `MaterialTheme` (surface/onSurface) + `BentoLilac`/`BentoInk` → tự hợp dark mode; CTA dùng `onSurface`/`surface` để tương phản ở cả light/dark (bản đầu dùng `BentoInk`/`BentoPaper` bị chìm trên card tối, đã sửa). Không tạo `AdChoicesView` thủ công (SDK tự overlay theo `NativeAdView`); không dùng `NativeAdView` trong XML layout để giữ single-module không thêm resource layout.
+- **Trải nghiệm test ad:** với test unit ID, SDK hiện overlay "AdMob native ad validator — No implementation issues found" (chỉ có ở test ad/debug); đây là công cụ của Google xác nhận đăng ký asset đúng, không phải bug app và không xuất hiện với ad thật.
+- **Analytics:** dùng chung taxonomy với banner (`ad_requested`, `ad_loaded`, `ad_failed`, `ad_impression`, `ad_clicked`, `ad_paid`, `ad_skipped`) với `ad_format=native`, `placement=insights_native`, `network=admob`, `unit_index`, `unit_source`; `ad_paid` lấy từ `NativeAdEventCallback.onAdPaid`.
+
+### 14.3 Kết quả kiểm chứng
+
+- Build sạch từ `clean` (`./gradlew --stop`; `rm -rf app/build build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`): **BUILD SUCCESSFUL in 2m 55s**; `testDebugUnitTest` **165 pass** (+15: `NativeAdPolicyTest` 5, `NativeInsightsViewModelTest` 10); `connectedDebugAndroidTest` **9 pass** trên Pixel_4 (`emulator-5554`); `lintDebug` **0 error, 32 warning**; APK `dist/habitflow-debug.apk` 20,026,995 bytes, SHA-256 `6cbf213d3c69c1c569f3aad6d984142877c5ba0da07c714a2c78b23257b2f20e`, `sha256sum -c` OK.
+- Manual emulator (dev fallback, test ID native):
+  - Vào Insights lần đầu: log `ad_requested(native, insights_native, unit_index=0, unit_source=test)` → `ad_loaded(latency_ms=1054)` → `ad_impression` → `ad_paid(value_micros=0, currency=USD)`; không có `ad_requested(banner, insights_banner)` thừa; UI hiện card bento với badge "Ad", headline "Test Ad: Google Ads", body, ảnh media, icon + CTA `INSTALL`; AdMob native validator báo "No implementation issues found".
+  - `Ads debug` → tắt `Native on Insights` → về Insights: `ad_skipped(native, reason=disabled)` → banner Insights load (`insights_banner` `ad_loaded` 926ms + `ad_impression`) hiện "Test Ad"; bật lại → native load lại (643ms) thay banner.
+  - `Simulate purchase` → Pro → Insights: `ad_skipped` (native `premium` khi premium đổi, banner `premium` khi vào màn), không request ad, không có card/banner; `Reset demo entitlement` → free trở lại, native load lại (666ms).
+  - Xoay ngang khi native đang hiện: activity tạo lại → native load mới (666ms) + validator OK, không crash; xoay lại dọc → load mới (754ms). Tap CTA (lỡ tay khi xoay) mở Google Play và log `ad_clicked(native)` đúng.
+  - Dark mode: card tối, chữ sáng, CTA pill sáng chữ tối tương phản; đổi dark mode → native load mới (674ms) + validator OK.
+  - Cài `dist/habitflow-debug.apk` sạch: cold launch `am start -W` TotalTime 5586ms (lần đầu sau cài mới), onboarding → Skip → interstitial launch hiện (2716ms) → Insights native `ad_loaded` 1330ms + `ad_impression`/`ad_paid`.
+- **Chưa kiểm chứng:** native fail → banner fallback trên UI thật (đã có unit test `ad_failed` → `Failed`; UI fallback đã thấy qua nhánh `disabled`, cùng đường `Idle/Failed → AdBannerSlot`), native với ad thật (không có validator overlay), airplane mode riêng cho native (consent/offline policy đã unit test; banner offline đã manual ở Giai đoạn A), font 200%/TalkBack cho native card, fill ngoài Google/mediation, Firebase thật. Không push GitHub/không gửi email (P5.4 chờ PO).

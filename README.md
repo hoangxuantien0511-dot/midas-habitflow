@@ -3,9 +3,9 @@
 HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi, được xây dựng cho bài test **MIDAS Studio Android Engineer Test**. Sản phẩm theo hướng "tiny wins, low-guilt" và sẵn sàng cho UA test qua TikTok Ads với monetization hybrid IAA + IAP (mock paywall).
 
 - **Package:** `com.midas.habitflow`
-- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng; đã cộng thêm **Playful bento editorial redesign** (nền off-white ấm, card pastel phẳng không viền/shadow, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen, tab bar tối giản) thay cho Neo-brutalist, **UI Polish Pass (Option A)** và **launcher icon thiết kế lại** (adaptive icon nhiều lớp). **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
+- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng; đã cộng thêm **Playful bento editorial redesign** (nền off-white ấm, card pastel phẳng không viền/shadow, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen, tab bar tối giản) thay cho Neo-brutalist, **UI Polish Pass (Option A)**, **launcher icon thiết kế lại** (adaptive icon nhiều lớp), và **Ads Giai đoạn A + B** (UMP consent gate, banner Home/Insights, native Insights, Remote Config cache, debug overrides — `docs/ADS_PLAN.md` §13–§14). **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
 - **Deadline nộp bài:** 12h00 ngày 26/12/2026.
-- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,944,823 bytes (~19.0 MiB), SHA-256 `9940d0dc9caa1fc99cdbeeec236758a22e32b99f05033000611c9505a9e7ebac` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
+- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 20,026,995 bytes (~19.1 MiB), SHA-256 `6cbf213d3c69c1c569f3aad6d984142877c5ba0da07c714a2c78b23257b2f20e` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
 - **Product notes:** [`docs/PRODUCT_NOTES.md`](docs/PRODUCT_NOTES.md) — ý tưởng, tính năng, monetization, A/B testing & monitoring.
 
 ## Tính năng
@@ -19,7 +19,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 | Khác | Insights (completion 7 ngày, tổng check-in, top habit, biểu đồ bar animate, empty state có minh họa); Settings (plan, refresh remote config, reset onboarding, reset demo entitlement, debug status) |
 | Launcher icon | Adaptive icon nhiều lớp PNG (nền gradient pine → teal, đỉnh đồi mint, vòng cung mint 270°, dấu check trắng có bóng, chấm sun amber) + lớp `monochrome` vector cho themed icons; render lại bằng `java tools/icon/IconGen.java app/src/main/res` |
 | Paywall mock | `HabitFlow Pro` với hero bento Lilac + minh họa landscape phẳng + stamp `PRO`, Weekly `$4.99/week` và Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá), gói đang chọn được highlight; placements `habit_limit`, `home_banner`, `settings`, `soft_prompt`, `onboarding_offer`; "Simulate purchase" (mock, không dùng Play Billing), mô phỏng processing, cancel, restore; disclaimer "Demo only. No payment or subscription." |
-| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, AdMob **test** IDs, interstitial khi cold launch (kể cả lần đầu: hiện sau khi hoàn tất onboarding; skip `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` nếu tắt flag), timeout 8000ms, router đa mạng (`admob`, `unity`) |
+| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, UMP consent gate (`user-messaging-platform:4.0.0`), AdMob **test** IDs, interstitial khi cold launch (kể cả lần đầu: hiện sau khi hoàn tất onboarding; skip `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` nếu tắt flag), timeout 8000ms, router đa mạng (`admob`, `unity`); home banner + insights banner (adaptive, auto-reload 60s, waterfall); **native card Insights** (ưu tiên hơn banner, TTL 30 phút, fail/disabled → quay về banner) |
 | Firebase | Remote Config bật/tắt ads/paywall/limit/experiment + Analytics event taxonomy; **dev fallback** tự động khi thiếu `google-services.json` |
 
 ## Kiến trúc & công nghệ
@@ -30,7 +30,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
   - `core/` — design system (theme light/dark), time provider (broadcast đổi timezone/midnight ticker)
   - `domain/` — model, repository interfaces, use case, `StreakCalculator` + `TravelReconciler` (pure Kotlin)
   - `data/` — Room (`habitflow.db`), DataStore (preferences, paywall), Firebase adapters (Remote Config, Analytics), dev fallbacks
-  - `ads/` — `LaunchAdCoordinator`, `AdNetworkRouter`, `GmaInterstitialSource`, `UnityInterstitialSource`
+  - `ads/` — `AdsInitializer`/`AdConsent` (UMP), `LaunchAdCoordinator`, `AdNetworkRouter`, `GmaInterstitialSource`, `UnityInterstitialSource`, `BannerAdViewModel`/`GmaBannerSource`/`AdWaterfall`, `NativeInsightsViewModel`/`GmaNativeSource`/`NativeAdPolicy`, `AdBannerSlot`/`AdInsightsSlot`, `AdUnitCatalog`, `RemoteConfigCache`/`DebugAdOverrides`
   - `feature/` — onboarding, home, habit detail, insights, settings, paywall (mỗi feature có ViewModel + UI state `StateFlow`/`stateIn(WhileSubscribed(5000))`)
   - `navigation/` — `HabitFlowRoot` (Compose Navigation, bottom nav Today/Insights/Settings)
 - Một Activity duy nhất (`MainActivity`); `HabitFlowApp` khởi tạo MobileAds trên background thread.
@@ -48,8 +48,9 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 - Event taxonomy + KPIs: [`docs/ANALYTICS.md`](docs/ANALYTICS.md); kế hoạch A/B test: [`docs/AB_TESTING.md`](docs/AB_TESTING.md).
 - **Không có `google-services.json` trong repo.** Khi thiếu file này, app chạy bằng local/default flags + analytics logger nội bộ (dev fallback) và Settings hiển thị "Dev fallback (local flags)". Khi đặt `app/google-services.json` (đã gitignore), plugin Google Services bật và app dùng Firebase Remote Config/Analytics thật. Không âm thầm giả lập Firebase.
 - **UMP consent (Giai đoạn A, 2026-12-23):** `user-messaging-platform:4.0.0` là cổng bắt buộc cho mọi ad request; `AdsInitializer` xử lý `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → init GMA (thread nền) → ALLOWED khi `canRequestAds()`; Settings có hàng `Privacy options` khi UMP yêu cầu; debug build có `Ads debug` (override flags trên máy) và `-PumpDebugEea=true` để test form EEA (không dùng cho bản nộp).
-- **Banner thích ứng:** `home_banner` (cuối scroll Home) + `insights_banner` (cuối scroll Insights) qua waterfall `admob_banner_unit_ids` (trống → test banner ID), auto-reload 60s, retry 3 lần, collapse khi fail/premium/offline/consent chưa ALLOWED. Remote Config có last-known-good cache (DataStore); `native_insights_enabled` mặc định `false` (Giai đoạn B chưa làm).
-- **AdMob test IDs** (công khai, không phải secret): app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, banner `ca-app-pub-3940256099942544/6300978111`. Unity Ads chỉ được cấu hình khi truyền `unity_game_id`/`unity_interstitial_placement_id` (Gradle property hoặc Remote Config), mặc định trống → bỏ qua an toàn.
+- **Banner thích ứng:** `home_banner` (cuối scroll Home) + `insights_banner` (cuối scroll Insights) qua waterfall `admob_banner_unit_ids` (trống → test banner ID), auto-reload 60s, retry 3 lần, collapse khi fail/premium/offline/consent chưa ALLOWED. Remote Config có last-known-good cache (DataStore).
+- **Native Insights (Giai đoạn B, 2026-12-23):** khi `native_insights_enabled=true` (mặc định), màn Insights load 1 native ad qua waterfall `admob_native_unit_ids` (trống → test native ID) và render `NativeAdCard` (nhãn "Ad", advertiser, headline, body, media, icon, CTA) cùng padding/bo góc bento; 1 ad mỗi lần vào màn, giữ qua pause, TTL 30 phút, không retry trong phiên, fail/disabled/premium/offline/consent → quay về `insights_banner`. Không giữ tham chiếu ad sau khi rời màn (destroy trong `DisposableEffect`).
+- **AdMob test IDs** (công khai, không phải secret): app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, banner `ca-app-pub-3940256099942544/6300978111`, native `ca-app-pub-3940256099942544/2247696110`. Unity Ads chỉ được cấu hình khi truyền `unity_game_id`/`unity_interstitial_placement_id` (Gradle property hoặc Remote Config), mặc định trống → bỏ qua an toàn.
 
 ## Build & test
 
@@ -62,7 +63,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 
 ./gradlew assembleDebug              # APK debug → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest          # 150 unit tests
+./gradlew testDebugUnitTest          # 165 unit tests
 ./gradlew lintDebug                  # 0 error, 32 warning
 ./gradlew connectedDebugAndroidTest  # 9 instrumented tests, cần emulator/device (Pixel_4 / emulator-5554)
 ./gradlew assembleDebug -PumpDebugEea=true  # (tùy chọn, debug-only) bật ConsentDebugSettings EEA để thấy form UMP; không dùng cho bản nộp
@@ -76,10 +77,11 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 
 | Kiểm tra | Kết quả |
 |---|---|
-| `./gradlew testDebugUnitTest` | **150 pass, 0 failed** (127 cũ + `BannerPolicyTest` 6, `AdWaterfallTest` 6, `RemoteConfigCacheTest` 4, `DebugOverriddenFeatureFlagRepositoryTest` 3, `LaunchAdCoordinatorTest` +3, `SettingsViewModelTest` +2, `RemoteConfigFlagsTest` mở rộng 25 key) |
+| `./gradlew testDebugUnitTest` | **165 pass, 0 failed** (127 cũ + `BannerPolicyTest` 6, `AdWaterfallTest` 6, `RemoteConfigCacheTest` 4, `DebugOverriddenFeatureFlagRepositoryTest` 3, `LaunchAdCoordinatorTest` +3, `SettingsViewModelTest` +2, `RemoteConfigFlagsTest` 25 key; + `NativeAdPolicyTest` 5, `NativeInsightsViewModelTest` 10) |
 | `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | `./gradlew lintDebug` | **0 error, 32 warning** (29 gợi ý version, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26) |
-| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,994,227 bytes; SHA-256 `4e2ae8ffcf700a7607c3addbe27b193fba8b4fd0909f48d45b7f8faccba0a6e7` (`sha256sum -c` OK) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,026,995 bytes; SHA-256 `6cbf213d3c69c1c569f3aad6d984142877c5ba0da07c714a2c78b23257b2f20e` (`sha256sum -c` OK) |
+| Ads Giai đoạn B — Native Insights (manual, 2026-12-23) | Insights load `insights_native` (1 request, không tốn request banner trước đó) → card native hiện + validator AdMob test "No implementation issues found" → `ad_loaded` → `ad_impression` → `ad_paid`; tắt `Native on Insights` → `ad_skipped disabled` + fallback `insights_banner`; bật lại → native thay banner; Pro → ẩn toàn bộ; xoay ngang reload OK; dark mode CTA tương phản đúng; bấm CTA → `ad_clicked`; rời màn dừng load, vào lại giữ ad cũ (TTL 30 phút). Chi tiết `docs/PROGRESS.md` §22 |
 | Ads Giai đoạn A (manual, 2026-12-23) | Dev fallback: UMP consent log → launch interstitial (load 1947/1263ms) → Home banner `ad_loaded` 1007/890/1065ms + `ad_impression` + `ad_paid` → Insights banner 772ms; `Ads debug` tắt banner Home → `ad_skipped home_banner disabled`; Pro → `ad_skipped … premium`; airplane → `offline`; xoay ngang reload 915ms; EEA build (`-PumpDebugEea=true`) form consent + Settings `Privacy options` → form → banner load |
 | Playful bento editorial redesign (manual, 2026-12-23) | Fresh data (`pm clear`) → onboarding 3 bước (nền Butter/Mint/Lilac, minh họa phẳng) → AdMob test interstitial hiện → đóng → Home (2 card `DAILY GOAL`/`STREAK` số poster, stamp `KEEP GOING`, chip `Timezone-safe streak`, `Last 7 days`, grid 2 cột) → check-in `Drink water` → "1-day streak" + `DONE TODAY` + `Longest active: 1d` → Habit detail (hero Sky, 3 stat Butter/Peach/Sky, calendar tô màu habit, `Undo today's check-in`) → Insights (`7%`, `1`, chart bar Lilac/Butter) → Settings → Paywall (hero Lilac, stamp `PRO`, `Best value · Save 88%`) → `Simulate purchase` → `Pro demo`; dark mode Home + Habit detail; cài `dist/habitflow-debug.apk` → cold launch 2747ms OK |
 | Neo-brutalist sticker redesign (manual, 2026-12-23) | Fresh data (`pm clear`) → onboarding 3 bước (goal/habit chips, ReadyStep card, Back/Continue) → AdMob test interstitial hiện → đóng → Home 0/1 (hero lime, starburst GO, Last 7 days, sticker "1 habit"); check-in → confetti + "1/1 All done!" + "YAY!" + "1-day streak" + nền lime; `Try Pro` → paywall (scrim rõ chữ, `Best value · Save 88%`) → `Simulate purchase` → `Pro demo`; Insights, Settings, Create habit dialog; dark mode Home + Habit detail; cài `dist/habitflow-debug.apk` → cold launch 3166ms OK |
@@ -130,8 +132,8 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 | [docs/UI_UX.md](docs/UI_UX.md) | Design system, screen spec, accessibility |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc, package, schema, quyết định kỹ thuật |
 | [docs/TIMEZONE_STRATEGY.md](docs/TIMEZONE_STRATEGY.md) | Thuật toán streak theo timezone và test cases |
-| [docs/MONETIZATION.md](docs/MONETIZATION.md) | Mock paywall, ads placement, GMA Next-Gen, UMP consent, banner, multi-network |
-| [docs/ADS_PLAN.md](docs/ADS_PLAN.md) | Kế hoạch & kết quả ads theo giai đoạn (UMP → load ads → Remote Config), Giai đoạn A DONE |
+| [docs/MONETIZATION.md](docs/MONETIZATION.md) | Mock paywall, ads placement, GMA Next-Gen, UMP consent, banner, native, multi-network |
+| [docs/ADS_PLAN.md](docs/ADS_PLAN.md) | Kế hoạch & kết quả ads theo giai đoạn (UMP → load ads → Remote Config), Giai đoạn A + B DONE |
 | [docs/ANALYTICS.md](docs/ANALYTICS.md) | Analytics event taxonomy, Remote Config catalog |
 | [docs/AB_TESTING.md](docs/AB_TESTING.md) | Kế hoạch A/B test và KPI |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test pyramid, matrix, exit criteria |
@@ -142,7 +144,7 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 
 - **Firebase thật** (Remote Config fetch/activate + Analytics trên Firebase Console/GA4) chưa chạy vì repo không có `google-services.json`; app dùng dev fallback với local/default flags. Last-known-good cache (`RemoteConfigCache`) và debug override (`DebugAdOverrides`) đã có unit test nhưng chưa chạy với Firebase fetch thật.
 - **UMP consent thật** (AdMob account + Privacy & messaging form) chưa kiểm chứng; form chỉ thấy qua `ConsentDebugSettings` EEA khi build debug với `-PumpDebugEea=true` (không dùng cho bản nộp). Ở testing phase của UMP, chọn "Do not consent" vẫn có thể trả `canRequestAds()=true` — app vẫn gate đúng theo `canRequestAds()`; xem `docs/MONETIZATION.md` §5.
-- **Native Insights (Giai đoạn B)** và **App Open / in-app interstitial / rewarded (Giai đoạn C)** chưa làm; `native_insights_enabled=false`. Banner chỉ compose khi cuộn tới cuối Home/Insights (end-of-scroll). Chi tiết: `docs/ADS_PLAN.md` §13.
+- **Native Insights (Giai đoạn B)** đã chạy với AdMob **test ad** trên emulator (có validator overlay "No implementation issues found"); **ad native thật không có validator**, luồng native fail → quay về banner mới chỉ có unit test (UI mới thấy nhánh `disabled` → banner), airplane-specific cho native và font 200%/TalkBack cho native card chưa kiểm tra. **App Open / in-app interstitial / rewarded (Giai đoạn C)** chưa làm. Banner chỉ compose khi cuộn tới cuối Home/Insights (end-of-scroll). Chi tiết: `docs/ADS_PLAN.md` §13–§14.
 - **Unity Ads fill thật** và mediation đa mạng ngoài Google chưa kiểm chứng (cần game ID/tài khoản/mediation group thật); router + direct Unity source đã có unit test.
 - **Kịch bản skipped-day bridge** (mất hẳn 1 ngày do bay về phía đông) không tái hiện thủ công được trên emulator Play Store (không đổi được clock) — đã chứng minh bằng unit test TZ-08/09/12/17 + Room integration test TZ-06..08.
 - **TalkBack** phát âm thực tế và đo contrast bằng công cụ chưa kiểm chứng (đã kiểm tra touch target ≥48dp, content-desc, ảnh light/dark).

@@ -99,6 +99,18 @@ Chi tiết kế hoạch/ma trận manual: `docs/ADS_PLAN.md` §10; kết quả: 
 
 **Kết quả (2026-12-23, build sạch):** `testDebugUnitTest` **150 pass, 0 failed** (19 suite cũ + 4 file test mới); `connectedDebugAndroidTest` **9 pass** trên Pixel_4; `lintDebug` 0 error/32 warning. Banner slot lifecycle (load khi RESUMED/auto-reload/retry/destroy) không có unit test JVM trực tiếp vì phụ thuộc `AdView`/Android lifecycle — được phủ bằng manual emulator (log reload sau interval, xoay ngang reload 915ms, rời màn destroy, đổi Pro/override ẩn). `onAdPaid`/`onAdClicked` chỉ mới thấy `onAdPaid` trên emulator (`ad_paid` event); click ad **không** test theo chính sách AdMob.
 
+### 5.2 Ads Giai đoạn B — Native Insights (2026-12-23)
+
+Chi tiết kế hoạch/ma trận manual: `docs/ADS_PLAN.md` §10, §14; kết quả: `docs/PROGRESS.md` §22. Tóm tắt tự động hóa:
+
+| ID | Test | Nội dung |
+|---|---|---|
+| AD-20 | `NativeAdPolicyTest` (5) | Show mặc định; Hide `premium`/`paywall_enabled=false`; Hide `disabled` (`ads_enabled=false` hoặc `native_insights_enabled=false`); consent `DENIED`/`FAILED` → `consent`, `NOT_STARTED`/`UPDATING` → `consent_pending`; offline → `offline` khi đã ALLOWED |
+| AD-21 | `NativeInsightsViewModelTest` (10) | Resume → load → `Ready` + `ad_requested`/`ad_loaded(latency_ms)`; `ad_impression`/`ad_clicked`/`ad_paid(value_micros, currency)`; waterfall `unit_index=1`, `unit_source=rc` khi unit đầu fail; fail → `Failed` + `ad_failed(load, code)` không retry; timeout → `ad_failed(timeout, timeout)`; flag tắt → `ad_skipped(disabled)`; consent pending không log skip, ALLOWED → load; premium → `ad_skipped(premium)`; offline → `ad_skipped(offline)`; pause giữ `Ready`, resume trước TTL không load lại, quá TTL load lại; dispose hủy load đang chạy, không log `ad_failed`, reset `decided=false` |
+| UI | Manual emulator | Xem `docs/PROGRESS.md` §22.2: card có badge "Ad"/headline/body/media/CTA, validator "No implementation issues found"; tắt `Native on Insights` → `ad_skipped(native, disabled)` + banner Insights thay thế; bật lại → native thay banner; Pro → không ad; xoay ngang/dọc + dark mode → load lại đúng; tap CTA → `ad_clicked` (vô tình khi xoay, mở Google Play) |
+
+**Kết quả (2026-12-23, build sạch):** `testDebugUnitTest` **165 pass, 0 failed** (+15: `NativeAdPolicyTest` 5, `NativeInsightsViewModelTest` 10); `connectedDebugAndroidTest` **9 pass** trên Pixel_4; `lintDebug` 0 error/32 warning. Native UI (`NativeAdView`/`MediaView` trong `AndroidView`, `registerNativeAd`, destroy) không có unit test JVM trực tiếp vì phụ thuộc Android view + SDK — được phủ bằng manual emulator + AdMob native validator. Native **fail → banner fallback trên UI thật** chưa tái hiện được (đã có unit test `Failed`; UI fallback cùng nhánh `Idle/Failed → AdBannerSlot` đã thấy qua nhánh `disabled`). Không click ad thật; lần tap CTA là vô tình khi xoay màn hình (test ad) và đã xác nhận `ad_clicked`.
+
 ## 6. Paywall & Remote Config test
 
 | ID | Kịch bản | Kỳ vọng |
