@@ -211,3 +211,47 @@ Thiết kế lại sau khi tham khảo artwork chính thức trên App Store c�
 - **Sinh lại asset:** `java tools/icon/IconGen.java app/src/main/res` (Java2D, cần JDK 17). Lý do chọn PNG thay vector: vector Android không có drop shadow/soft glow nhiều lớp; PNG cho cùng một kết quả render trên mọi OEM; chi phí ~268 KB cho 10 file. Lớp monochrome vẫn để vector vì chỉ là silhouette 1 màu.
 - **Đã xoá:** `drawable/ic_launcher_foreground.xml` và `values/colors.xml` (chỉ chứa `ic_launcher_background` cũ, không còn dùng).
 - **Lưu ý launcher Pixel (API 37):** icon nền tối đặt trong dock/hotseat có thể được launcher vẽ thêm vòng backplate màu tint (với icon HabitFlow là vòng mint `#92E4CF`) — đây là hành vi của Pixel Launcher, không phải lỗi resource; icon hiển thị sạch trên home grid và app drawer. Chi tiết điều tra: `docs/PROGRESS.md` §18.
+
+## 12. Neo-brutalist sticker redesign — 2026-12-23
+
+PO nhận xét UI "hơi đơn điệu" và muốn "genz phá cách"; sau khi so sánh 3 hướng, PO chọn **Neo-brutalist sticker**. Toàn bộ màn hình chính được restyle, giữ nguyên flow, copy, test-critical string/contentDescription, analytics và logic nghiệp vụ.
+
+### 12.1 Ngôn ngữ thị giác
+
+- **Nền & bề mặt:** light `background #FFF4DC` (cream), `surface #FFFDF6`, `outline #17150F` (ink); dark `background #0F0E0B`, `surface #221F19`, `outline #060605`, `onSurface #F5EFE2`. `primary` violet `#6D3BF5` (light) / lime `#D4FF66` (dark); `error` giữ đỏ Material cho hành động xoá.
+- **Pop palette (`Brutal.kt`):** `BrutalInk #17150F`, `BrutalLime #C6FF3D`, `BrutalViolet #7C4DFF`, `BrutalCoral #FF6B4A`, `BrutalSun #FFC93C`, `BrutalSky #5AD1F5`, `BrutalPink #FF8FB1`. Dùng có chủ đích: lime = đã check-in/CTA, amber = streak/ngày, violet = hôm nay/Pro, pink/coral = điểm nhấn phụ.
+- **Đặc trưng sticker:** viền ink dày 2–2.5dp, shadow cứng lệch 3–5dp (không blur), bo góc lớn 16–28dp, sticker xoay nhẹ `-2°…+4°`, badge starburst, typography Black/ExtraBold.
+- **Typography:** vẫn font hệ thống Roboto; headline `Black`, title/body `ExtraBold/SemiBold`; số liệu lớn 34–40sp Black.
+- **Shapes:** `10/14/20/26/30dp`; card 22–28dp, button 16–20dp, chip/dialog full-round/28dp.
+- **Chuyển động:** giữ nguyên `ConfettiBurst`, check bounce, progress pop, weekly bar animate, onboarding slide/fade — chỉ đổi màu/độ tương phản cho hợp ngôn ngữ mới (confetti đa màu trên nền lime/cream).
+
+### 12.2 Component dùng chung (`core/designsystem/Brutal.kt`)
+
+| Component | Đặc điểm |
+|---|---|
+| `BrutalCard` | Bề mặt viền ink + shadow lệch; `clickable` tuỳ chọn; content padding tuỳ biến |
+| `BrutalButton` | Nền pop, viền ink, shadow lệch, min-height 48dp; `propagateMinConstraints` để vừa fillMaxWidth vừa wrap content trong header; disabled alpha 0.4 |
+| `BrutalOutlineButton` | Nền surface, dùng cho hành động phụ (Settings developer) |
+| `Sticker` | Nhãn pill xoay nhẹ, uppercase (ngày, "1 habit", "This week", "Wins only", "Tune up") |
+| `StarburstBadge` | Badge 12 cánh (PRO, GO, YAY!) |
+| `BrutalChoiceChip` | Chip chọn 1 trong nhiều (onboarding goal/habit) với nền accent khi chọn |
+| `Sparkle` | Hình lấp lánh trang trí (đã bỏ coral ở ProgressScene để tránh artifact cuối progress bar) |
+
+### 12.3 Màn hình
+
+- **Onboarding:** header `HABITFLOW` + `Skip`; progress dots dạng pill (violet hiện tại, lime đã qua); `OnboardingScene` gradient violet + mặt trời cười + sticker-style; step 2 chip chọn habit; step 3 card preview; `Back` (surface) + `Continue`/`Start my streak` (lime) cạnh nhau.
+- **Home:** sticker ngày amber + "Today" + `Try Pro`/`Pro demo` pill violet; `ProgressScene` nền lime với starburst `GO`/`YAY!`, progress bar viền ink; `Last 7 days` card với sticker `This week` pink; `My habits` + sticker số habit lime; `HabitRow` đổi nền lime khi check-in, checkbox tròn violet/viền ink, pill streak amber, 7 mini-bar; `New habit` CTA lime cố định; bottom bar là thanh sticker nổi (không phải NavigationBar) với tab đang chọn nền lime.
+- **Create habit dialog:** preview nền amber, picker icon 12 ô + 8 màu, `Quick picks` chips, `Create habit` button.
+- **Habit detail:** hero nền màu habit, tiêu đề + pill streak trắng viền ink, pill `Checked in today` / `Timezone-safe` trắng, 3 stat card lime/amber/pink, calendar card (done = màu habit, travel day = amber, today = trắng viền ink; chữ đổi sang trắng khi accent tối, ink khi accent sáng) + legend; CTA check-in lime/surface; dialog Delete/Rename/Appearance đồng bộ.
+- **Insights:** `Insights` + sticker `Wins only`; 2 stat card lime/pink; `Top habit` card + streak pill; `Last 7 days` bar chart (hôm nay violet, ngày khác amber, viền ink).
+- **Paywall:** hero gradient violet + `drawBrandLandscape` + scrim gradient tối `#24105A` 94% ở đáy để chữ trắng đọc rõ; `PRO` starburst lime; lợi ích trong card; `PlanOption` Annual/Weekly (đang chọn nền lime, radio violet, badge `Best value · Save 88%` amber); CTA `Simulate purchase` lime; close button tròn viền ink; disclaimer + Restore/Not now giữ nguyên.
+- **Settings:** header + sticker `Tune up`; `PlanCard` (Pro nền lime, Free nền surface); About card; Developer card (debug) với 3 nút outline.
+
+### 12.4 Accessibility giữ nguyên
+
+- Touch target ≥48dp (button `heightIn(min = 48.dp/52.dp)`, checkbox toggle 48dp, chip 48dp).
+- `contentDescription` test-critical giữ nguyên: `Check in <habit>`, `Checked in <habit>. Tap to undo`, `Close`, `Back`, calendar `${date} , $status`, week day `${label}, ${count} check-ins`, insights `${date}: ${done} of ${total} habits done`.
+- Trạng thái selected của tab/chip/plan có `semantics { selected }` + `Role.Tab/RadioButton/Button`.
+- Tương phản: chữ ink trên lime/amber/pink; chữ trắng trên violet đậm; dark mode dùng nền `#0F0E0B` với card surface sáng hơn 1 bậc và viền `#060605`.
+
+Kiểm chứng: xem `docs/PROGRESS.md` §19.

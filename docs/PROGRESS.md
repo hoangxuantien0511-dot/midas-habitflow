@@ -480,3 +480,61 @@ Khi kiểm tra trên Pixel_4 (Pixel Launcher API 37) thấy icon có vòng mint 
 - Vòng backplate trên dock là hành vi riêng của Pixel Launcher API 37; launcher OEM khác chưa kiểm chứng (không có thiết bị thật).
 - Ảnh chụp kiểm chứng lưu tạm ngoài repo (`C:\Users\tienh\AppData\Local\Temp\hf_*.png`), không commit.
 - Trạng thái P5.4 không đổi: chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email.
+
+## 19. Neo-brutalist sticker redesign (2026-12-23)
+
+PO nhận xét UI "hơi đơn điệu" và muốn "genz phá cách"; sau khi đưa 3 hướng (Neo-brutalist sticker, Y2K/retro-digital, Colorful playful gradient) PO chọn **Neo-brutalist sticker**. Phạm vi: restyle toàn bộ design system + các màn hình chính; **giữ nguyên** flow, copy, test-critical string/contentDescription, analytics event, ViewModel/domain/Room/ads/Firebase.
+
+### 19.1 Định hướng & thay đổi theo file
+
+- `core/designsystem/Theme.kt`: light cream `#FFF4DC` / surface `#FFFDF6` / outline `#17150F` / primary violet `#6D3BF5`; dark `#0F0E0B` / surface `#221F19` / outline `#060605` / primary lime `#D4FF66`; typography Black/ExtraBold; shapes 10/14/20/26/30dp.
+- `core/designsystem/Brutal.kt` (mới): token `BrutalInk/Lime/Violet/Coral/Sun/Sky/Pink` + component `BrutalCard`, `BrutalButton`, `BrutalOutlineButton`, `Sticker`, `StarburstBadge`, `Sparkle`, `BrutalChoiceChip`. Shadow cứng lệch 3–5dp, viền ink 2–2.5dp, không blur.
+- `core/designsystem/BrandScenes.kt`, `HabitVisuals.kt`, `Celebration.kt`: minh họa onboarding/empty state/landscape vẽ lại theo ngôn ngữ sticker (gradient violet, mặt trời cười, đồi mint, sparkle viền ink), giữ 12 icon × 8 màu; sửa `BrandLime` → `BrutalLime`.
+- `feature/home/HomeScreen.kt`: header sticker ngày amber + Today + pill `Try Pro`/`Pro demo`; ProgressScene nền lime + starburst `GO`/`YAY!` + progress bar viền ink; Last7Days card + sticker `This week`; sticker `1 habit`/`N habits`; HabitRow đổi nền lime khi check-in, checkbox tròn violet, pill streak amber, 7 mini-bar; CreateHabitDialog preview amber + Quick picks `BrutalChoiceChip` + `Create habit` button.
+- `feature/onboarding/OnboardingScreen.kt`: header HABITFLOW + Skip, progress dots pill, goal/habit chips (`BrutalChoiceChip`), ReadyStep cards, `Back` + `Continue`/`Start my streak` buttons.
+- `feature/paywall/PaywallScreen.kt`: `ProHeroCard` gradient violet + `drawBrandLandscape` + scrim gradient tối `#24105A` (94%) ở đáy; starburst `PRO`; benefits card; `PlanOption` (chọn nền lime, radio violet, badge `Best value · Save 88%` amber); CTA `Simulate purchase`; close button tròn viền ink.
+- `feature/habitdetail/HabitDetailScreen.kt`: hero nền màu habit, pill streak trắng, pill `Checked in today`/`Timezone-safe`; 3 stat card lime/amber/pink; calendar + legend (done màu habit, travel day amber, today trắng viền ink; chữ trắng khi accent tối); CTA check-in; dialog Delete/Rename/Appearance đồng bộ.
+- `feature/insights/InsightsScreen.kt`: sticker `Wins only`; stat card lime/pink; Top habit card + streak pill; bar chart viền ink (hôm nay violet, ngày khác amber).
+- `feature/settings/SettingsScreen.kt`: sticker `Tune up`; PlanCard (Pro lime/Free surface); About; Developer card + 3 `BrutalOutlineButton`.
+- `navigation/HabitFlowRoot.kt`: bottom bar thành thanh sticker nổi (viền ink + shadow lệch), tab đang chọn nền lime; giữ nguyên route/navigation.
+- Chi tiết design system/screen: `docs/UI_UX.md` §12.
+
+### 19.2 Quyết định kỹ thuật & trade-off
+
+- **Giữ Material 3 nền tảng (Scaffold, typography, AlertDialog, TextButton, color roles)** và chỉ thay lớp trình bày bằng component brutalist; không thêm thư viện UI/thứ ba. Lý do: đề yêu cầu Material 3, giữ được accessibility/dialog/insets sẵn có; trade-off là một số widget (TextButton, OutlinedTextField) vẫn trông Material, được cân bằng bởi viền ink/shadow xung quanh.
+- **`BrutalButton` dùng `propagateMinConstraints = true` và bỏ `.fillMaxWidth()` bên trong**: để cùng một component vừa wrap content trong header (cạnh weighted title) vừa fill đúng width khi caller truyền `fillMaxWidth()`; đã kiểm chứng visual cả hai trường hợp.
+- **Shadow cứng bằng Box offset** thay vì `graphicsLayer/elevation`: đơn giản, deterministic, không blur, dễ đồng bộ light/dark; trade-off là mỗi card thêm 1 node Box.
+- **Tương phản chữ trên accent**: dùng `Color.luminance() > 0.36f` để chọn ink/white cho calendar và các pill; scrim tối ở hero paywall để chữ trắng đạt tương phản trên nền gradient + đồi.
+- **Không đổi copy/analytics/domain**: tránh regression; toàn bộ 127 unit + 9 instrumented tests cũ pass mà không sửa test.
+
+### 19.3 Bug phát hiện & sửa trong quá trình
+
+- `BrutalButton` chiếm full width trong header Home → title "Today" co lại còn 1 ký tự/dòng, đẩy nội dung ra ngoài màn hình; sửa bằng bỏ `fillMaxWidth()` + `propagateMinConstraints = true` (đã kiểm tra lại header + button full-width + bottom bar).
+- `Sparkle` coral ở góc phải ProgressScene lộ ra như vết tam giác đỏ cuối progress bar → bỏ sparkle đó (giữ sparkle trắng phía trên).
+- Hero paywall: chữ trắng chồng lên đồi mint/amber khó đọc → thêm scrim gradient tối `#24105A` 94% ở 62% dưới.
+- Sticker đếm habit bị uppercase thành "1 HABITS" → đổi logic `"1 habit"` / `"${n} habits"`.
+- Ghi chú môi trường: trên emulator còn package cũ `com.midas.habitflow.debug` (từ lần thử trước) khiến lần mở đầu hiển thị UI cũ; đã `adb uninstall com.midas.habitflow.debug`, xoá data và cài lại đúng package `com.midas.habitflow`.
+
+### 19.4 Bằng chứng kiểm chứng (2026-12-23)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch (`./gradlew --stop`; xoá `app/build` + `build` do Windows lock lint-cache; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`) | **BUILD SUCCESSFUL in 2m 21s** |
+| `./gradlew testDebugUnitTest` | **127 pass, 0 failed** |
+| `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (`emulator-5554`) |
+| `./gradlew lintDebug` | **0 error, 32 warning** (không phát sinh lỗi mới) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,944,823 bytes |
+| APK & checksum | `dist/habitflow-debug.apk` 19,944,823 bytes, SHA-256 `11181a4ff93ae6bfe7ff99e1a4ce3696035e15264aa0f1f38ee25c10e0b56c18`; `sha256sum -c` → OK |
+| Smoke `dist/habitflow-debug.apk` | `adb install -r` → Success; `am start -W` → Status ok, TotalTime 3166ms (lần đầu sau cài); hiển thị Onboarding step 1 |
+| Manual visual trên `emulator-5554` (fresh data) | Onboarding step 1–3 (goal/habit chips, ReadyStep card, Back/Continue); hoàn tất onboarding → AdMob test interstitial hiện → đóng → Home 0/1; scroll → habit row; check-in → confetti + "1/1 All done!" + "YAY!" + "1-day streak" + nền lime; `Try Pro` → paywall (scrim rõ chữ, `Save 88%`) → `Simulate purchase` → `Pro demo`; Insights (`14%`, `1`, Top habit, bar chart); Settings (Pro demo active, Developer info); dark mode Home + Habit detail (hero sky, calendar, legend); Create habit dialog (preview amber, icon/màu, Quick picks) |
+| Secret scan | `git ls-files` không có file nhạy cảm; grep key/private key/ca-app-pub lạ → chỉ còn AdMob test ID công khai `3940256099942544` |
+
+Ảnh chụp kiểm chứng lưu tạm ngoài repo (`C:\Users\tienh\AppData\Local\Temp\shot_*.png`), không commit.
+
+### 19.5 Chưa kiểm chứng / giới hạn
+
+- Chưa chụp lại **font scale 200%** và **xoay màn hình** sau redesign (đã kiểm tra ở Phase 4/UI Polish Pass với layout cũ; layout mới dùng cùng cấu trúc Column/scroll + `heightIn` min nên rủi ro thấp nhưng chưa chụp bằng chứng mới).
+- Chưa kiểm tra **TalkBack** thực tế; contentDescription/semantics giữ nguyên như trước.
+- Màn hình **rename/delete/appearance dialog** và **Archive/Delete qua menu** chưa chụp lại sau redesign (code dialog đã đổi sang AlertDialog surface/28dp + BrutalButton; UI test `HabitFlowUiTest` chỉ cover flow chính).
+- AdMob test interstitial vẫn hiện bình thường sau redesign (đã thấy trong manual fresh-data); chưa đo lại latency sau thay đổi (không đụng code ads).
+- Trạng thái P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.

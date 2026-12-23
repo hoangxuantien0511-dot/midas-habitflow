@@ -18,7 +18,7 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 | Tính năng | Mô tả | Kiểm chứng |
 |---|---|---|
 | Onboarding | 3 bước: chọn goal → chọn nhanh habit từ template (giới hạn theo free limit) → ready; có Skip; lưu `onboarding_completed`; minh họa riêng từng bước, chuyển bước slide/fade, progress dots động | Unit test + manual + UI test |
-| Home | Hero card "Daily goal" gradient + minh họa đồi/mặt trời, pill "Longest active", 7-day strip, danh sách habit, toggle check-in/undo có celebration (confetti + check bounce + haptic), empty state minh họa, CTA `New habit` | Unit test + UI test + manual |
+| Home | Hero card "Daily goal" nền lime + starburst `GO`/`YAY!` + progress bar viền ink, pill "Longest active", 7-day strip, danh sách habit (nền lime khi đã check-in), toggle check-in/undo có celebration (confetti + check bounce + haptic), empty state minh họa, CTA `New habit`; bottom bar dạng thanh sticker nổi | Unit test + UI test + manual |
 | Tạo habit | Dialog validate tên trống/trùng; preview + chọn icon (12) & màu (8) kèm gợi ý theo tên habit; chạm giới hạn miễn phí (3) → mở paywall placement `habit_limit` | Unit test + UI test + manual |
 | Check-in & undo | Check-in theo ngày local (timezone thiết bị), undo trong ngày, message lỗi thân thiện khi ghi thất bại | Unit test + UI test + manual |
 | Streak | `StreakCalculator` + `TravelReconciler`: check-in lưu `Instant` + `localDate` + `zoneId` + `utcOffsetSeconds`; bridge ngày bị nhảy khi bay đông; không trùng ngày khi bay tây; ngày bỏ lỡ thật sự phá streak | Unit test TZ-01…TZ-18, Room integration TZ-06…08, manual Honolulu ↔ Kiritimati |
@@ -29,6 +29,7 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 | Launch interstitial | GMA Next-Gen preloading, AdMob test ID, hiện khi cold launch kể cả lần đầu (sau khi hoàn tất onboarding); skip có lý do: `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` (nếu tắt flag); ngân sách load 8000ms | Unit test router/coordinator + manual trên emulator |
 | Remote Config & Analytics | Bật/tắt ads/paywall/limit/experiment qua flags; event taxonomy đầy đủ; dev fallback khi thiếu `google-services.json` | Unit test + manual (logcat) |
 | Accessibility & theme | Material 3 light/dark, touch target ≥48dp, content-desc cho toggle/options/7-day strip, chịu font scale 200% | Manual (dump UI + ảnh) |
+| Ngôn ngữ thị giác | **Neo-brutalist sticker**: viền ink dày, shadow cứng lệch, pop color lime/violet/coral/amber/pink trên nền cream, sticker xoay nhẹ, starburst badge, typography Black/ExtraBold; dark mode nền `#0F0E0B`; giữ nguyên flow/copy/analytics (`docs/UI_UX.md` §12) | Manual light/dark + UI test + 127 unit + lint |
 
 ## 3. Kiến trúc & kỹ thuật
 
@@ -110,11 +111,11 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 | Unit tests (`./gradlew testDebugUnitTest`) | **127 pass, 0 failed** |
 | Instrumented tests (`./gradlew connectedDebugAndroidTest`) | **9 pass, 0 failed** trên emulator Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | Lint (`./gradlew lintDebug`) | **0 error, 32 warning** (chủ yếu gợi ý version mới) |
-| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,895,671 bytes, SHA-256 `5c88ea31b1704c1367dbedd79caf027d6ccdc9d74f4488f1d43a1a24ff31e589` |
-| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch; sau thiết kế lại icon: launcher icon mới hiển thị đúng trên home grid, app drawer, dock (Pixel_4 launcher API 37) |
+| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,944,823 bytes, SHA-256 `11181a4ff93ae6bfe7ff99e1a4ce3696035e15264aa0f1f38ee25c10e0b56c18` |
+| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch; sau thiết kế lại icon: launcher icon mới hiển thị đúng trên home grid, app drawer, dock (Pixel_4 launcher API 37); sau **Neo-brutalist redesign** (fresh data): onboarding 3 bước, AdMob test interstitial, Home 0/1 → check-in confetti + "1/1 All done!" + "1-day streak", paywall scrim rõ chữ → `Simulate purchase` → `Pro demo`, Insights, Settings, Create habit dialog, dark mode Home + Habit detail, cài `dist/habitflow-debug.apk` cold launch 3166ms OK |
 | Secret scan | Không có secret/keystore/`google-services.json` trong repo; chỉ AdMob test ID công khai |
 
-Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§18 và `docs/TEST_PLAN.md` §9.
+Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§19 và `docs/TEST_PLAN.md` §9.
 
 ## 7. Giới hạn & việc cần làm cho production
 
