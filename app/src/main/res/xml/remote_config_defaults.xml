@@ -2,7 +2,7 @@
 <defaultsMap>
     <entry><key>ads_enabled</key><value>true</value></entry>
     <entry><key>interstitial_open_enabled</key><value>true</value></entry>
-    <entry><key>interstitial_on_first_launch</key><value>false</value></entry>
+    <entry><key>interstitial_on_first_launch</key><value>true</value></entry>
     <entry><key>interstitial_open_min_interval_sec</key><value>0</value></entry>
     <entry><key>interstitial_preload_buffer_size</key><value>2</value></entry>
     <entry><key>ad_network_priority</key><value>admob</value></entry>

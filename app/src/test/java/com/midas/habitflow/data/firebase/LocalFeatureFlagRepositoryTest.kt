@@ -15,7 +15,7 @@ class LocalFeatureFlagRepositoryTest {
         val flags = AppFlags.defaults
         assertTrue(flags.adsEnabled)
         assertTrue(flags.interstitialOpenEnabled)
-        assertEquals(false, flags.interstitialOnFirstLaunch)
+        assertTrue(flags.interstitialOnFirstLaunch)
         assertEquals(0L, flags.interstitialOpenMinIntervalSec)
         assertEquals(2L, flags.interstitialPreloadBufferSize)
         assertEquals("admob", flags.adNetworkPriority)

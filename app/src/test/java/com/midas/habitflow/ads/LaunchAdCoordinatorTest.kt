@@ -166,22 +166,22 @@ class LaunchAdCoordinatorTest {
     }
 
     @Test
-    fun `skips first launch by default without touching ad networks`() = runTest {
+    fun `skips first launch when flag disabled without touching ad networks`() = runTest {
         val source = FakeSource("admob")
-        val h = createHarness(onboarded = false, sources = listOf(source))
+        val h = createHarness(
+            flags = AppFlags(interstitialOnFirstLaunch = false),
+            onboarded = false,
+            sources = listOf(source),
+        )
         h.coordinator.runLaunch(FakeHost())
         assertEquals("first_launch", h.analytics.only("ad_skipped").params["reason"])
         assertEquals(0, source.loadCalls)
     }
 
     @Test
-    fun `shows after onboarding completes on first launch when flag enabled`() = runTest {
+    fun `shows after onboarding completes on first launch by default`() = runTest {
         val source = FakeSource("admob")
-        val h = createHarness(
-            flags = AppFlags(interstitialOnFirstLaunch = true),
-            onboarded = false,
-            sources = listOf(source),
-        )
+        val h = createHarness(onboarded = false, sources = listOf(source))
         val host = FakeHost()
         val job = launch { h.coordinator.runLaunch(host) }
         runCurrent()

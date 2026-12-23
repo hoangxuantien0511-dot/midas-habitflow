@@ -234,7 +234,7 @@ class LaunchAdCoordinator @Inject constructor(
     companion object {
         const val AD_FORMAT = "interstitial"
         const val PLACEMENT = "launch"
-        const val LOAD_BUDGET_MS = 4500L
+        const val LOAD_BUDGET_MS = 8000L
         const val FIRST_LAUNCH_WAIT_MS = 120_000L
     }
 }

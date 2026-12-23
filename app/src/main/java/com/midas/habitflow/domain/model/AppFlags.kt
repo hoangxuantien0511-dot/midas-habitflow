@@ -3,7 +3,7 @@ package com.midas.habitflow.domain.model
 data class AppFlags(
     val adsEnabled: Boolean = true,
     val interstitialOpenEnabled: Boolean = true,
-    val interstitialOnFirstLaunch: Boolean = false,
+    val interstitialOnFirstLaunch: Boolean = true,
     val interstitialOpenMinIntervalSec: Long = 0,
     val interstitialPreloadBufferSize: Long = 2,
     val adNetworkPriority: String = "admob",
