@@ -1,0 +1,120 @@
+# AGENTS.md — MIDAS HabitFlow
+
+Đây là nguồn hướng dẫn chung cho mọi AI agent làm việc trong repo này (Qoder, Codex, Cursor, Claude Code hoặc trợ lý khác). Đọc file này và các tài liệu được tham chiếu trước khi sửa code.
+
+## 1. Bối cảnh
+
+- **Sản phẩm:** HabitFlow — habit tracker cho người dùng Mỹ 18–30 tuổi, lưu lượng từ TikTok Ads; monetize hybrid IAA + IAP; bản đầu tiên phải đủ tốt để chạy UA test.
+- **Bài test:** MIDAS Studio Android Engineer Test, deadline **12h00 ngày 26/12/2026**. Hôm nay: 2026-12-23.
+- **Stack bắt buộc:** Kotlin, Jetpack Compose, Material 3, MVVM + Clean Architecture, Hilt, Room, Coroutines/Flow/StateFlow.
+- **Tính năng cốt lõi bắt buộc:** tạo habit, daily check-in, xem streak. Streak phải đúng theo timezone của người dùng kể cả khi họ bay sang timezone khác.
+- **Ads:** GMA Next-Gen SDK + Preloading API, AdMob test ads, interstitial xuất hiện ngay khi mở app, mock paywall (không dùng Google Play Billing thật), ưu tiên multi ad network có thể chuyển đổi.
+- **Firebase:** Remote Config bật/tắt ads và paywall; Analytics ghi event hành vi.
+- **Ngôn ngữ:** tài liệu và trao đổi với Product Owner bằng tiếng Việt; code, định danh, analytics event, UI copy tiếng Anh (thị trường Mỹ).
+
+## 2. Quy tắc bất biến (Non-negotiables)
+
+1. **Không tự ý bỏ yêu cầu** trong `docs/REQUIREMENTS.md` hoặc PDF đề bài.
+2. **Không dùng API/SDK không tồn tại.** Kiểm tra tài liệu chính thức trước khi tích hợp; ghi link nguồn và ngày kiểm tra vào tài liệu liên quan.
+3. **Không tạo kiến trúc phức tạp không cần thiết.** MVP 3 ngày: ưu tiên single-module với ranh giới package rõ ràng.
+4. **Không đánh dấu hoàn thành nếu chưa kiểm chứng.** Mọi tuyên bố "đã chạy/đã test" phải kèm command + kết quả thực tế hoặc được ghi rõ là chưa kiểm chứng.
+5. **Không che giấu lỗi build hoặc test.** Không tắt test, không `--no-verify`, không sửa kết quả.
+6. **Mỗi quyết định kỹ thuật phải có giải thích** (trade-off, phương án thay thế) trong tài liệu hoặc commit message.
+7. **Ưu tiên UX người Mỹ 18–30 tuổi**; sản phẩm phải đủ chất lượng để chạy UA test.
+8. **Dừng tại các milestone quan trọng** để Product Owner phê duyệt trước khi sang phase kế tiếp.
+9. **Không commit API key hoặc secret** dưới bất kỳ hình thức nào: `google-services.json`, keystore, `*.jks`, `*.keystore`, `.env`, `local.properties`, token, mật khẩu. Không in secret ra log.
+10. **Không tự publish, push, tạo GitHub repo, tiêu tiền, đăng ký tài khoản hoặc gửi email** khi chưa có phê duyệt rõ ràng của Product Owner.
+
+## 3. Cách vận hành AI Agent Team trong Qoder
+
+Tool hiện tại (Qoder Desktop) chỉ có các subagent built-in: `Explore`, `Plan`, `general-purpose`. **Không có custom subagent theo role.** Vì vậy 10 role được hiện thực bằng **workflow + project skills** tại `.qoder/skills/<role>/SKILL.md`, không phải bằng subagent riêng. Không được tuyên bố đã tạo subagent nếu chưa có.
+
+| Role | Skill (` .qoder/skills/... `) | Trách nhiệm chính |
+|---|---|---|
+| Lead Orchestrator | `lead-orchestrator` | Điều phối phase, kiểm tra gate, tổng hợp báo cáo, cập nhật PROGRESS |
+| Market Research & Product | `market-product` | Nghiên cứu thị trường, định vị, PRD, ưu tiên tính năng |
+| UI/UX Design | `ui-ux-design` | Flow, wireframe, design system, accessibility, copy |
+| Android Architecture | `android-architecture` | Quyết định kiến trúc, schema, ADR, timezone model |
+| Android Developer | `android-developer` | Triển khai code, test, giữ code xanh |
+| Monetization | `monetization` | Paywall mock, gói giá, ad placement, frequency cap |
+| Firebase & Analytics | `firebase-analytics` | Remote Config, Analytics events, A/B experiment wiring |
+| QA & Testing | `qa-testing` | Test plan, test matrix, kiểm chứng thực tế, báo lỗi |
+| Security & Code Review | `security-review` | Review code, secrets, quyền riêng tư, dependency |
+| Release | `release` | APK, README build, product notes, checklist nộp bài |
+
+**Khi nào dùng subagent built-in:** `Explore` cho tìm kiếm code rộng; `Plan` cho thiết kế phương án khi task phức tạp; `general-purpose` cho công việc có thể giao phó độc lập sau khi đã có scope rõ. Không dùng subagent để né việc kiểm chứng. Nếu skill chưa được Qoder nạp trong phiên hiện tại, thực hiện checklist tương ứng thủ công và ghi rõ hạn chế.
+
+## 4. Phase gates
+
+- **Phase 0 — Initialization (đã hoàn thành sau khi PO duyệt báo cáo):** đọc PDF, kiểm tra môi trường, khởi tạo repo, tạo AGENTS.md + skills + tài liệu nền, chưa viết code sản phẩm.
+- **Phase 1 — Foundation & Domain:** Gradle/app skeleton, theme, Hilt/Room/DataStore, domain model, streak engine theo timezone + unit tests.
+- **Phase 2 — Core UX:** onboarding, home, create/edit/archive habit, check-in, streak, chi tiết habit, insights, settings.
+- **Phase 3 — Monetization & Firebase:** GMA Next-Gen init/preload/interstitial, multi-network routing, mock paywall, Remote Config + Analytics, dev fallback.
+- **Phase 4 — QA & Hardening:** unit/integration/UI tests, manual matrix, timezone/airplane tests, accessibility, performance, security review, sửa lỗi.
+- **Phase 5 — Release & Submission:** APK release/debug, README, product notes, kiểm tra không có secret, GitHub + quyền View Firebase, email nộp bài.
+
+Mỗi phase kết thúc bằng báo cáo ngắn: đã làm, bằng chứng kiểm chứng, rủi ro, đề xuất bước tiếp theo. **Không bắt đầu phase kế tiếp nếu chưa có phê duyệt của Product Owner.**
+
+## 5. Tài liệu nguồn (source of truth)
+
+Đọc trước khi làm:
+
+- `docs/REQUIREMENTS.md` — yêu cầu và acceptance criteria.
+- `docs/PRD.md` — tính năng, user stories, flow.
+- `docs/ARCHITECTURE.md` — kiến trúc, package, schema, quyết định kỹ thuật.
+- `docs/TIMEZONE_STRATEGY.md` — thuật toán streak và test bắt buộc.
+- `docs/MONETIZATION.md` — paywall, ads, multi-network, Remote Config keys.
+- `docs/ANALYTICS.md` — event taxonomy, Remote Config catalog.
+- `docs/AB_TESTING.md` — experiment và KPI.
+- `docs/TEST_PLAN.md` — chiến lược test và exit criteria.
+- `docs/UI_UX.md` — design system, screen spec.
+- `docs/PRODUCT_STRATEGY.md`, `docs/MARKET_RESEARCH.md` — định vị và giả định kinh doanh.
+- `docs/IMPLEMENTATION_PLAN.md`, `docs/PROGRESS.md` — kế hoạch và trạng thái.
+
+## 6. Ràng buộc kỹ thuật đã xác minh (2026-12-23)
+
+- **GMA Next-Gen:** `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`; `minSdk >= 24`, `compileSdk >= 35`, Kotlin >= 1.9.
+  - Khởi tạo `MobileAds.initialize(...)` trên background thread; với mediation phải chờ callback hoàn tất rồi mới load ad.
+  - Preloading: `InterstitialAdPreloader.start(preloadId, PreloadConfiguration(request, bufferSize))` → `pollAd(preloadId)` → gán `adEventCallback` → `show(activity)`. Không gọi `start`/`pollAd`/`destroy` bên trong `PreloadCallback`; không giữ tham chiếu ad đã preload.
+  - Test IDs: app `ca-app-pub-3940256099942544~3347511713`; interstitial `ca-app-pub-3940256099942544/1033173712`.
+  - Mediation: loại trừ toàn cục `com.google.android.gms:play-services-ads` và `play-services-ads-lite` khi thêm adapter; cần tài khoản/ad unit/mediation group thật để có fill ngoài Google.
+- **Firebase BoM:** `35.3.0` (Analytics `24.0.0`, Remote Config `24.0.2`, google-services plugin `4.6.0`). API: `Firebase.remoteConfig`, `Firebase.analytics`, `setDefaultsAsync`, `fetchAndActivate`, `logEvent`.
+- **Không có `google-services.json` trong repo.** Khi thiếu file này, app chạy bằng local/default flags + analytics logger nội bộ (dev fallback); khi có file (được cung cấp riêng, bị gitignore), bật Firebase thật. Không âm thầm giả lập Firebase trong bản production.
+- **JDK:** PATH đang trỏ Java 11; bắt buộc dùng JDK 17 qua `JAVA_HOME=C:\Users\tienh\scoop\apps\temurin17-jdk\current`. Gradle không có trên PATH — dùng `./gradlew`.
+
+## 7. Bất biến Timezone/Streak (không được vi phạm)
+
+- Check-in lưu `Instant` + `localDate` theo timezone thiết bị tại thời điểm check-in + `zoneId` + `utcOffsetSeconds`. Không bao giờ dùng UTC epoch day làm "ngày".
+- "Hôm nay" và "đã check-in hôm nay" tính theo timezone hiện tại.
+- Khi phát hiện ngày bị nhảy (bay về phía đông qua đổi ngày), ghi bridge cho các ngày không tồn tại của người dùng; bridge không làm tăng streak nhưng không phá streak.
+- Bay về phía tây (ngày lặp lại) không làm mất streak và không cộng trùng ngày.
+- Ngày bị bỏ lỡ thực sự phải phá streak; không bridge mọi ngày offline.
+- Chi tiết thuật toán + test cases: `docs/TIMEZONE_STRATEGY.md`. Mọi thay đổi logic streak phải có unit test chứng minh.
+
+## 8. Build & kiểm chứng
+
+```bash
+# Git Bash trên Windows
+export JAVA_HOME="/c/Users/tienh/scoop/apps/temurin17-jdk/current"
+export PATH="$JAVA_HOME/bin:$PATH"
+cd /d/MIDAS-HabitFlow
+
+./gradlew assembleDebug          # build APK debug
+./gradlew testDebugUnitTest      # unit tests
+./gradlew lintDebug              # lint (nếu task khả dụng)
+```
+
+- APK debug dự kiến: `app/build/outputs/apk/debug/app-debug.apk`.
+- Không ghi "PASS" nếu chưa chạy lệnh trong phiên hiện tại; ghi rõ command, thời điểm, kết quả.
+- Khi sửa UI: chạy app trên emulator (`Pixel_4`, `emulator-5554`) và kiểm tra flow thực tế nếu có thể; nếu không kiểm tra được, nói rõ.
+
+## 9. Quy ước code & commit
+
+- Package gốc: `com.midas.habitflow`. Một Activity (`MainActivity`), Compose + Navigation; ViewModel expose `StateFlow<UiState>`; repository trả `Flow` từ Room; dùng `stateIn(WhileSubscribed(5000))`.
+- Không hardcode UI string rải rác nếu có thể dùng resource; UI copy tiếng Anh, tone tích cực, không shaming.
+- Không thêm abstraction/thư viện ngoài nhu cầu; ưu tiên code dễ đọc, dễ test.
+- Commit nhỏ, tuần tự theo bước, Conventional Commits (`docs:`, `feat:`, `test:`, `chore:`, `fix:`). Stage file cụ thể; kiểm tra `git diff --cached` trước khi commit; không commit file secret hoặc build output.
+
+## 10. Trạng thái hiện tại
+
+Phase 0 đang hoàn tất và chờ Product Owner phê duyệt trước Phase 1. Xem `docs/PROGRESS.md` để biết trạng thái mới nhất, bằng chứng kiểm chứng và các blocker cần PO quyết định (Firebase project/`google-services.json`, tài khoản ad network, GitHub repo).
