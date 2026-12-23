@@ -92,6 +92,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P5.3 Secret scan cuối (không có secret; chỉ AdMob test ID công khai), `git status` sạch sau commit (trừ `factory/` untracked có sẵn), commit cuối.
 - [ ] P5.4 (Sau duyệt PO — **chưa làm**) push GitHub, cấp quyền Firebase View, gửi email nộp bài. Đã chuẩn bị sẵn checklist + email draft tại `docs/SUBMISSION.md` (placeholder cho họ tên/repo URL/Firebase).
 - **Kiểm chứng (2026-12-23):** 113 unit pass, 9 connected pass trên Pixel_4, lint 0 error/32 warning, APK checksum khớp, cài đặt + onboarding OK. Chi tiết `docs/PROGRESS.md` §15. Chờ PO duyệt P5.4.
+- **UI Polish Pass (Option A) DONE 2026-12-23:** thêm habit icon/màu (12×8, Canvas), celebration check-in, minh họa onboarding/empty state, hero Home/Detail/Paywall, badge "Save X%" tính động, pill/ghi chú timezone. Kiểm chứng lại từ `clean`: **127 unit pass**, 9 connected pass trên Pixel_4, lint 0 error/32 warning, APK `dist/habitflow-debug.apk` 19,644,913 bytes, SHA-256 `12d899a0928f73e79c16090579721225a9bba97e111e601f32bf20c8bf0868e6`. Chi tiết `docs/PROGRESS.md` §16. P5.4 vẫn chờ PO duyệt.
 
 ## 4. Critical path & rủi ro tiến độ
 

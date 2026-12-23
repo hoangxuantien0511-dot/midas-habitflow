@@ -17,15 +17,15 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 
 | Tính năng | Mô tả | Kiểm chứng |
 |---|---|---|
-| Onboarding | 3 bước: chọn goal → chọn nhanh habit từ template (giới hạn theo free limit) → ready; có Skip; lưu `onboarding_completed` | Unit test + manual + UI test |
-| Home | Progress card "Today", 7-day strip, danh sách habit, toggle check-in/undo, empty state, CTA `New habit` | Unit test + UI test + manual |
-| Tạo habit | Dialog validate tên trống/trùng; chạm giới hạn miễn phí (3) → mở paywall placement `habit_limit` | Unit test + UI test + manual |
+| Onboarding | 3 bước: chọn goal → chọn nhanh habit từ template (giới hạn theo free limit) → ready; có Skip; lưu `onboarding_completed`; minh họa riêng từng bước, chuyển bước slide/fade, progress dots động | Unit test + manual + UI test |
+| Home | Hero card "Daily goal" gradient + minh họa đồi/mặt trời, pill "Longest active", 7-day strip, danh sách habit, toggle check-in/undo có celebration (confetti + check bounce + haptic), empty state minh họa, CTA `New habit` | Unit test + UI test + manual |
+| Tạo habit | Dialog validate tên trống/trùng; preview + chọn icon (12) & màu (8) kèm gợi ý theo tên habit; chạm giới hạn miễn phí (3) → mở paywall placement `habit_limit` | Unit test + UI test + manual |
 | Check-in & undo | Check-in theo ngày local (timezone thiết bị), undo trong ngày, message lỗi thân thiện khi ghi thất bại | Unit test + UI test + manual |
 | Streak | `StreakCalculator` + `TravelReconciler`: check-in lưu `Instant` + `localDate` + `zoneId` + `utcOffsetSeconds`; bridge ngày bị nhảy khi bay đông; không trùng ngày khi bay tây; ngày bỏ lỡ thật sự phá streak | Unit test TZ-01…TZ-18, Room integration TZ-06…08, manual Honolulu ↔ Kiritimati |
-| Habit detail | Stats, lịch sử/calendar, rename, archive, delete | Manual + use case unit test |
-| Insights | Completion 7 ngày, tổng check-in, top habit | Manual |
+| Habit detail | Hero theo màu habit, stats, lịch sử/calendar tô theo màu habit, pill "Timezone-safe" + ghi chú timezone, đổi icon & màu, rename, archive, delete | Manual + use case unit test |
+| Insights | Completion 7 ngày (bar animate), tổng check-in, top habit có icon/màu, empty state minh họa | Manual |
 | Settings | Plan hiện tại, `Go Pro`, `Refresh remote config`, `Reset onboarding`, `Reset demo entitlement`, debug status (Firebase dev fallback/real, flags) | Unit test + manual |
-| Mock paywall | `HabitFlow Pro`: Annual `$29.99/year` (Best value) & Weekly `$4.99/week`; `Simulate purchase` có processing 350ms, cancel, restore; disclaimer "Demo only. No payment or subscription." | Unit test (ViewModel/use case) + manual + UI test |
+| Mock paywall | `HabitFlow Pro`: hero gradient, Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá) & Weekly `$4.99/week`, gói đang chọn được highlight; `Simulate purchase` có processing 350ms, cancel, restore; disclaimer "Demo only. No payment or subscription." | Unit test (ViewModel/use case/pricing) + manual + UI test |
 | Launch interstitial | GMA Next-Gen preloading, AdMob test ID, hiện khi cold launch; skip có lý do: `first_launch`, `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`; timeout 4500ms | Unit test router/coordinator + manual trên emulator |
 | Remote Config & Analytics | Bật/tắt ads/paywall/limit/experiment qua flags; event taxonomy đầy đủ; dev fallback khi thiếu `google-services.json` | Unit test + manual (logcat) |
 | Accessibility & theme | Material 3 light/dark, touch target ≥48dp, content-desc cho toggle/options/7-day strip, chịu font scale 200% | Manual (dump UI + ảnh) |
@@ -107,14 +107,14 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 
 | Hạng mục | Kết quả |
 |---|---|
-| Unit tests (`./gradlew testDebugUnitTest`) | **113 pass, 0 failed** |
+| Unit tests (`./gradlew testDebugUnitTest`) | **127 pass, 0 failed** |
 | Instrumented tests (`./gradlew connectedDebugAndroidTest`) | **9 pass, 0 failed** trên emulator Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | Lint (`./gradlew lintDebug`) | **0 error, 32 warning** (chủ yếu gợi ý version mới) |
-| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,562,993 bytes |
-| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo |
+| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,644,913 bytes, SHA-256 `12d899a0928f73e79c16090579721225a9bba97e111e601f32bf20c8bf0868e6` |
+| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo; sau UI Polish Pass: onboarding có minh họa, confetti/bounce khi check-in, tạo habit chọn icon/màu, đổi icon/màu ở detail, paywall "Save 88%", dark mode, font 200%, empty state, interstitial vẫn hiện khi cold relaunch |
 | Secret scan | Không có secret/keystore/`google-services.json` trong repo; chỉ AdMob test ID công khai |
 
-Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§15 và `docs/TEST_PLAN.md` §9.
+Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§16 và `docs/TEST_PLAN.md` §9.
 
 ## 7. Giới hạn & việc cần làm cho production
 
@@ -127,6 +127,6 @@ Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12�
 1. Cài `dist/habitflow-debug.apk` → mở lần đầu → onboarding → `Start my streak`.
 2. `New habit` → tạo habit → check-in → undo → check-in → thấy streak.
 3. Tạo habit thứ 4 khi Free → paywall `HabitFlow Pro` → `Simulate purchase` → `Pro demo`.
-4. Habit detail (rename/archive/delete), Insights, Settings (`Reset demo entitlement`, `Refresh remote config`).
+4. Habit detail (đổi icon/màu, rename/archive/delete), Insights, Settings (`Reset demo entitlement`, `Refresh remote config`).
 5. Force-stop rồi mở lại (online, Free, không phải first launch) → AdMob test interstitial → đóng → Home.
 6. (Tùy chọn) đổi timezone `Pacific/Kiritimati` rồi quay lại → "Today"/streak cập nhật đúng, không mất streak khi đổi lại.

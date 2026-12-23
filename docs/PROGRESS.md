@@ -351,3 +351,53 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - Giới hạn kỹ thuật chưa kiểm chứng: giữ nguyên như §14.5 (Firebase thật, Unity fill/mediation, skipped-day bridge thủ công, TalkBack, thiết bị thật, release build/R8).
 - `factory/` vẫn untracked (tài liệu nháp có sẵn từ trước, không thuộc app và không vào APK); giữ nguyên, không commit.
 - APK nộp là bản **debug** (chưa ký release) — đúng kế hoạch P5.2; nếu PO muốn bản release ký keystore riêng thì cần PO cung cấp keystore (không commit).
+
+## 16. UI Polish Pass (Option A) — 2026-12-23
+
+PO đánh giá UI/UX bản Phase 5 "phèn phèn" sau khi so sánh với app thị trường; chọn **Option A — Visual Polish Pass** (giữ nguyên kiến trúc, không thêm thư viện, không đổi schema Room). Thực hiện xong trong ngày 2026-12-23; **chưa push GitHub, chưa gửi email** (P5.4 vẫn chờ PO).
+
+### 16.1 Đã làm
+
+- **Design system (`core/designsystem`)**:
+  - `BrandScenes.kt`: `drawBrandLandscape(...)` (mặt trời, đồi nhiều lớp, sparkles) dùng chung cho hero Home/Paywall; `OnboardingScene(step)` minh họa Canvas riêng cho 3 bước onboarding; `EmptyStateScene()` minh họa empty state; `GlobeGlyph()` cho badge timezone.
+  - `HabitVisuals.kt`: `habitColor(colorKey)` (8 màu), `HabitIconBadge(iconKey, colorKey, size, filled)` + `HabitGlyph` (12 icon vẽ bằng Canvas — **không thêm `material-icons-extended`** để tránh tăng size APK), `HabitAppearancePicker(iconKey, colorKey, onIconSelected, onColorSelected)`.
+  - `Celebration.kt`: `ConfettiBurst(trigger)` vẽ 32 mảnh confetti bằng Canvas (Animatable 1100ms, parabol + gravity, alpha giảm dần); check bounce (spring scale 1.18→1) và haptic (`HapticFeedbackType.LongPress`) nằm trong `HabitRow` của `HomeScreen` khi check-in.
+  - `Theme.kt`: tinh chỉnh `Typography` (letterSpacing âm cho headline, thêm `titleSmall`/`bodySmall`/`labelSmall`) và thêm `Shapes` (8/12/18/24/28dp) truyền vào `MaterialTheme`.
+- **Cá nhân hóa habit (`domain/model/HabitAppearance.kt`, `CreateHabitUseCase`, `ManageHabitUseCases`)**:
+  - 8 `COLOR_KEYS` × 12 `ICON_KEYS`; `suggestIconKey/suggestColorKey` theo từ khóa tên habit (water, read, walk, no_phone, meditate, run…) và fallback hash **deterministic** cho tên lạ; `isValidIconKey/isValidColorKey`; `resolveIconKey/resolveColorKey` giữ key hợp lệ, fallback theo tên.
+  - Lưu vào 2 cột nullable `iconKey`/`colorKey` đã có trong Room từ Phase 1 → **không cần migration**.
+  - `CreateHabitUseCase` nhận `iconKey/colorKey` (tùy chọn), validate và lưu; `UpdateHabitAppearanceUseCase` mới: chỉ cập nhật khi cả icon + color hợp lệ, trả `Boolean`, không đổi tên habit.
+- **Onboarding**: `AnimatedContent` chuyển bước slide + fade; `ProgressDots` animate width (28dp active / 8dp inactive) + màu; mỗi bước có `OnboardingScene`; bước Ready dùng `HabitIconBadge` gợi ý theo tên habit.
+- **Home**: hero card "Daily goal" gradient + `drawBrandLandscape` (số `done / total` pop spring, thanh tiến độ animate 550ms), pill "Longest active" (`HeroPill`), 7-day strip mới, check-in có `ConfettiBurst` + check bounce + haptic; dialog tạo habit có preview icon/màu cập nhật trực tiếp + `HabitAppearancePicker`; empty state có `EmptyStateScene`.
+- **Habit detail**: hero theo màu habit (`habitColor`, alpha .14), badge icon filled khi đã check-in, pill `Timezone-safe` + `GlobeGlyph`, ghi chú "Streaks follow your local timezone — even when you travel."; menu mới **"Change icon & color"** → `AppearanceDialog` (preview + picker, Save/Cancel, lỗi lưu hiện message); calendar tô theo màu habit, tự chọn màu chữ tương phản (luminance > 0.45 → BrandPine, còn lại trắng).
+- **Insights**: weekly bars animate (`animateFloatAsState` + `tween(550)`) dạng gradient, Top habit có `HabitIconBadge`, card shadow 1dp, empty state minh họa.
+- **Paywall (`PaywallPricing.kt`, `PaywallScreen.kt`)**: `ProHeroCard` gradient + landscape + scrim đậm phía dưới để tagline đọc rõ trên nền sáng/tối; `annualSavingsPercent(annual, weekly)` parse giá (hỗ trợ `$`, `,`, `.`, €) → badge "Best value · Save 88%" tính động (null/không tiết kiệm → "Best value"); card Annual/Weekly highlight gói đang chọn, subtitle "Billed yearly/weekly"; nút "Simulate purchase" giữ nguyên hành vi mock.
+- **Tài liệu**: README cập nhật tính năng, số test (127), APK size/hash, bảng kiểm chứng; mục này và `AGENTS.md` §10; `docs/PRODUCT_NOTES.md` ghi nhận visual polish.
+
+### 16.2 Quyết định kỹ thuật & trade-off
+
+- **Icon custom bằng Canvas thay vì `material-icons-extended`**: tránh thêm dependency (~vài MB, tăng thời gian build), đổi lại phải tự vẽ 12 glyph; đã kiểm chứng hiển thị đúng trên emulator ở cả light/dark/font 200%.
+- **Dùng lại cột `iconKey`/`colorKey` nullable**: không migration, không rủi ro mất dữ liệu bản cài cũ; habit cũ chưa có key sẽ được gợi ý màu/icon theo tên ở tầng UI/usecase.
+- **Suggest theo keyword + hash deterministic**: không cần lưu thêm gì, kết quả ổn định giữa các lần mở; test `HabitAppearanceTest` khóa hành vi.
+- **Badge "Save X%" tính từ giá hiển thị** thay vì hardcode: đổi giá qua Remote Config sẽ tự đúng; có test rounding/invalid/euro.
+- **Scrim tối ở đáy hero paywall**: bản đầu tagline mint bị chìm trên đồi mint; thêm scrim + bỏ padding cuối, đã chụp lại light/dark để kiểm tra.
+- **Không đổi API/analytics/schema**: toàn bộ thay đổi là UI + domain appearance; các test cũ (streak, ads, paywall flow, UI test) vẫn pass không cần sửa assertion.
+
+### 16.3 Bằng chứng kiểm chứng (2026-12-23, build sạch từ `clean` trên cây code cuối)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew --stop && ./gradlew clean testDebugUnitTest assembleDebug` | BUILD SUCCESSFUL in 1m 8s — unit **127 pass, 0 failed** (thêm `HabitAppearanceTest` 4, `PaywallPricingTest` 5, `CreateHabitUseCaseTest` +2, `ManageHabitUseCasesTest` +3 so với 113 của Phase 5); APK debug build OK |
+| `./gradlew lintDebug connectedDebugAndroidTest` | BUILD SUCCESSFUL in 1m 6s — lint **0 error, 32 warning** (chỉ warning cũ); connected **9 pass, 0 failed** trên Pixel_4 (AVD API 37, "Finished 9 tests on Pixel_4(AVD) - 17") |
+| APK & checksum | `dist/habitflow-debug.apk` 19,644,913 bytes (~18.7 MiB), SHA-256 `12d899a0928f73e79c16090579721225a9bba97e111e601f32bf20c8bf0868e6`; `dist/habitflow-debug.apk.sha256` (`12d899a0… *habitflow-debug.apk`) kiểm tra bằng `cd dist && sha256sum -c` → OK |
+| Manual UI trên emulator (sau build cuối) | `adb install -r` → Success; onboarding 3 bước (minh họa riêng + progress dots động) → Home hero gradient; check-in "Drink water": confetti + check bounce + "1-day streak" + pill "Longest active: 1d"; tạo "Practice guitar" với icon heart + màu violet, preview cập nhật trong dialog; Habit detail: hero theo màu, pill "Timezone-safe", ghi chú timezone, đổi icon leaf + màu teal và lưu đúng; paywall: hero gradient đọc rõ, badge "Best value · Save 88%", card Annual được highlight; Insights (bar animate, Top habit badge, empty state minh họa); Settings bình thường; dark mode (Home/Paywall); font 200%; empty state Home; cold relaunch hiện AdMob test interstitial rồi đóng bình thường |
+| Secret scan | Chỉ AdMob test ID công khai; không thêm file nhạy cảm nào; `factory/` không bị đụng tới |
+
+Ảnh chụp màn hình kiểm chứng được lưu tạm ngoài repo (`C:\Users\tienh\AppData\Local\Temp\hf_*.png`), không commit vào repo.
+
+### 16.4 Chưa kiểm chứng / giới hạn
+
+- Không có thay đổi về Firebase thật, Unity fill/mediation, TalkBack, thiết bị thật, release/R8 — các giới hạn như §14.5 giữ nguyên.
+- Chưa đo lại cold launch time sau UI Polish (trước đó 1689–1886ms ở Phase 4, 2304ms lần đầu sau cài ở §15).
+- Confetti/check bounce chưa quay video so sánh từng frame; chỉ kiểm tra bằng ảnh chụp ngay sau check-in và quan sát trên emulator.
+- Ảnh chụp màn hình không lưu trong repo (PO có thể yêu cầu bổ sung vào `docs/` nếu muốn).

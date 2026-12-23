@@ -184,3 +184,17 @@ Quyết định: **3 tab** để giữ đơn giản; nếu Insights chưa kịp 
 ## 9. Design QA
 
 Trước khi coi UI đạt: chụp/kiểm tra trên emulator ở light + dark, font mặc định + scale lớn, xoay màn hình (nếu hỗ trợ), trạng thái rỗng/có dữ liệu/nhiều habit, paywall, dialog tạo habit, ads launch. Ghi lại điểm chưa đạt thay vì bỏ qua.
+
+## 10. Visual Polish Pass (Option A) — 2026-12-23
+
+Sau khi so sánh với app habit tracker thị trường, bản UI được nâng cấp (giữ nguyên flow, copy chính và accessibility):
+
+- **Ngôn ngữ thị giác:** hero gradient `BrandGradient` + minh họa `drawBrandLandscape` (đồi nhiều lớp, mặt trời) ở Home progress card và paywall; card bo 20–28dp, shadow nhẹ 1dp; `Shapes` 8/12/18/24/28dp; typography có `letterSpacing` âm cho headline.
+- **Habit icon & màu:** 12 icon × 8 màu (`HabitAppearance`), vẽ bằng Canvas (`HabitIconBadge`, `HabitGlyph`) — không dùng `material-icons-extended`. Gợi ý tự động theo từ khóa tên habit, fallback hash ổn định. Chọn trong dialog tạo habit (có preview) và `AppearanceDialog` ở Habit detail.
+- **Micro-interaction:** check-in có `ConfettiBurst` (1100ms), check bounce (spring 1.18→1), haptic; progress số `done / total` pop spring; weekly bars Insights animate 550ms; onboarding chuyển bước slide+fade, progress dots co giãn/màu.
+- **Empty state:** Home và Insights dùng `EmptyStateScene` trong card bo 26dp, headline + body rõ ràng.
+- **Timezone story trên UI:** pill "Timezone-safe" + `GlobeGlyph` và ghi chú "Streaks follow your local timezone — even when you travel." trong Habit detail hero.
+- **Paywall:** `ProHeroCard` gradient có scrim tối ở đáy để tagline đọc rõ (cả light/dark); card Annual/Weekly highlight gói đang chọn; badge "Best value · Save X%" tính động từ giá (`PaywallPricing.kt`), fallback "Best value" khi không tính được.
+- **Tương phản:** calendar tô theo màu habit, chữ trên màu sáng chuyển sang `BrandPine` (luminance > 0.45) để giữ tương phản.
+
+Kiểm chứng: xem `docs/PROGRESS.md` §16.
