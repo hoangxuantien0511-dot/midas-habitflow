@@ -60,14 +60,15 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P1.7 Use cases + unit tests (fake repositories); `HabitFlowDatabaseTest` (5 test) + `DataStorePaywallRepositoryTest` (1 test) trên emulator `Pixel_4`.
 - **Kiểm chứng (2026-12-23):** `./gradlew testDebugUnitTest` → 55 test, 0 failed; `./gradlew connectedDebugAndroidTest` → 6 test trên Pixel_4 (API 37), 0 failed; `./gradlew lintDebug` → 0 error, 27 warning (chủ yếu newer-version, thiếu app icon); `./gradlew assembleDebug` → BUILD SUCCESSFUL; smoke launch `MainActivity` trên emulator OK (ảnh `app/build/outputs/screenshots/phase1-main.png`).
 
-### Phase 2 — Core UX
-- [ ] P2.1 `MainActivity`, `HabitFlowApp`, navigation graph, bottom nav (Today/Insights/Settings).
-- [ ] P2.2 Onboarding (3 bước + skip) + lưu trạng thái.
-- [ ] P2.3 Home: progress card, 7-day strip, habit list, toggle, empty state, New habit CTA.
-- [ ] P2.4 Create Habit dialog + validation + free limit hook (paywall placeholder).
-- [ ] P2.5 Habit detail: stats, calendar/history, archive/delete; Insights; Settings.
-- [ ] P2.6 ViewModel + UI state; UI tests flow chính.
-- **Kiểm chứng:** cài APK lên emulator, chạy flow thủ công; UI tests pass (ghi rõ).
+### Phase 2 — Core UX (DONE 2026-12-23 — chờ PO phê duyệt trước Phase 3)
+- [x] P2.1 `MainActivity`, `HabitFlowApp`, navigation graph (`HabitFlowRoot`), bottom nav (Today/Insights/Settings).
+- [x] P2.2 Onboarding (3 bước + skip) + lưu trạng thái (`onboarding_completed`).
+- [x] P2.3 Home: progress card, 7-day strip, habit list, toggle, empty state, New habit CTA.
+- [x] P2.4 Create Habit dialog + validation + free limit hook (`paywall/habit_limit`).
+- [x] P2.5 Habit detail: stats, calendar/history, rename/archive/delete; Insights; Settings.
+- [x] P2.6 ViewModel + UI state (StateFlow/`stateIn`); analytics events onboarding/habit/paywall.
+- [ ] P2.7 Compose UI tests tự động cho flow chính — dời sang Phase 4 (hiện kiểm chứng thủ công qua adb + dump UI).
+- **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 62 pass; `connectedDebugAndroidTest` 7 pass trên Pixel_4; `lintDebug` 0 error/30 warning; `assembleDebug` OK; manual flow trên emulator (onboarding, check-in, create, free limit → paywall → mock purchase, detail/rename/archive/delete, insights, settings, reset onboarding/demo, dark mode). Chi tiết `docs/PROGRESS.md` §12.
 
 ### Phase 3 — Monetization & Firebase
 - [ ] P3.1 Mock paywall UI + plans + persistence + reset demo + entry points; unit/UI tests.

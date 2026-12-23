@@ -172,3 +172,47 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - Sửa: `app/build.gradle`, `app/src/main/AndroidManifest.xml`, `docs/TIMEZONE_STRATEGY.md`, `docs/ARCHITECTURE.md`, `docs/IMPLEMENTATION_PLAN.md`, `docs/PROGRESS.md`, `AGENTS.md`.
 - Thêm: `app/src/main/java/com/midas/habitflow/{HabitFlowApp,MainActivity,HabitCompatibility}.kt`, `core/{designsystem,time}`, `domain/{model,repository,streak,usecase}`, `data/{local,prefs,repository,firebase}`, `di/`; `app/schemas/.../1.json`; `app/src/test/...` (11 file); `app/src/androidTest/...` (2 file).
 - Không commit: `Home.kt`, `LaunchAds.kt`, `factory/`, build output, screenshot (trong `app/build/` đã gitignore).
+
+## 12. Phase 2 — Core UX (DONE 2026-12-23, chờ PO phê duyệt trước Phase 3)
+
+### 12.1 Đã làm
+
+- **Navigation root (`navigation/HabitFlowRoot.kt`, `AppViewModel.kt`):** đọc `UserPreferencesRepository.onboardingCompleted`; `null` → màn chờ, `false` → `OnboardingScreen`, `true` → `MainScaffold` (NavHost `home`, `insights`, `settings`, `habit/{habitId}`, `paywall/{placement}`; bottom `NavigationBar` Today/Insights/Settings chỉ hiện ở top-level).
+- **Preferences:** thêm `UserPreferencesRepository` + `DataStoreUserPreferencesRepository` (key `onboarding_completed`, mặc định `false`), bind singleton trong `di/AppModule`.
+- **Use case quản lý habit (`domain/usecase/ManageHabitUseCases.kt`):** `ArchiveHabitUseCase` (set `archivedAt`, log `habit_archived`), `DeleteHabitUseCase` (log `habit_deleted`), `RenameHabitUseCase` (validate trim/blank/40 ký tự/trùng case-insensitive giữa habit active, cho phép giữ nguyên tên của chính nó, bỏ qua habit archived, map lỗi `NOT_FOUND`/`STORAGE_ERROR`, Mutex).
+- **Onboarding (`feature/onboarding`):** 3 bước (goal → habits quick pick/custom → ready), Skip mọi bước, Back/Continue, progress dots, preselected "Drink water", giới hạn theo `freeHabitLimit`, lưu `onboardingCompleted`, analytics `onboarding_started`/`onboarding_step_viewed`/`onboarding_goal_selected`/`onboarding_skipped`/`onboarding_completed` (không log tên habit custom). `restartIfFinished()` reset session khi quay lại onboarding sau "Reset onboarding".
+- **Home (`feature/home`):** header ngày `EEEE, MMM d` + Today + Try Pro/Pro demo, progress card `DAILY GOAL` (sunrise Canvas), last 7 days strip, danh sách habit với toggle one-tap + "N-day streak" + mini 7-day strip + menu View details/Archive/Delete, empty state "What's one small win?", CTA "New habit" (56dp), dialog tạo habit (≤40 ký tự, quick picks, validate trùng/rỗng, lỗi free limit mở paywall placement `habit_limit`), snackbar phản hồi.
+- **Habit detail (`feature/habitdetail`):** stats Current/Best/Total, lịch tháng (điều hướng tháng, ngày đã check-in/bridge/hôm nay, contentDescription), toggle check-in hôm nay/undo, banner travel day, rename dialog (map lỗi), archive, delete có confirm "permanently deleted", xử lý habit không tồn tại.
+- **Insights (`feature/insights`):** empty state khi chưa có check-in; completion rate 7 ngày, tổng check-in, top habit, biểu đồ 7 ngày (done/total từng ngày).
+- **Settings (`feature/settings`):** plan card Free / Pro demo + Go Pro/Manage plan → paywall placement `settings`; About (Privacy/Terms dialog, Version); Developer (chỉ debug build): flags hiện tại, Refresh remote config, Reset onboarding, Reset demo entitlement.
+- **Paywall mock cơ bản (`feature/paywall`):** HabitFlow Pro, benefits, Annual (`$29.99/year`, "Best value")/Weekly (`$4.99/week`) lấy từ flags, chọn plan, Simulate purchase (loader 350ms → `PurchaseMockUseCase`), Restore (mock message), Not now/Close/Back đều log `paywall_dismissed` với `dismiss_method`; note "Demo only. No payment or subscription."; analytics `paywall_viewed`, `paywall_plan_selected`, `purchase_mock_started` (completed nằm trong use case).
+- **Theme:** bổ sung `secondaryContainer`/`surfaceContainer*` cho light/dark để chip/nav/dialog đúng bảng màu xanh (không còn tím mặc định M3).
+
+### 12.2 Bằng chứng kiểm chứng (2026-12-23, chạy trong phiên)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL — `app/build/outputs/apk/debug/app-debug.apk` |
+| `./gradlew testDebugUnitTest` | 62 tests, 0 failed (55 Phase 1 + 7 `ManageHabitUseCasesTest`) |
+| `./gradlew connectedDebugAndroidTest` | 7 tests on Pixel_4 (API 37), 0 failed (6 Phase 1 + `DataStoreUserPreferencesRepositoryTest`) |
+| `./gradlew lintDebug` | 0 errors, 30 warnings |
+| Manual trên `emulator-5554` (fresh data) | Onboarding 3 bước (goal → quick pick + custom "Meditate" → ready → Start my streak) → Home 3 habit; check-in "Drink water" (1/3, "Keep going!", 1-day streak, dot hôm nay); Habit detail (stats, lịch tháng, check-in/undo, sửa tên "Hydrate", lỗi trùng "Already on your list."); tạo habit thứ 4 khi Free → mở paywall `habit_limit`; chọn Weekly + Restore message + Simulate purchase → về Home "Pro demo"; tạo habit thứ 4 thành công; Insights (3%, 1 total, top habit, biểu đồ 7 ngày; empty state khi chưa có check-in); Settings (Pro/Free plan, Go Pro → paywall → Not now, Reset demo entitlement, Reset onboarding → onboarding bước 0 → Skip về Home); archive từ home/detail; delete có confirm → snackbar "Habit deleted"; empty Home "What's one small win?"; dark mode Home hiển thị đúng. |
+
+### 12.3 Lỗi phát hiện & đã sửa khi test
+
+- **Onboarding bị kẹt sau "Reset onboarding":** `OnboardingViewModel` Activity-scoped bị reuse (còn bước Ready, `submitting=true`, Skip không phản hồi). Đã thêm `restartIfFinished()` gọi từ `LaunchedEffect(Unit)` trong `OnboardingScreen` + reset `submitting=false`; đã test lại: Reset onboarding → bước 0 → Skip về Home OK.
+- **Thử nghiệm custom `ViewModelStoreOwner` cho onboarding bị crash** (`Cannot create an instance of OnboardingViewModel` do thiếu Hilt creation extras) → đã revert, dùng cách `restartIfFinished()` đơn giản hơn.
+- **Theme mặc định M3 tím** ở chip/nav/dialog → bổ sung token màu trong `Theme.kt`.
+
+### 12.4 Chưa kiểm chứng / giới hạn
+
+- Chưa viết Compose UI test tự động (chỉ test thủ công qua adb + dump UI); sẽ bổ sung ở Phase 4.
+- Mock paywall mới ở mức cơ bản; chưa có interstitial/ads, chưa log event Firebase thật (Phase 3), chưa có UI test cho paywall/rotation/process death.
+- Chưa test timezone/bay trên UI (Phase 4); streak engine đã có unit tests từ Phase 1.
+- Chưa test accessibility (TalkBack/font scale) và tablet layout (Phase 4).
+
+### 12.5 Quyết định & nợ kỹ thuật
+
+- **Đưa mock paywall UI cơ bản vào Phase 2** thay vì placeholder: cần cho free limit (US-08) và nút Go Pro ở Settings; Phase 3 sẽ hoàn thiện entry points, ads, Remote Config/Analytics thật.
+- **Không đụng `Home.kt`, `LaunchAds.kt`, `factory/`:** vẫn giữ nguyên untracked; UI mới nằm trong `feature/home/HomeScreen.kt` (kế thừa tinh thần bản nháp). Cần PO chốt xử lý các file này.
+- **`habit_limit`:** khi `CreateHabitUseCase` trả `FREE_LIMIT`, dialog đóng và điều hướng `paywall/habit_limit`; `consumePaywallPlacement()` đảm bảo chỉ mở một lần.
