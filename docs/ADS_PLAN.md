@@ -53,14 +53,12 @@ Nguyên tắc: **không chặn core loop** (tạo habit, check-in, xem streak lu
 | ID (analytics) | Format | Vị trí cụ thể | Trigger | Tần suất | Mặc định | Giai đoạn |
 |---|---|---|---|---|---|---|
 | `launch` | Interstitial (GMA Next-Gen Preloading) | Cold launch: sau khi onboarding xong (lần đầu) hoặc ngay khi mở app (các lần sau) | 1 lần/process | `interstitial_open_min_interval_sec` (0 = mỗi cold launch đủ điều kiện) | **ON** | Đã có — giữ, chỉ thêm cổng consent |
-| `home_banner` | Anchored adaptive banner | Home: cuối nội dung, **trong scroll**, dưới habit list/empty state, trên bottom bar; full width trừ padding; **không** nổi đè lên `New habit`/habit card | Home RESUMED + flags + consent + ad ready | Load 1 lần khi vào Home; auto-reload sau `banner_refresh_interval_sec` (mặc định 60s) khi vẫn visible; retry tối đa 3 lần (5s/15s/30s) rồi dừng, thử lại khi mở lại màn | **ON** | A |
-| `insights_banner` | Anchored adaptive banner | Insights: cuối scroll, sau "top habits" | Insights RESUMED + flags + consent + ad ready | Như `home_banner` | **ON** (tự ẩn nếu `native_insights_enabled` load thành công) | A |
-| `insights_native` | Native card (media + headline + body + CTA, nhãn "Ad") | Insights: cuối scroll, thay chỗ banner khi native sẵn sàng; cùng padding/bo góc bento | Insights RESUMED + flags + consent + ad ready | 1 ad/lần vào màn; cache tối đa 30 phút | **ON** | B — DONE |
+| `home_collapse` | Native collapsible (GMA Next-Gen `NativeAdLoader` + `NativeAdView`) | Home: **dưới bottom nav** (strip thu gọn); lúc mới load / quay lại Home thì mở **thẻ lớn** overlay ở đáy màn hình, bấm nút thu nhỏ (chevron) → trượt xuống thành strip cùng ad đó, không reload | Home RESUMED + flags + consent + online | Load khi vào/quay lại Home; tự reload sau `native_home_reload_gap_sec` (mặc định 0 = không timer); rời Home/PAUSE → destroy ad, quay lại → load mới | **ON** | Đã làm (thay banner Home/Insights + native Insights cũ — xem §15) |
 | `app_open` | App Open (TTL 4h) | Warm resume từ background | Foreground (bỏ qua lần đầu, onboarding, paywall, sau ad click) | `open_ad_gap` mặc định 4h (TTL); `open_ad_inter_ad_gap` | **OFF** | C (P2) |
 | `inapp_interstitial` | Interstitial | Sau khi user đóng paywall bằng `Not now` (không phải sau check-in/undo) | `AdGapGate` toàn app | `inter_ad_gap` 90s; tối đa 1 lần/phiên | **OFF** | C (P2) |
 | `reward_unlock` | Rewarded | Nút "Watch ad for +1 habit slot today" trong paywall/dialog giới hạn | User chủ động bấm | Không prewarm; mỗi lần xem cấp 1 slot dùng trong ngày (DataStore) | **OFF** | C (P2) |
 
-Ghi chú: Giai đoạn A chỉ có **2 placement banner + interstitial launch đã có** → ít rủi ro, dễ kiểm chứng trong 1 ngày.
+Ghi chú: `home_banner`/`insights_banner`/`insights_native` (Giai đoạn A/B) đã được **thay thế** ngày 2026-12-23 bằng `home_collapse` theo yêu cầu PO (template collapsible của Mixora, đặt dưới bottom nav ở Home, bỏ ad ở Insights) — chi tiết §15. Insights/Settings/Habit detail **không có quảng cáo**.
 
 ### 3.2 Nơi **không** đặt quảng cáo (và lý do)
 
@@ -145,18 +143,17 @@ Quyết định & trade-off:
 
 | Key | Kiểu | Mặc định | Ý nghĩa |
 |---|---|---|---|
-| `banner_home_enabled` | bool | `true` | Banner adaptive trên Home |
-| `banner_insights_enabled` | bool | `true` | Banner adaptive trên Insights (ẩn khi native Insights đang hiện) |
-| `native_insights_enabled` | bool | `true` (Giai đoạn B; trước đó bỏ qua an toàn) | Native card cuối Insights |
-| `banner_refresh_interval_sec` | long | `60` | Chu kỳ auto-reload banner khi vẫn visible (clamp 30–600) |
-| `banner_fail_timeout_ms` | long | `5000` | Thời gian chờ trước khi collapse banner lần load đầu |
-| `admob_banner_unit_ids` | string | `""` | Danh sách unit ID banner (CSV, thử lần lượt); trống → test ID |
-| `admob_native_unit_ids` | string | `""` | Danh sách unit ID native (CSV); trống → test ID |
+| `native_home_enabled` | bool | `true` | Bật/tắt native collapsible ad ở Home (dưới bottom nav) |
+| `native_home_reload_gap_sec` | long | `0` | Chu kỳ tự reload ad Home khi vẫn ở Home (0 = chỉ load khi quay lại Home); clamp 0..600 |
+| `ad_load_timeout_ms` | long | `5000` | Timeout load native ad Home; clamp 1000..15000 |
+| `admob_native_unit_ids` | string | `""` | Danh sách unit ID native (CSV, thử lần lượt); trống → test ID |
 | `app_open_enabled` | bool | `false` | App Open (Giai đoạn C — chưa làm, key dành sẵn) |
 | `interstitial_inapp_enabled` | bool | `false` | Interstitial sau khi đóng paywall (Giai đoạn C — chưa làm) |
 | `inter_ad_gap_sec` | long | `90` | Cooldown interstitial in-app (Giai đoạn C) |
 | `open_ad_gap_sec` | long | `14400` | TTL App Open 4h (Giai đoạn C) |
 | `reward_unlock_enabled` | bool | `false` | Rewarded extra habit slot (Giai đoạn C — chưa làm) |
+
+> **Cập nhật 2026-12-23 (§15):** 6 key của Giai đoạn A/B (`banner_home_enabled`, `banner_insights_enabled`, `native_insights_enabled`, `banner_refresh_interval_sec`, `banner_fail_timeout_ms`, `admob_banner_unit_ids`) đã bị **xoá** khỏi `AppFlags`/`RemoteConfigFlags`/`remote_config_defaults.xml`; tổng còn **22 key** (key Giai đoạn C ở trên vẫn chỉ là dự kiến, chưa có trong code).
 
 Quy ước đặt tên theo phong cách HabitFlow hiện có (`*_enabled`, `*_sec`, `*_ms`, `*_ids`), không theo `*_on_off` của Mixora. Key Giai đoạn C không cần thêm vào `AppFlags` cho tới khi làm; ghi trước trong catalog để PO biết hướng.
 
@@ -174,14 +171,14 @@ Key cũ giữ nguyên: `ads_enabled`, `interstitial_open_enabled`, `interstitial
 
 ### 6.3 Debug override (chỉ `BuildConfig.DEBUG`)
 
-Thêm dialog **"Ads debug"** trong Settings (chỉ debug build): bật/tắt `ads_enabled`, `banner_home_enabled`, `banner_insights_enabled`, `native_insights_enabled`, và chọn banner/native "test ID / tắt"; lưu vào DataStore `debug_ad_overrides` và merge sau `FeatureFlagRepository` (ưu tiên override). Mục đích: QA bật/tắt placement, thấy `ad_skipped(reason=disabled)` mà không build lại — hiện tại dev fallback chưa có cách đổi flag nào trên UI nên rất khó manual test. Không ảnh hưởng release.
+Thêm dialog **"Ads debug"** trong Settings (chỉ debug build): bật/tắt `ads_enabled` và `native_home_enabled` (cập nhật 2026-12-23: trước là 4 toggle banner/Insights — xem §15), lưu vào DataStore `debug_ad_overrides` và merge sau `FeatureFlagRepository` (ưu tiên override). Mục đích: QA bật/tắt placement, thấy `ad_skipped(reason=disabled)` mà không build lại. Không ảnh hưởng release.
 
 ## 7. Analytics (bổ sung vào `docs/ANALYTICS.md`)
 
 Event cũ đã có: `network_selected`, `ad_requested`, `ad_loaded`, `ad_impression`, `ad_clicked`, `ad_dismissed`, `ad_failed`, `ad_skipped`.
 
 Thêm/siết params:
-- Tất cả event ad: `placement` (`launch` | `home_banner` | `insights_banner` | `insights_native` | …), `ad_format` (`interstitial` | `banner` | `native`), `network` (`admob` | `unity`).
+- Tất cả event ad: `placement` (`launch` | `home_collapse`), `ad_format` (`interstitial` | `native`), `network` (`admob` | `unity`) (cập nhật 2026-12-23 — banner và `insights_native` đã bỏ, xem §15).
 - `ad_loaded`: `latency_ms`, `unit_index` (vị trí trong waterfall, 0-based), `unit_source` (`test` | `rc`).
 - `ad_failed`: `stage` (`consent` | `init` | `load` | `timeout` | `show`), `error_code`, `unit_index`.
 - `ad_impression` banner: `placement`, `ad_format=banner`; native: `placement`, `ad_format=native`.
@@ -343,3 +340,39 @@ Test IDs dùng cho debug: app `ca-app-pub-3940256099942544~3347511713`; intersti
   - Dark mode: card tối, chữ sáng, CTA pill sáng chữ tối tương phản; đổi dark mode → native load mới (674ms) + validator OK.
   - Cài `dist/habitflow-debug.apk` sạch: cold launch `am start -W` TotalTime 5586ms (lần đầu sau cài mới), onboarding → Skip → interstitial launch hiện (2716ms) → Insights native `ad_loaded` 1330ms + `ad_impression`/`ad_paid`.
 - **Chưa kiểm chứng:** native fail → banner fallback trên UI thật (đã có unit test `ad_failed` → `Failed`; UI fallback đã thấy qua nhánh `disabled`, cùng đường `Idle/Failed → AdBannerSlot`), native với ad thật (không có validator overlay), airplane mode riêng cho native (consent/offline policy đã unit test; banner offline đã manual ở Giai đoạn A), font 200%/TalkBack cho native card, fill ngoài Google/mediation, Firebase thật. Không push GitHub/không gửi email (P5.4 chờ PO).
+
+## 15. Thay đổi placement theo hướng Mixora — Home collapse ad (2026-12-23)
+
+PO phản hồi sau Giai đoạn B: template ads chưa giống Mixora, vị trí đặt sai (banner phải nằm **dưới bottom nav** ở Home), và **bỏ native ad ở Insights**; yêu cầu "động não và chắt lọc" thay vì copy cả 13 placement của Mixora. Kết quả: giữ đúng **2 placement** cho HabitFlow — (1) interstitial cold launch (bắt buộc theo đề bài, không đổi), (2) **`home_collapse`** native collapsible dưới bottom nav ở Home.
+
+### 15.1 Đã làm
+
+- **Xoá banner + native Insights:** xoá `AdBannerSlot`, `BannerAdViewModel`, `BannerPolicy`, `GmaBannerSource`, `AdInsightsSlot`, `NativeInsightsViewModel`, `feature/insights/NativeAdCard` (+ test `BannerPolicyTest`, `NativeInsightsViewModelTest`); bỏ `AdBannerSlot` khỏi `HomeScreen` và `AdInsightsSlot` khỏi `InsightsScreen` → **Insights/Settings/Habit detail không có ad**.
+- **Template Mixora (port giao diện, không port pool):** `ads/HomeCollapseAdSlot.kt` dựng `NativeAdView` bằng code (không thêm XML layout): thẻ lớn bg `#2C2C2C` gồm `MediaView` 16:9 (tỉ lệ theo chiều rộng, tối thiểu 120dp, chỉ thêm khi có video/main image), hàng icon 48dp bo 6dp + badge "Ad" vàng `#FFC700` + headline 16sp `sans-serif-medium` `#FBFBFB` (1 dòng, ellipsize) + body 12sp `#8C929C`, CTA pill 44dp bo 100dp chữ in hoa; nút đóng tròn 24dp (`#87878780` + chevron trắng) ở góc trên-trái, touch target 48dp. Strip thu gọn dùng `NativeAdView` riêng (icon + badge + headline/body bên trái, CTA bên phải) đăng ký lại **cùng `NativeAd`** với `registerNativeAd(ad, null)`. Màu CTA đổi thành `BentoLilac` `#CFC4F7` + chữ `BentoInk` `#17150F` cho khớp thương hiệu HabitFlow (Mixora dùng xanh `#4354E6`/trắng). Shimmer skeleton (48dp block + 2 dòng 18/24dp, band sáng chạy ngang 1200ms) khi đang load/reload.
+- **Vị trí & hành vi (`ads/HomeCollapseAdViewModel.kt` + `navigation/HabitFlowRoot.kt`):**
+  - Strip nằm trong `Scaffold.bottomBar` **dưới hàng tab** Today/Insights/Settings, chỉ render khi `currentRoute == ROUTE_HOME` (chuyển sang Insights/Settings là biến mất ngay); bottom nav tự dịch lên trên strip.
+  - Khi Home RESUMED + đủ điều kiện → `Loading` (shimmer strip) → `Large(ad)`: overlay thẻ lớn đặt đáy màn hình (trên system nav bar, `navigationBarsPadding`, rộng tối đa 620dp) phủ lên nội dung/bottom nav như Mixora, có nút "Minimize ad".
+  - Bấm thu nhỏ: trượt xuống 300ms → `Small(ad)` = strip dưới bottom nav; **không reload**, không request thêm, cùng một `NativeAd`.
+  - Rời Home / ON_PAUSE → teardown: huỷ timer + load, `ad.destroy()`, về `Hidden`; quay lại Home → load ad mới (waterfall `admob_native_unit_ids` → test native ID, timeout `ad_load_timeout_ms`, không retry trong phiên) → mở `Large` như Mixora.
+  - `native_home_reload_gap_sec`: 0 (mặc định HabitFlow) = chỉ reload khi quay lại Home; đặt > 0 (Mixora dùng 15s) → timer reload khi vẫn ở Home, reload có shimmer tối thiểu 1200ms và destroy ad cũ.
+  - Policy: `NativeAdPolicy.decide(flags, premium, consent, online)` — premium/`paywall_enabled=false` → `premium`; `!ads_enabled || !native_home_enabled` → `disabled`; consent DENIED/FAILED → `consent`; NOT_STARTED/UPDATING → `consent_pending` (không log skip, tự load khi ALLOWED); offline → `offline`. Skip chỉ log 1 lần cho mỗi lý do.
+  - Landscape: `isLandscape()` → không vẽ overlay `Large` (16:9 media tại 620dp sẽ cao hơn màn ngang, che mất CTA/badge); thay vào đó hiển thị strip thu gọn dưới bottom nav, ad vẫn sống, xoay lại portrait mở lại thẻ lớn không reload.
+  - Analytics: `ad_requested`/`ad_loaded(latency_ms)`/`ad_failed(stage,error_code)`/`ad_impression`/`ad_clicked`/`ad_paid(value_micros,currency)`/`ad_skipped(reason)` với `ad_format=native`, `placement=home_collapse`, `network=admob`, `unit_index`, `unit_source`.
+- **RC / flags / debug:** `AppFlags` bỏ 6 field banner/Insights, thêm `nativeHomeEnabled=true`, `nativeHomeReloadGapSec=0` (clamp 0..600), `adLoadTimeoutMs=5000` (clamp 1000..15000); `admobNativeUnitIds` giữ nguyên. Tổng RC còn **22 key**; `remote_config_defaults.xml`, `RemoteConfigFlags`, `RemoteConfigFlagsTest` cập nhật theo. `DebugAdOverrides`/`DebugOverrideState` rút còn `adsEnabled` + `nativeHomeEnabled`; Settings debug hiện `Native Home: Enabled/Disabled`, dialog `Ads debug` còn 2 toggle `Ads enabled` + `Native ad on Home` + `Use Remote Config values`.
+- **Paywall placement `home_banner` → `home_header`:** nút `Try Pro` ở header Home log `paywall_viewed(placement=home_header)` (tên cũ trùng với placement banner đã bỏ; đây là entry point của paywall, không phải ad).
+- **Test:** `HomeCollapseAdViewModelTest` **14 test** (load + analytics lifecycle, collapse giữ nguyên ad không reload, rời Home destroy + quay lại load mới, waterfall `n1` fail → `n2`, fail ẩn slot không retry, timeout ẩn slot + double `onHomeVisible` không double load, flag tắt skip, consent pending không log skip rồi tự load khi ALLOWED, premium ẩn, vừa mua Pro giữa phiên destroy ad, offline skip, reload gap 15s + shimmer tối thiểu, gap 0 không timer, dispose huỷ load không log `ad_failed`). Cập nhật `NativeAdPolicyTest`, `AdWaterfallTest`, `SettingsViewModelTest`, `DebugOverriddenFeatureFlagRepositoryTest`, `RemoteConfigFlagsTest`, `RemoteConfigCacheTest`, `PaywallViewModelTest`. Tổng unit **164**.
+- **Không đổi:** schema Room, domain, timezone/streak, paywall logic, interstitial launch/Preloading/multi-network, UMP consent, Firebase fallback, onboarding/core loop.
+
+### 15.2 Quyết định (trade-off)
+
+- **Bỏ hẳn banner + native Insights thay vì giữ song song:** PO muốn bản "chắt lọc" giống Mixora; 2 ad placement (launch interstitial + Home native) là đủ cho UA test, giảm code/RC key/debug toggle và tránh cảm giác "nhồi ad" ở mọi màn. Đánh đổi: mất doanh thu banner end-of-scroll (chấp nhận cho MVP; có thể thêm lại nếu PO muốn).
+- **Strip dưới bottom nav + overlay thẻ lớn khi load:** đúng hành vi Mixora (mở thẻ lớn mỗi lần reload, user thu nhỏ để đọc nội dung app), đồng thời đáp ứng yêu cầu PO "banner nằm dưới bottom nav ở Home". Đánh đổi: thẻ lớn tạm che nội dung cuối Home cho tới khi user bấm thu nhỏ — giảm bằng `navigationBarsPadding`, nút thu nhỏ to 48dp, và không reload tự động mặc định (`gap=0`).
+- **Landscape dùng strip thu gọn:** thay vì thu nhỏ media/CTA, giữ đúng template bằng cách chỉ bỏ overlay khi màn ngang — tránh cắt nội dung ad và giữ trải nghiệm đọc.
+- **Compose là chủ state, VM destroy `NativeAd` (không gọi `view.destroy()`):** `NativeAdView` được tạo theo `ad` (`remember(ad)`) và gắn lại khi đổi giữa thẻ lớn/strip; `view.destroy()` chỉ gỡ đăng ký asset view nên nếu gọi sẽ làm hỏng view còn dùng; `ad.destroy()` do ViewModel gọi khi rời Home/reload/onCleared (giống Mixora: view lớn cũ không destroy khi collapse).
+- **Reload gap mặc định 0 (khác Mixora 15s):** HabitFlow đã có interstitial mỗi cold launch; tự reload native liên tục khi đang ở Home dễ gây khó chịu và tăng request trong lúc test; vẫn có key RC để bật lại giống Mixora.
+
+### 15.3 Dự kiến kiểm chứng
+
+- Build sạch từ `clean`: `testDebugUnitTest` **164 pass**, `connectedDebugAndroidTest` **9 pass** trên Pixel_4, `lintDebug` **0 error, 32 warning**, `assembleDebug` OK; APK `dist/habitflow-debug.apk` 20,026,895 bytes, SHA-256 `bcf6fe347d0ce045b7224f70cac555a548bb24bfeec33cefaf808d94b7039d1c` → xem số liệu đầy đủ trong `docs/PROGRESS.md` §23.
+- Manual emulator: fresh data → Skip onboarding → interstitial launch → Home thẻ lớn (template Mixora, badge "Ad", validator test OK) → `Minimize ad` → strip dưới bottom nav → Insights không có ad → về Home thẻ lớn ad mới → `Ads debug` tắt `Ads enabled`/`Native ad on Home` → strip ẩn, bật lại → ad mới → `Simulate purchase` (Pro) → không ad → `Reset demo entitlement` → ad mới → xoay ngang strip thu gọn + xoay dọc lại thẻ lớn → dark mode.
+- Chi tiết đầy đủ + giới hạn: `docs/PROGRESS.md` §23.

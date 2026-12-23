@@ -81,15 +81,12 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `paywall_annual_price` | String | `"$29.99/year"` | Giá hiển thị (mock) |
 | `paywall_weekly_price` | String | `"$4.99/week"` | Giá hiển thị (mock) |
 | `onboarding_steps_enabled` | String | `"goal,habits,ready"` | (Tùy chọn) cấu hình bước onboarding cho experiment; mặc định đủ 3 bước |
-| `admob_banner_unit_ids` | String (CSV) | `""` | Danh sách banner unit ID theo thứ tự waterfall; trống → test banner ID (thêm 2026-12-23, Giai đoạn A) |
-| `admob_native_unit_ids` | String (CSV) | `""` | Danh sách native unit ID theo thứ tự waterfall; trống → test native ID (dùng từ 2026-12-23, Giai đoạn B) |
-| `banner_home_enabled` | Boolean | `true` | Bật/tắt banner cuối Home |
-| `banner_insights_enabled` | Boolean | `true` | Bật/tắt banner cuối Insights |
-| `native_insights_enabled` | Boolean | `true` | Native card cuối Insights (Giai đoạn B; thay banner Insights khi load xong) |
-| `banner_refresh_interval_sec` | Long | `60` | Chu kỳ auto-reload banner; clamp 30..600 |
-| `banner_fail_timeout_ms` | Long | `5000` | Timeout load/waterfall cho banner; clamp 1000..15000 |
+| `admob_native_unit_ids` | String (CSV) | `""` | Danh sách native unit ID theo thứ tự waterfall cho Home collapse ad; trống → test native ID |
+| `native_home_enabled` | Boolean | `true` | Bật/tắt native collapsible ad dưới bottom nav ở Home |
+| `native_home_reload_gap_sec` | Long | `0` | Chu kỳ tự reload ad Home khi vẫn đang ở Home (0 = chỉ load khi quay lại Home); clamp 0..600 |
+| `ad_load_timeout_ms` | Long | `5000` | Timeout load native ad Home; clamp 1000..15000 |
 
-**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`, `banner_`, `native_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần. Tổng cộng **25 key** (2026-12-23).
+**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`, `native_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần. Tổng cộng **22 key** (2026-12-23; 6 key banner/Insights-native của Giai đoạn A/B đã bỏ khi chuyển sang Home collapse ad — xem `docs/ADS_PLAN.md` §15).
 
 **Khi thay đổi flag:** log `remote_config_fetched` (active, updated_keys nếu có, `source` = `firebase`/`cache`/`defaults`) và `feature_flag_evaluated` chỉ ở debug hoặc khi cần điều tra; không log mọi lần đọc flag để tránh nhiễu.
 
@@ -125,21 +122,21 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `streak_broken` | Streak chuyển từ >0 về 0 khi quan sát (tùy chọn) | `habit_id`, `previous_streak`, `local_date` | Cần lưu previous để so sánh; có thể bỏ nếu phức tạp |
 | `travel_bridge_created` | Reconcile tạo bridge day | `days` (1/2), `from_zone`, `to_zone` | Không log tọa độ/vị trí chính xác; zone ID đủ |
 | `timezone_changed` | Phát hiện zone đổi khi foreground | `from_zone`, `to_zone` | |
-| `paywall_viewed` | Paywall hiển thị | `placement` (`settings`/`habit_limit`/`home_banner`/`soft_prompt`/`onboarding_offer`), `experiment_variant` | |
+| `paywall_viewed` | Paywall hiển thị | `placement` (`settings`/`habit_limit`/`home_header`/`soft_prompt`/`onboarding_offer`), `experiment_variant` | `home_header` = nút `Try Pro`/`Pro demo` ở header Home |
 | `paywall_plan_selected` | Chọn plan | `plan_id` (`annual`/`weekly`/`lifetime`), `experiment_variant` | |
 | `purchase_mock_started` | Bấm Simulate purchase | `plan_id`, `price`, `experiment_variant`, `placement` | |
 | `purchase_mock_completed` | Mock purchase thành công | `plan_id`, `price`, `experiment_variant`, `placement` | |
 | `purchase_mock_cancelled` | Đóng paywall sau khi bắt đầu | `plan_id`, `placement` | |
 | `paywall_dismissed` | Đóng paywall (Not now/back) | `placement`, `dismiss_method` | |
 | `demo_reset` | Reset demo entitlement | — | Debug/demo |
-| `ad_requested` | Bắt đầu request/preload ad (waterfall thử từng unit) | `ad_format` (`interstitial`/`banner`/`native`), `placement` (`launch`/`home_banner`/`insights_banner`/`insights_native`), `network` (`admob`/`unity`), `unit_index` (banner/native, 0-based), `unit_source` (`test`/`rc`) | |
-| `ad_loaded` | Preload/load thành công | `ad_format`, `placement`, `network`, `latency_ms`, `unit_index`, `unit_source` (banner/native) | Không log ad unit ID đầy đủ nếu không cần |
-| `ad_impression` | Ad hiển thị (onAdImpression/onUnityAdsShowStart/banner `BannerAdEventCallback.onAdImpression`/native `NativeAdEventCallback.onAdImpression`) | `ad_format`, `placement`, `network`, `mediation_adapter` (nếu có), `unit_index`, `unit_source` (banner/native) | |
-| `ad_clicked` | Click ad | `ad_format`, `placement`, `network` (+ `unit_index`, `unit_source` cho banner/native) | |
-| `ad_paid` | SDK báo revenue (banner `BannerAdEventCallback.onAdPaid(AdValue)`/native `NativeAdEventCallback.onAdPaid(AdValue)`) | `ad_format`, `placement`, `network`, `value_micros` (long), `currency` | Thêm 2026-12-23; hiện chỉ log nội bộ, không tích hợp Adjust |
-| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`/`no_units`), `error_code` (nếu có), `unit_index`, `unit_source` (banner/native) | Không log thông điệp lỗi dài. Native không retry: fail → `Failed` → banner Insights thay thế |
+| `ad_requested` | Bắt đầu request/preload ad (waterfall thử từng unit) | `ad_format` (`interstitial`/`native`), `placement` (`launch`/`home_collapse`), `network` (`admob`/`unity`), `unit_index` (native, 0-based), `unit_source` (`test`/`rc`) | |
+| `ad_loaded` | Preload/load thành công | `ad_format`, `placement`, `network`, `latency_ms`, `unit_index`, `unit_source` (native) | Không log ad unit ID đầy đủ nếu không cần |
+| `ad_impression` | Ad hiển thị (onAdImpression/onUnityAdsShowStart/native `NativeAdEventCallback.onAdImpression`) | `ad_format`, `placement`, `network`, `mediation_adapter` (nếu có), `unit_index`, `unit_source` (native) | |
+| `ad_clicked` | Click ad | `ad_format`, `placement`, `network` (+ `unit_index`, `unit_source` cho native) | |
+| `ad_paid` | SDK báo revenue (native `NativeAdEventCallback.onAdPaid(AdValue)`) | `ad_format`, `placement`, `network`, `value_micros` (long), `currency` | Thêm 2026-12-23; hiện chỉ log nội bộ, không tích hợp Adjust |
+| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`/`no_units`), `error_code` (nếu có), `unit_index`, `unit_source` (native) | Không log thông điệp lỗi dài. Native Home không retry: fail → ẩn slot (`Hidden`), lần vào Home sau mới load lại |
 | `ad_dismissed` | Đóng ad | `ad_format`, `placement`, `network`, `shown_duration_ms` (nếu đo được) | |
-| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap/consent | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`/`consent`), `network`, `unit_index`, `unit_source` (banner/native) | `paywall_enabled=false` cũng log `premium`. Banner/native `consent_pending` **không** log để tránh nhiễu. Thêm `reason=consent` cho interstitial khi UMP không ALLOWED (2026-12-23); native `ad_skipped` có `ad_format=native, placement=insights_native` (Giai đoạn B) |
+| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap/consent | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`/`consent`), `network`, `unit_index`, `unit_source` (native) | `paywall_enabled=false` cũng log `premium`. Native Home `consent_pending` **không** log để tránh nhiễu. Thêm `reason=consent` cho interstitial khi UMP không ALLOWED (2026-12-23); native Home `ad_skipped` có `ad_format=native, placement=home_collapse` |
 | `consent_info_updated` | UMP `requestConsentInfoUpdate` hoàn tất | `success` (bool); khi thành công: `can_request_ads` (bool), `privacy_options_required` (bool); khi fail: `error_code` | Thêm 2026-12-23 (Giai đoạn A) |
 | `consent_form_result` | Form UMP `loadAndShowConsentFormIfRequired` đóng | `status` (`obtained`/`failed`), `error_code` (mã lỗi hoặc `none`) | Không log lựa chọn consent chi tiết/PII |
 | `privacy_options_opened` | User bấm hàng `Privacy options` trong Settings | — | Chỉ khi `privacyOptionsRequirementStatus` yêu cầu |

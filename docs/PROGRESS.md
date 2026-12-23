@@ -672,3 +672,44 @@ PO yêu cầu "làm tiếp Giai đoạn B đi" sau khi Giai đoạn A xong. Ph�
 - Font 200%/TalkBack riêng cho native card chưa kiểm tra lại sau khi thêm native.
 - **Giai đoạn C** (app open/in-app interstitial/rewarded) chưa làm theo kế hoạch.
 - Trạng thái P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+
+## 23. Ads placement refactor — Home collapse ad theo hướng Mixora (2026-12-23)
+
+PO phản hồi: template ads xấu, không giống Mixora (`D:\wavez\Mixora`), banner phải nằm dưới bottom nav ở màn Home, bỏ native ad ở Insights, "động não và chắt lọc tí đi". Phạm vi: lấy template `NativeCollapseAd` của Mixora (thẻ native collapsible), chỉ để 2 placement (launch interstitial + Home native collapse), bỏ banner Home/Insights và native Insights. Không đổi schema Room/domain/paywall/onboarding; không làm Giai đoạn C.
+
+### 23.1 Đã làm
+
+- **Xoá (banner + native Insights của Giai đoạn A/B):** `ads/AdBannerSlot.kt`, `ads/BannerAdViewModel.kt`, `ads/BannerPolicy.kt`, `ads/GmaBannerSource.kt`, `ads/AdInsightsSlot.kt`, `ads/NativeInsightsViewModel.kt`, `feature/insights/NativeAdCard.kt`, `test/.../BannerPolicyTest.kt`, `test/.../NativeInsightsViewModelTest.kt`.
+- **`ads/HomeCollapseAdViewModel.kt` (mới):** `HomeCollapseAdState { Hidden; Loading; Large(ad); Small(ad) }`; combine flags/premium/consent (`AdConsentStatus`); `onHomeVisible`/`onHomeHidden`/`collapse`/`onCleared`; load qua `AdWaterfall` + `withTimeoutOrNull(flags.adLoadTimeoutMs)`, chặn shimmer nhấp nháy (`MIN_RELOAD_SHIMMER_MS=1200L`), `scheduleReload` theo `nativeHomeReloadGapSec`; analytics `ad_format=native`, `placement=home_collapse`, `network=admob`, `unit_index`, `unit_source`; skip `premium`/`disabled`/`consent`/`consent_pending` (không log)/`offline`/`timeout`/`error`; `runCatching { ad.destroy() }` khi bỏ ad.
+- **`ads/HomeCollapseAdSlot.kt` (mới):** `HomeCollapseAdStrip(viewModel)` — strip nằm trong `Scaffold.bottomBar` **dưới bottom nav**, chỉ compose khi `currentRoute == ROUTE_HOME` (bottom nav tự dịch lên); lifecycle observer `ON_RESUME`/`ON_PAUSE` + `DisposableEffect` cleanup. `HomeCollapseAdOverlay(state, onCollapse)` — thẻ lớn overlay bám đáy root `Box` (`widthIn(max=620.dp)`, `navigationBarsPadding()`, trượt xuống 300ms khi thu nhỏ). View builders dựng `NativeAdView`: media 16:9 `MediaView` (`CENTER_CROP`), icon, badge "Ad" vàng (`#FFC700`/đen), headline `#FBFBFB`, body `#8C929C`, CTA pill lilac `BentoLilac`/`BentoInk` (giống template Mixora), nút chevron tròn thu nhỏ phía trên trái, nền `#2C2C2C`, shimmer `#3D3D3D`/`#565656`. Thẻ lớn và strip nhỏ đăng ký cùng `NativeAd` (Mixora behavior: thu nhỏ không reload). **Landscape** (`screenWidthDp > screenHeightDp`): bỏ overlay, strip hiển thị view nhỏ với cùng ad (sửa lỗi cắt CTA/validator báo thiếu implementation ban đầu); xoay dọc lại mở thẻ lớn không load lại.
+- **`feature/home/HomeScreen.kt`:** nút `Try Pro` → `onOpenPaywall("home_header")` (đổi từ `home_banner`).
+- **`ads/AdUnitCatalog.kt`, `ads/NativeAdPolicy.kt`, `ads/DebugOverriddenFeatureFlagRepository.kt`, `data/firebase/RemoteConfigFlags.kt`, `data/preferences/DebugAdOverrides.kt`, `UserPreferencesDataStore.kt`, `AppFlags.kt`:** RC còn 22 key — `admob_native_unit_ids`, `native_home_enabled=true`, `native_home_reload_gap_sec=0` (clamp 0..600), `ad_load_timeout_ms=5000` (clamp 1000..15000); bỏ 6 key banner/Insights-native; `DebugAdOverrides` còn 2 toggle (`Ads enabled`, `Native on Home`); dialog `Ads debug` + `Use Remote Config values`.
+- **UI:** `InsightsScreen.kt`, `SettingsScreen.kt`, `SettingsViewModel.kt` (debug rows: `Native Home: Enabled/Disabled`, `Ad units: test`), `HabitFlowRoot.kt` (strip trong `bottomBar` + overlay trong root `Box` khi ở Home), `remote_config_defaults.xml`.
+- **Test:** `HomeCollapseAdViewModelTest` (14 test mới); cập nhật `AdWaterfallTest`, `NativeAdPolicyTest`, `DebugOverriddenFeatureFlagRepositoryTest`, `RemoteConfigFlagsTest`, `RemoteConfigCacheTest`, `SettingsViewModelTest`, `PaywallViewModelTest`, `Fakes.kt`. Tổng unit 165 → **164**.
+- **Tài liệu:** `docs/ADS_PLAN.md` §15, `docs/MONETIZATION.md` §11, `docs/ANALYTICS.md` (RC 22 key, placement `home_collapse`, paywall `home_header`), `docs/TEST_PLAN.md` §5.3, `docs/PRODUCT_NOTES.md`, `README.md`, `docs/IMPLEMENTATION_PLAN.md`, `AGENTS.md` §10.
+
+### 23.2 Bằng chứng kiểm chứng (2026-12-23, build sạch từ `clean`)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch (`./gradlew --stop`; `rm -rf app/build build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`) | 95 actionable tasks: 95 executed; **BUILD SUCCESSFUL in 2m 1s** |
+| `./gradlew testDebugUnitTest` | **164 pass, 0 failed/error/skipped** |
+| `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed/error/skipped** trên Pixel_4 API 37 (`emulator-5554`) |
+| `./gradlew lintDebug` | **0 error, 32 warning** (thêm `@SuppressLint("SetTextI18n")` cho badge "Ad" hardcoded do project không có `strings.xml`) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,026,895 bytes |
+| APK & checksum | `dist/habitflow-debug.apk` 20,026,895 bytes, SHA-256 `bcf6fe347d0ce045b7224f70cac555a548bb24bfeec33cefaf808d94b7039d1c`; `sha256sum -c dist/habitflow-debug.apk.sha256` → OK |
+| Manual emulator — thẻ lớn & thu nhỏ | Fresh data → onboarding → Skip → interstitial launch → Home mở thẻ native lớn overlay (template `NativeCollapseAd`: media 16:9, badge "Ad", headline/body, CTA `INSTALL`, nút thu nhỏ) + validator AdMob test "No implementation issues found" → tap `Minimize ad` → thẻ trượt xuống thành strip nằm **dưới bottom nav** (Today/Insights/Settings dịch lên; bounds Today `[157,1928][239,1994]`, strip Ad/Test Ad/INSTALL `[727,2060][1058,2181]`) |
+| Manual — Insights không ad | Chuyển tab Insights: không có native card, không banner, không `ad_requested` cho Insights |
+| Manual — quay lại Home | Quay lại Home: load thẻ lớn mới; `ad_requested`→`ad_loaded`→`ad_impression`→`ad_paid` (format `native`, placement `home_collapse`, network `admob`) |
+| Manual — `Ads debug` & Pro | Dialog `Ads debug` còn 2 toggle (`Ads enabled`, `Native on Home`) + `Use Remote Config values`; tắt `Native on Home` → `ad_skipped disabled`, strip ẩn, bottom nav về đáy; `Use Remote Config values` → ad load lại; `Simulate purchase` → Pro → không ad, `ad_skipped premium`, bottom nav về đáy; `Reset demo entitlement` → ad quay lại |
+| Manual — landscape & dark mode | Xoay ngang: overlay bỏ qua, strip hiển thị view nhỏ với badge/headline/body/CTA + validator OK (không tràn/cắt); xoay dọc lại: thẻ lớn mở lại với cùng ad (không reload); `cmd uimode night yes`: activity tạo lại, ad load lại, màu tối đúng |
+| Manual — APK `dist` cài mới | `adb install -r dist/habitflow-debug.apk` Success; `am start -W` TotalTime 3049ms; Skip onboarding → interstitial → thẻ lớn Home → thu nhỏ → strip dưới bottom nav đúng bounds |
+| Secret scan | Không có secret/API key; chỉ AdMob **test** IDs công khai (app/interstitial/native; đã bỏ banner ID) |
+
+### 23.3 Chưa kiểm chứng / giới hạn
+
+- **Ad native thật** (không có overlay validator): mới chạy AdMob test native; luồng fail/timeout → ẩn strip có unit test, chưa tái hiện trên UI thật.
+- Airplane-specific cho native Home, font 200%/TalkBack cho thẻ lớn/strip mới, tablet (thẻ lớn `widthIn(max=620.dp)`), xoay ngang đúng lúc đang load: chưa kiểm tra.
+- **Firebase thật** (`google-services.json`), **UMP form thật**, **fill ngoài Google/mediation**: chưa kiểm chứng (cùng giới hạn §21–§22).
+- **Giai đoạn C** (app open/in-app interstitial/rewarded) chưa làm.
+- Trạng thái P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.

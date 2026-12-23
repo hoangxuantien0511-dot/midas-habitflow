@@ -111,6 +111,20 @@ Chi tiết kế hoạch/ma trận manual: `docs/ADS_PLAN.md` §10, §14; kết q
 
 **Kết quả (2026-12-23, build sạch):** `testDebugUnitTest` **165 pass, 0 failed** (+15: `NativeAdPolicyTest` 5, `NativeInsightsViewModelTest` 10); `connectedDebugAndroidTest` **9 pass** trên Pixel_4; `lintDebug` 0 error/32 warning. Native UI (`NativeAdView`/`MediaView` trong `AndroidView`, `registerNativeAd`, destroy) không có unit test JVM trực tiếp vì phụ thuộc Android view + SDK — được phủ bằng manual emulator + AdMob native validator. Native **fail → banner fallback trên UI thật** chưa tái hiện được (đã có unit test `Failed`; UI fallback cùng nhánh `Idle/Failed → AdBannerSlot` đã thấy qua nhánh `disabled`). Không click ad thật; lần tap CTA là vô tình khi xoay màn hình (test ad) và đã xác nhận `ad_clicked`.
 
+### 5.3 Ads thay đổi theo hướng Mixora — Home collapse ad (2026-12-23) *(thay thế AD-15..AD-21 cũ)*
+
+Chi tiết: `docs/ADS_PLAN.md` §15; kết quả: `docs/PROGRESS.md` §23. Banner Home/Insights và native Insights cũ đã bị xoá cùng test của chúng (`BannerPolicyTest`, `NativeInsightsViewModelTest`); `NativeAdPolicyTest` được giữ và cập nhật theo `native_home_enabled` (5 test).
+
+| ID | Test | Nội dung |
+|---|---|---|
+| AD-22 | `HomeCollapseAdViewModelTest` (14) | Home visible → `Large` + `ad_requested`/`ad_loaded(latency_ms)` (`placement=home_collapse`, `unit_index`, `unit_source`) + `ad_impression`/`ad_clicked`/`ad_paid(value_micros, currency)`; `collapse()` → `Small` cùng `ad` (không reload, không request thêm) và gọi lại lần 2 vẫn idempotent; rời Home → destroy ad + `Hidden`, quay lại → load mới ad khác; waterfall `n1` fail → `n2` (`unit_index=1`, `unit_source=rc`); fail → `Hidden` + `ad_failed(load, code)` không retry; timeout → `Hidden` + `ad_failed(timeout, timeout)` (double `onHomeVisible` không load trùng); `native_home_enabled=false` → `ad_skipped(disabled)`; consent `NOT_STARTED` → ẩn không log skip, `ALLOWED` → tự load; premium → `ad_skipped(premium)`; mua Pro giữa phiên → destroy ad + ẩn; offline → `ad_skipped(offline)`; reload gap 15s → `Loading` + destroy ad cũ + shimmer tối thiểu `1200ms` rồi `Large` ad mới; gap 0 → không timer sau 60s; `onHomeHidden` huỷ load đang chạy, không log `ad_failed`/`ad_loaded` |
+| AD-23 | `NativeAdPolicyTest` (5), `AdWaterfallTest` (6) | Policy theo `native_home_enabled`; waterfall CSV/test ID/`rc`/`no_units` giữ nguyên |
+| AD-17 | `RemoteConfigFlagsTest` (5) | 22 key; defaults `native_home_enabled=true`, `native_home_reload_gap_sec=0`, `ad_load_timeout_ms=5000`; parse + clamp (gap 0..600, timeout 1000..15000); `mergeDefaults` ưu tiên cache hợp lệ |
+| AD-19 | `DebugOverriddenFeatureFlagRepositoryTest` (3), `SettingsViewModelTest` (6) | Override `adsEnabled` + `nativeHomeEnabled`; state lộ `nativeHomeEnabled`, `consentStatus`, `privacyOptionsRequired`, `adUnitSource` (`rc` khi có interstitial hoặc native unit ID) |
+| UI | Manual emulator | Xem `docs/PROGRESS.md` §23.2: thẻ lớn overlay template Mixora → `Minimize ad` → strip dưới bottom nav → Insights không ad → về Home thẻ lớn mới → `Ads debug` tắt/bật → Pro ẩn → `Reset demo entitlement` → xoay ngang strip thu gọn → dark mode |
+
+**Kết quả (2026-12-23, build sạch):** `testDebugUnitTest` **164 pass, 0 failed**; `connectedDebugAndroidTest` **9 pass** trên Pixel_4; `lintDebug` 0 error/32 warning. `HomeCollapseAdSlot` (Android view + `AndroidView`, `registerNativeAd`, shimmer, overlay, landscape) không có unit test JVM trực tiếp vì phụ thuộc Android view + SDK — phủ bằng manual emulator + AdMob native validator (chỉ test ad).
+
 ## 6. Paywall & Remote Config test
 
 | ID | Kịch bản | Kỳ vọng |
