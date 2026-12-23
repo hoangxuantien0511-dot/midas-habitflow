@@ -9,6 +9,13 @@
     <entry><key>admob_interstitial_unit_id</key><value></value></entry>
     <entry><key>unity_game_id</key><value></value></entry>
     <entry><key>unity_interstitial_placement_id</key><value></value></entry>
+    <entry><key>admob_banner_unit_ids</key><value></value></entry>
+    <entry><key>admob_native_unit_ids</key><value></value></entry>
+    <entry><key>banner_home_enabled</key><value>true</value></entry>
+    <entry><key>banner_insights_enabled</key><value>true</value></entry>
+    <entry><key>native_insights_enabled</key><value>true</value></entry>
+    <entry><key>banner_refresh_interval_sec</key><value>60</value></entry>
+    <entry><key>banner_fail_timeout_ms</key><value>5000</value></entry>
     <entry><key>paywall_enabled</key><value>true</value></entry>
     <entry><key>free_habit_limit</key><value>3</value></entry>
     <entry><key>paywall_show_onboarding_offer</key><value>false</value></entry>

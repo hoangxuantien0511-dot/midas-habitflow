@@ -22,6 +22,7 @@ class FirebaseFeatureFlagRepository(
     private val remoteConfig: FirebaseRemoteConfig,
     private val analyticsTracker: AnalyticsTracker,
     private val debug: Boolean,
+    private val cache: RemoteConfigCache,
 ) : FeatureFlagRepository {
     private val state = MutableStateFlow(AppFlags.defaults)
     override val flags: Flow<AppFlags> = state.asStateFlow()
@@ -42,27 +43,33 @@ class FirebaseFeatureFlagRepository(
     }
 
     private suspend fun configureAndFetch(): Result<Unit> {
+        val cached = runCatching { cache.read() }.getOrDefault(emptyMap())
+        val fallbackSource = if (cached.isEmpty()) "defaults" else "cache"
+        val mergedDefaults = RemoteConfigFlags.mergeDefaults(cached)
+        state.value = RemoteConfigFlags.fromLookup { key -> mergedDefaults[key]?.toString() }
         try {
             remoteConfig.setConfigSettingsAsync(
                 FirebaseRemoteConfigSettings.Builder()
                     .setMinimumFetchIntervalInSeconds(if (debug) DEBUG_FETCH_INTERVAL else PROD_FETCH_INTERVAL)
                     .build()
             ).awaitUnit()
-            remoteConfig.setDefaultsAsync(RemoteConfigFlags.defaultsMap()).awaitUnit()
+            remoteConfig.setDefaultsAsync(mergedDefaults).awaitUnit()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            trackFailure("config_error")
+            trackFailure("config_error", fallbackSource)
             return Result.failure(e)
         }
 
         return try {
             val updated = remoteConfig.fetchAndActivate().awaitBoolean()
-            state.value = RemoteConfigFlags.fromLookup { key -> remoteConfig.getString(key) }
+            val values = mergedDefaults.keys.associateWith { key -> remoteConfig.getString(key) }
+            state.value = RemoteConfigFlags.fromLookup { key -> values[key] }
+            runCatching { cache.write(values) }
             analyticsTracker.track(
                 AnalyticsEvent(
                     name = "remote_config_fetched",
-                    params = mapOf("success" to true, "updated" to updated),
+                    params = mapOf("success" to true, "updated" to updated, "source" to "firebase"),
                 )
             )
             Result.success(Unit)
@@ -70,16 +77,21 @@ class FirebaseFeatureFlagRepository(
             throw e
         } catch (e: Exception) {
             val code = (e as? FirebaseRemoteConfigException)?.code?.name?.lowercase() ?: "unknown"
-            trackFailure(code)
+            trackFailure(code, fallbackSource)
             Result.failure(e)
         }
     }
 
-    private fun trackFailure(code: String) {
+    private fun trackFailure(code: String, source: String) {
         analyticsTracker.track(
             AnalyticsEvent(
                 name = "remote_config_fetched",
-                params = mapOf("success" to false, "updated" to false, "error_code" to code),
+                params = mapOf(
+                    "success" to false,
+                    "updated" to false,
+                    "error_code" to code,
+                    "source" to source,
+                ),
             )
         )
         analyticsTracker.track(

@@ -9,16 +9,22 @@ import com.google.firebase.analytics.analytics
 import com.google.firebase.remoteconfig.remoteConfig
 import com.midas.habitflow.BuildConfig
 import com.midas.habitflow.ads.AdClock
+import com.midas.habitflow.ads.AdConsentGate
+import com.midas.habitflow.ads.AdsInitializer
 import com.midas.habitflow.ads.AndroidNetworkStatus
 import com.midas.habitflow.ads.NetworkStatus
 import com.midas.habitflow.ads.SystemAdClock
 import com.midas.habitflow.core.time.AndroidTimeProvider
 import com.midas.habitflow.core.time.TimeProvider
 import com.midas.habitflow.data.firebase.CompositeAnalyticsTracker
+import com.midas.habitflow.data.firebase.DataStoreRemoteConfigCache
+import com.midas.habitflow.data.firebase.DebugOverriddenFeatureFlagRepository
 import com.midas.habitflow.data.firebase.FirebaseAnalyticsTracker
 import com.midas.habitflow.data.firebase.FirebaseFeatureFlagRepository
 import com.midas.habitflow.data.firebase.LocalFeatureFlagRepository
 import com.midas.habitflow.data.firebase.LogcatAnalyticsTracker
+import com.midas.habitflow.data.prefs.DataStoreDebugAdOverrides
+import com.midas.habitflow.data.prefs.DebugAdOverrides
 import com.midas.habitflow.data.prefs.userPreferencesDataStore
 import com.midas.habitflow.data.repository.DataStorePaywallRepository
 import com.midas.habitflow.data.repository.DataStoreUserPreferencesRepository
@@ -81,6 +87,14 @@ abstract class AppModule {
     @Singleton
     abstract fun bindNetworkStatus(impl: AndroidNetworkStatus): NetworkStatus
 
+    @Binds
+    @Singleton
+    abstract fun bindAdConsentGate(impl: AdsInitializer): AdConsentGate
+
+    @Binds
+    @Singleton
+    abstract fun bindDebugAdOverrides(impl: DataStoreDebugAdOverrides): DebugAdOverrides
+
     companion object {
         @Provides
         @Singleton
@@ -104,16 +118,23 @@ abstract class AppModule {
         fun provideFeatureFlagRepository(
             @ApplicationContext context: Context,
             analyticsTracker: AnalyticsTracker,
+            dataStore: DataStore<Preferences>,
+            debugAdOverrides: DebugAdOverrides,
         ): FeatureFlagRepository {
-            if (!BuildConfig.FIREBASE_ENABLED) return LocalFeatureFlagRepository()
-            return runCatching {
-                if (FirebaseApp.getApps(context).isEmpty()) return@runCatching null
-                FirebaseFeatureFlagRepository(
-                    remoteConfig = Firebase.remoteConfig,
-                    analyticsTracker = analyticsTracker,
-                    debug = BuildConfig.DEBUG,
-                )
-            }.getOrNull() ?: LocalFeatureFlagRepository()
+            val base = if (!BuildConfig.FIREBASE_ENABLED) {
+                LocalFeatureFlagRepository()
+            } else {
+                runCatching {
+                    if (FirebaseApp.getApps(context).isEmpty()) return@runCatching null
+                    FirebaseFeatureFlagRepository(
+                        remoteConfig = Firebase.remoteConfig,
+                        analyticsTracker = analyticsTracker,
+                        debug = BuildConfig.DEBUG,
+                        cache = DataStoreRemoteConfigCache(dataStore),
+                    )
+                }.getOrNull() ?: LocalFeatureFlagRepository()
+            }
+            return if (BuildConfig.DEBUG) DebugOverriddenFeatureFlagRepository(base, debugAdOverrides) else base
         }
     }
 }

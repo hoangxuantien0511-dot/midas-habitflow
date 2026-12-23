@@ -13,6 +13,13 @@ object RemoteConfigFlags {
         "admob_interstitial_unit_id" to flags.admobInterstitialUnitId,
         "unity_game_id" to flags.unityGameId,
         "unity_interstitial_placement_id" to flags.unityInterstitialPlacementId,
+        "admob_banner_unit_ids" to flags.admobBannerUnitIds,
+        "admob_native_unit_ids" to flags.admobNativeUnitIds,
+        "banner_home_enabled" to flags.bannerHomeEnabled,
+        "banner_insights_enabled" to flags.bannerInsightsEnabled,
+        "native_insights_enabled" to flags.nativeInsightsEnabled,
+        "banner_refresh_interval_sec" to flags.bannerRefreshIntervalSec,
+        "banner_fail_timeout_ms" to flags.bannerFailTimeoutMs,
         "paywall_enabled" to flags.paywallEnabled,
         "free_habit_limit" to flags.freeHabitLimit,
         "paywall_show_onboarding_offer" to flags.paywallShowOnboardingOffer,
@@ -23,6 +30,19 @@ object RemoteConfigFlags {
         "paywall_weekly_price" to flags.paywallWeeklyPrice,
         "onboarding_steps_enabled" to flags.onboardingStepsEnabled,
     )
+
+    fun mergeDefaults(cached: Map<String, String>): Map<String, Any> {
+        val defaults = defaultsMap()
+        return defaults.mapValues { (key, fallback) ->
+            val cachedValue = cached[key]?.trim()
+            when {
+                cachedValue.isNullOrEmpty() -> fallback
+                fallback is Boolean -> cachedValue.lowercase().toBooleanStrictOrNull() ?: fallback
+                fallback is Long -> cachedValue.toLongOrNull() ?: fallback
+                else -> cachedValue
+            }
+        }
+    }
 
     fun fromLookup(lookup: (String) -> String?): AppFlags {
         val d = AppFlags.defaults
@@ -58,6 +78,19 @@ object RemoteConfigFlags {
             unityGameId = lookup("unity_game_id")?.trim() ?: d.unityGameId,
             unityInterstitialPlacementId = lookup("unity_interstitial_placement_id")?.trim()
                 ?: d.unityInterstitialPlacementId,
+            admobBannerUnitIds = lookup("admob_banner_unit_ids")?.trim() ?: d.admobBannerUnitIds,
+            admobNativeUnitIds = lookup("admob_native_unit_ids")?.trim() ?: d.admobNativeUnitIds,
+            bannerHomeEnabled = bool("banner_home_enabled", d.bannerHomeEnabled),
+            bannerInsightsEnabled = bool("banner_insights_enabled", d.bannerInsightsEnabled),
+            nativeInsightsEnabled = bool("native_insights_enabled", d.nativeInsightsEnabled),
+            bannerRefreshIntervalSec = long(
+                "banner_refresh_interval_sec",
+                d.bannerRefreshIntervalSec,
+            ).coerceIn(30L, 600L),
+            bannerFailTimeoutMs = long(
+                "banner_fail_timeout_ms",
+                d.bannerFailTimeoutMs,
+            ).coerceIn(1000L, 15_000L),
             paywallEnabled = bool("paywall_enabled", d.paywallEnabled),
             freeHabitLimit = long("free_habit_limit", d.freeHabitLimit).coerceAtLeast(1L),
             paywallShowOnboardingOffer = bool("paywall_show_onboarding_offer", d.paywallShowOnboardingOffer),
