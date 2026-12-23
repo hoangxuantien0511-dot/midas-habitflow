@@ -255,3 +255,50 @@ PO nhận xét UI "hơi đơn điệu" và muốn "genz phá cách"; sau khi so 
 - Tương phản: chữ ink trên lime/amber/pink; chữ trắng trên violet đậm; dark mode dùng nền `#0F0E0B` với card surface sáng hơn 1 bậc và viền `#060605`.
 
 Kiểm chứng: xem `docs/PROGRESS.md` §19.
+
+## 13. Playful bento editorial redesign — 2026-12-23
+
+PO phản hồi bản Neo-brutalist "phèn ỉa", chọn lại **mẫu thứ 3 — Playful bento editorial** sau khi xem lại 3 mockup ban đầu. **Mục §12 (Neo-brutalist) bị thay thế bởi mục này**; flow, copy, test-critical semantics, analytics và logic nghiệp vụ giữ nguyên. `Brutal.kt` đã bị xoá, thay bằng `Bento.kt`.
+
+### 13.1 Ngôn ngữ thị giác
+
+- **Nền & bề mặt:** light `background #FAF7F0` (off-white ấm), `surface #FFFFFF`, `surfaceVariant #F1ECE2`, `onSurface #17150F` (ink), `outline #B9B1A3`, `outlineVariant #E2DBCF`. Dark `background #141310`, `surface #201E1A`, `surfaceVariant #2C2924`, `onSurface/onBackground #F5F0E6`, `onSurfaceVariant #B8B0A2`, `outline #5B564C`, `outlineVariant #3A362F`.
+- **Primary:** light `#17150F` (pill đen, chữ trắng); dark `#FBE08B` (Butter, chữ ink). `error #D92D20` / dark `#FF6B5E`.
+- **Pastel bento (`Bento.kt`):** `BentoInk #17150F`, `BentoPaper #FAF7F0`, `BentoButter #FBE08B`, `BentoLilac #CFC4F7`, `BentoPeach #F9C6B0`, `BentoMint #BFE8C6`, `BentoSky #C4E1F7`, `BentoRose #F6B8C8`. Dùng theo vai trò: Butter = goal/CTA phụ/nổi bật, Lilac = streak/hôm nay/Pro, Peach = nhấn phụ, Mint = timezone/positive, Sky = thống kê, Rose = badge tuần.
+- **Đặc trưng bento editorial:** **phẳng hoàn toàn — không viền đậm, không shadow cứng**; card bo 24–30dp; số liệu cỡ poster (30–58sp, `Black`, letter-spacing âm); micro-label uppercase letter-spacing 0.6–1.4sp; sticker badge pill xoay nhẹ `-4°…+4°`; stamp răng cưa `KEEP GOING` / `PRO`; CTA pill tròn đen (light) / Butter (dark); tab bar tối giản có hairline divider.
+- **Typography:** Roboto hệ thống; `headlineLarge` Black 40/42 (−1.5sp), `headlineMedium` Black 32/36 (−1sp), `titleLarge` ExtraBold 24/29, `titleMedium` ExtraBold 18/23, body 16/24 & 14/20, label ExtraBold/Bold kèm letter-spacing.
+- **Shapes:** `12/16/22/28/32dp`; card 24–30dp, dialog 30dp, chip/tab/CTA pill.
+- **Chuyển động:** giữ nguyên `ConfettiBurst` (palette bento), check bounce, số `done/total` pop spring, weekly bar animate 550ms, onboarding slide+fade, progress dots co giãn.
+
+### 13.2 Component dùng chung (`core/designsystem/Bento.kt`)
+
+| Component | Đặc điểm |
+|---|---|
+| `BentoCard` | Mặt phẳng `clip(shape).background(color)` + padding tuỳ biến; `onClick` (Role.Button) tuỳ chọn; không shadow/viền |
+| `BentoButton` | Pill `CircleShape`, min-height 52dp, padding 22×14, `LocalContentColor` theo `contentColor`, disabled alpha 0.38 |
+| `BentoSoftButton` | Pill phụ `surfaceVariant`/`onSurface` (Settings developer) |
+| `BentoBadge` | Nhãn pill uppercase 10sp ExtraBold xoay nhẹ (`this week`, `Wins only`, `Tune up`, `Upgrade`, `1 habit`) |
+| `BentoStamp` | Stamp răng cưa 18 múi vẽ Canvas, chữ Black uppercase căn giữa (`KEEP\nGOING`, `PRO`) |
+| `BentoChoiceChip` | Chip pill 48dp, nền accent khi chọn + check icon, `semantics { selected }` (onboarding) |
+| `BentoSparkle` | Sao 4 cánh phẳng trang trí |
+
+`HabitVisuals.kt` bổ sung `bentoHabitPastel(colorKey)` (map 8 màu habit → pastel bento) và `habitCategoryLabel(iconKey)` (`HYDRATION`, `MOVEMENT`, `LEARNING`, `MOBILITY`, `MINDSET`, `FOCUS`, `MORNING`, `WELLBEING`, `ENERGY`, `GROWTH`, `SLEEP`, `HABIT`); `HabitIconBadge` phẳng không shadow/viền; `drawBrandLandscape` phẳng (mặt trời cười + đồi mint viền ink mảnh).
+
+### 13.3 Màn hình
+
+- **Onboarding:** header `HABITFLOW` + `Skip`; progress dots capsule (hiện tại `primary`, đã qua Lilac); `OnboardingScene` nền pastel theo bước (Butter → Mint → Lilac) với minh họa phẳng; goal chips Lilac/Mint/Butter; habit chips Butter + custom Peach; `Write my own` + `Add`; ReadyStep card pastel + badge icon; `Back` (surfaceVariant) + `Continue`/`Start my streak` (pill đen).
+- **Home:** ngày uppercase + `Today` headline + pill `Try Pro`/`Pro demo`; 2 card bento cao bằng nhau — **DAILY GOAL** (Butter, số `done/total` 58sp Black + pop, caption + câu động) và **STREAK** (Lilac, `Nd` poster + stamp `KEEP GOING` Mint); chip `Timezone-safe streak` (Mint) và `Longest active: Nd` (Peach); card `Last 7 days` trắng + badge `this week` (Rose), 7 ô (hôm nay Lilac); `My habits` + badge số habit (Mint); empty state card + `EmptyStateScene`; grid 2 cột card cao bằng nhau (pastel theo màu habit, category label uppercase, vòng check tròn ink + bounce + haptic, tên 21sp Black, streak/7-day dots/`DONE TODAY`/`NOT DONE YET`, menu `Options for <habit>`); CTA `+ New habit` pill đen full-width trong bottomBar; Create dialog (preview Butter, picker icon/màu, Quick picks, `Create habit`).
+- **Habit detail:** hero `bentoHabitPastel` bo 30dp (icon badge nền trắng, tên Black, pill streak trắng, chip `Checked in today`/`Timezone-safe`, ghi chú timezone); 3 stat card cao bằng nhau Butter/Peach/Sky (số 30sp Black, tiêu đề uppercase); notice `Travel day — your streak is safe.` nền Mint; calendar card trắng (done = màu habit, travel day = Butter, today = trắng viền ink 2dp) + legend (Today viền outline); CTA `Check in today` (pill `primary`) / `Undo today's check-in` (pill `surfaceVariant`); dialog Delete/Rename/Appearance shape 30dp + `BentoButton`.
+- **Insights:** `Insights` + badge `Wins only` (Butter); empty card; 2 stat card Butter/Peach (số 38sp Black); Top habit card + pill streak Butter; `Last 7 days` + badge `this week` (Rose); bar chart phẳng (hôm nay Lilac, ngày khác Butter, bo trên 12dp).
+- **Paywall:** hero Lilac bo 30dp + `drawBrandLandscape` (mặt trời trên phải, đồi mint dưới phải), stamp `PRO` (Butter) góc dưới phải, badge `Upgrade` (Mint), tiêu đề `HabitFlow Pro` Black ink; banner `Pro demo is active on this device.` nền Mint; benefits card trắng; `PlanOption` phẳng (chọn nền Butter, radio ink, badge `Best value · Save 88%` Peach); CTA `Simulate purchase` pill đen; close button tròn trắng; disclaimer + `Restore purchase`/`Not now` giữ nguyên.
+- **Settings:** `Settings` + badge `Tune up` (Peach); `PlanCard` (Pro Lilac ink / Free surface) + `Go Pro` pill; About card; Developer card + 3 `BentoSoftButton`; `InfoDialog` shape 30dp.
+- **Tab bar:** `HorizontalDivider(outlineVariant)` + Row nền `background`; tab = icon 22dp trên label 11sp, active `onSurface`/Black, inactive `onSurfaceVariant`/SemiBold; `selectable(Role.Tab)`, min-height 52dp; route/navigation không đổi.
+
+### 13.4 Accessibility giữ nguyên
+
+- Touch target ≥48dp (CTA ≥52–58dp, checkbox toggle 48dp, chip 48dp, tab ≥52dp).
+- `contentDescription` test-critical giữ nguyên: `Check in <habit>`, `Checked in <habit>. Tap to undo`, `Options for <habit>`, `Habit options`, `Close`, `Back`, `Previous month`, `Next month`, calendar `${date} , $status`, week day `${label}, ${count} check-ins`, insights `${date}: ${done} of ${total} habits done`, `Icon $key`, `Color $key`.
+- Trạng thái selected của tab/chip/plan có `semantics { selected }` + `Role.Tab/RadioButton/Button`.
+- Tương phản: chữ `BentoInk` trên mọi nền pastel (Butter/Lilac/Peach/Mint/Sky/Rose đều sáng); dark mode nền `#141310`, card pastel giữ nguyên màu sáng + chữ ink; surface tối `#201E1A` với chữ `#F5F0E6`; CTA dark dùng Butter + chữ ink.
+
+Kiểm chứng: xem `docs/PROGRESS.md` §20.
