@@ -1,0 +1,132 @@
+# Product Notes — HabitFlow
+
+Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `com.midas.habitflow` · APK: `dist/habitflow-debug.apk`
+
+## 1. Ý tưởng & định vị
+
+**HabitFlow** là habit tracker cho người dùng Mỹ **18–30 tuổi**, traffic từ **TikTok Ads**, theo hướng "tiny wins, low-guilt":
+
+- **Vấn đề:** người trẻ muốn xây thói quen nhưng bị ngợp bởi app nhiều tính năng, streak gây áp lực/"shaming" và đặc biệt là **streak bị sai khi bay sang timezone khác** — một lỗi phổ biến của các habit tracker hiện nay.
+- **Giải pháp:** flow 30 giây (onboarding 3 bước → tạo habit → check-in), streak **đúng theo timezone người dùng kể cả khi bay** (có bridge cho ngày bị nhảy khi bay về phía đông, không cộng trùng ngày khi bay về phía tây), copy tích cực không shaming, hoạt động offline-first.
+- **Monetization:** hybrid **IAA + IAP** — interstitial test ad ngay khi mở app (GMA Next-Gen + Preloading, có router đa mạng) và **mock paywall** `HabitFlow Pro` (không dùng Play Billing thật theo yêu cầu đề).
+- **Điểm khác biệt để thử trong UA test:** timezone-aware streak (tin cậy khi du lịch), onboarding ngắn, paywall mềm theo hành vi (soft prompt sau N check-in), experiment annual-first vs weekly-first.
+
+Định vị đầy đủ: `docs/PRODUCT_STRATEGY.md`, `docs/MARKET_RESEARCH.md`; PRD: `docs/PRD.md`.
+
+## 2. Tính năng
+
+| Tính năng | Mô tả | Kiểm chứng |
+|---|---|---|
+| Onboarding | 3 bước: chọn goal → chọn nhanh habit từ template (giới hạn theo free limit) → ready; có Skip; lưu `onboarding_completed` | Unit test + manual + UI test |
+| Home | Progress card "Today", 7-day strip, danh sách habit, toggle check-in/undo, empty state, CTA `New habit` | Unit test + UI test + manual |
+| Tạo habit | Dialog validate tên trống/trùng; chạm giới hạn miễn phí (3) → mở paywall placement `habit_limit` | Unit test + UI test + manual |
+| Check-in & undo | Check-in theo ngày local (timezone thiết bị), undo trong ngày, message lỗi thân thiện khi ghi thất bại | Unit test + UI test + manual |
+| Streak | `StreakCalculator` + `TravelReconciler`: check-in lưu `Instant` + `localDate` + `zoneId` + `utcOffsetSeconds`; bridge ngày bị nhảy khi bay đông; không trùng ngày khi bay tây; ngày bỏ lỡ thật sự phá streak | Unit test TZ-01…TZ-18, Room integration TZ-06…08, manual Honolulu ↔ Kiritimati |
+| Habit detail | Stats, lịch sử/calendar, rename, archive, delete | Manual + use case unit test |
+| Insights | Completion 7 ngày, tổng check-in, top habit | Manual |
+| Settings | Plan hiện tại, `Go Pro`, `Refresh remote config`, `Reset onboarding`, `Reset demo entitlement`, debug status (Firebase dev fallback/real, flags) | Unit test + manual |
+| Mock paywall | `HabitFlow Pro`: Annual `$29.99/year` (Best value) & Weekly `$4.99/week`; `Simulate purchase` có processing 350ms, cancel, restore; disclaimer "Demo only. No payment or subscription." | Unit test (ViewModel/use case) + manual + UI test |
+| Launch interstitial | GMA Next-Gen preloading, AdMob test ID, hiện khi cold launch; skip có lý do: `first_launch`, `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`; timeout 4500ms | Unit test router/coordinator + manual trên emulator |
+| Remote Config & Analytics | Bật/tắt ads/paywall/limit/experiment qua flags; event taxonomy đầy đủ; dev fallback khi thiếu `google-services.json` | Unit test + manual (logcat) |
+| Accessibility & theme | Material 3 light/dark, touch target ≥48dp, content-desc cho toggle/options/7-day strip, chịu font scale 200% | Manual (dump UI + ảnh) |
+
+## 3. Kiến trúc & kỹ thuật
+
+- **Stack:** Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01) + Material 3, MVVM + Clean Architecture, Hilt 2.54, Room 2.6.1, DataStore 1.1.1, Coroutines/Flow/StateFlow; AGP 8.13.2, Gradle 8.14, `minSdk 26`, `compileSdk/targetSdk 37`.
+- **Module đơn** `app`, package: `core/` (theme, time), `domain/` (model, repository interface, use case, streak engine thuần Kotlin), `data/` (Room, DataStore, Firebase adapters, dev fallbacks), `ads/` (coordinator, router, GMA + Unity sources), `feature/` (onboarding, home, habit detail, insights, settings, paywall), `navigation/`.
+- **UI:** một `MainActivity`, Compose Navigation, bottom nav Today/Insights/Settings; ViewModel expose `StateFlow<UiState>`; repository trả `Flow` từ Room, `stateIn(WhileSubscribed(5000))`.
+- **Offline-first:** Room là source of truth; DataStore cho preferences/paywall; mọi tính năng core chạy không cần mạng.
+- **Quyết định kỹ thuật & trade-off:** ghi trong `docs/ARCHITECTURE.md`, `docs/TIMEZONE_STRATEGY.md`, `docs/PROGRESS.md` (ví dụ: không dùng UTC epoch day làm "ngày"; Firebase BoM 34.5.0 vì 35.3.0 kéo Kotlin metadata 2.4.0 vượt Kotlin 2.1.0; không thêm mediation adapter khi chưa có tài khoản thật).
+
+## 4. Monetization
+
+### 4.1 IAA — Ads
+
+- **SDK:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0` + Preloading API (`InterstitialAdPreloader.start`/`pollAd` → gán `adEventCallback` → `show`).
+- **Init:** `MobileAds.initialize` trên background thread; chỉ load ad sau khi init xong.
+- **Placement:** interstitial khi **cold launch** (app mở từ đầu, không phải warm resume), phủ ngay đầu funnel theo yêu cầu đề.
+- **Skip rules (đều log `ad_skipped` kèm `reason`):** `first_launch` (mặc định không show ở lần mở đầu tiên), `premium` (Pro hoặc `paywall_enabled=false`), `offline`, `not_resumed` (user rời app trước khi ad load xong), `disabled` (`ads_enabled=false`), `frequency_cap` (`interstitial_open_min_interval_sec`).
+- **Timeout 4500ms:** hết hạn thì bỏ qua launch ad để không treo trải nghiệm; ad preload có thể hoàn tất nền cho lần sau.
+- **Đa mạng:** `AdNetworkRouter` chọn network theo `ad_network_priority` (ví dụ `admob,unity`), fallback network kế tiếp khi lỗi/no-fill; `GmaInterstitialSource` + `UnityInterstitialSource` (direct, chỉ bật khi có `unity_game_id`/`unity_interstitial_placement_id`; mặc định trống → bỏ qua an toàn). Không thêm mediation adapter vì cần tài khoản/mediation group thật; kiến trúc cho phép bổ sung sau qua Remote Config.
+- **Test IDs:** app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`. Đây là ID công khai của Google, không phải secret.
+
+### 4.2 IAP — Mock paywall
+
+- **Gói:** Weekly `$4.99/week`, Annual `$29.99/year` (Best value); mặc định annual-first, có variant `weekly_first`.
+- **Không dùng Google Play Billing thật:** entitlement lưu bằng DataStore (`premium_status = free | pro_mock`); `Simulate purchase` mô phỏng processing 350ms rồi cấp Pro; có cancel giữa processing, restore ("already active"), reset demo. UI ghi rõ "Demo only. No payment or subscription."
+- **Placements:** `habit_limit` (tạo quá 3 habit khi Free), `home_banner` (nút `Try Pro`/`Pro demo`), `settings` (`Go Pro`), `soft_prompt` (sau N check-in, cấu hình `paywall_soft_prompt_after_checkins`), `onboarding_offer` (cuối onboarding, cấu hình `paywall_show_onboarding_offer`).
+- **Free limit:** 3 habit (`free_habit_limit`); đổi qua Remote Config.
+- **Nguyên tắc UX:** không chặn core loop (check-in luôn miễn phí), không shaming, paywall có `Not now`/`Close`.
+
+## 5. A/B testing & monitoring
+
+### 5.1 Hạ tầng thí nghiệm
+
+- Tất cả biến số nằm trong **Firebase Remote Config** (fallback local/defaults khi chưa có `google-services.json`), không cần phát hành build mới để đổi variant.
+- Khi user thấy variant lần đầu → log `experiment_exposure { experiment, variant, placement }` để phân tích; event funnel có `experiment_variant` để so sánh.
+
+| Key Remote Config | Mặc định | Tác dụng |
+|---|---|---|
+| `ads_enabled` | `true` | Bật/tắt toàn bộ ads |
+| `interstitial_open_enabled` | `true` | Bật/tắt interstitial khi cold launch |
+| `interstitial_on_first_launch` | `false` | Cho phép interstitial ở lần mở đầu tiên |
+| `interstitial_open_min_interval_sec` | `0` | Khoảng cách tối thiểu giữa 2 launch ad (frequency cap) |
+| `interstitial_preload_buffer_size` | `2` | Buffer preload (1–5) |
+| `ad_network_priority` | `admob` | Thứ tự network, ví dụ `admob,unity` |
+| `admob_interstitial_unit_id` | `""` | Rỗng → dùng test unit ID |
+| `unity_game_id`, `unity_interstitial_placement_id` | `""` | Cấu hình Unity direct (không commit giá trị thật) |
+| `paywall_enabled` | `true` | `false` = mở khoá Pro demo (tắt paywall) |
+| `free_habit_limit` | `3` | Giới hạn habit miễn phí |
+| `paywall_show_onboarding_offer` | `false` | Offer cuối onboarding |
+| `paywall_soft_prompt_after_checkins` | `0` | Mốc check-in hiện soft paywall (0 = tắt) |
+| `paywall_experiment_variant` | `control` | `control` (annual-first) / `weekly_first` |
+| `paywall_default_plan` | `annual` | `annual` / `weekly` |
+| `paywall_annual_price`, `paywall_weekly_price` | `$29.99/year`, `$4.99/week` | Giá hiển thị (mock) |
+| `onboarding_steps_enabled` | `goal,habits,ready` | Cấu hình bước onboarding cho experiment |
+
+Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí nghiệm: `docs/AB_TESTING.md`.
+
+### 5.2 Thí nghiệm ưu tiên
+
+| ID | Giả thuyết | Variant | Metric chính |
+|---|---|---|---|
+| E1 | Weekly-first dễ chuyển đổi hơn với user 18–30 (giá vào thấp) | `paywall_experiment_variant`: `control` (annual-first) vs `weekly_first` | Mock conversion = `purchase_mock_completed` / `paywall_viewed`; plan mix |
+| E2 | Soft prompt sau vài check-in hiệu quả hơn không có | `paywall_soft_prompt_after_checkins`: `0` vs `3` vs `5` | Paywall view rate, mock conversion, D1/D7 retention |
+| E3 | Onboarding ngắn hơn tăng completion | `onboarding_steps_enabled` | `onboarding_completed` / `onboarding_started` |
+| E4 | Launch interstitial ảnh hưởng activation/retention thế nào | `interstitial_open_enabled`, `interstitial_open_min_interval_sec` | Activation rate (`habit_created` + `habit_checked_in` session đầu), D1 retention, ad latency |
+
+### 5.3 Monitoring
+
+- **Event funnel chính:** `onboarding_started → onboarding_step_viewed → onboarding_completed/skipped → habit_created → habit_checked_in → (streak) → paywall_viewed → experiment_exposure → purchase_mock_started → purchase_mock_completed/cancelled`; nhánh ads: `network_selected → ad_requested → ad_loaded → ad_impression → ad_dismissed` (hoặc `ad_failed`/`ad_skipped`); nhánh timezone: `timezone_changed`, `travel_bridge_created`.
+- **KPI theo dõi:** activation rate, onboarding completion, check-in rate ngày, D1/D7 retention, paywall view rate, mock conversion, launch ad latency, ad failure rate theo network (`docs/ANALYTICS.md` §KPIs).
+- **Ngưỡng cảnh báo (giả thuyết, `docs/AB_TESTING.md` §4.2):** crash-free sessions < 99%; launch ad timeout > 15%; onboarding completion giảm > 10% tương đối; D1 giảm > 10%; mock conversion giảm > 30%; ad failure > 20%/network → tắt/đổi priority qua Remote Config.
+- **Chất lượng dữ liệu & riêng tư:** không gửi tên habit/email/tên người dùng; `habit_id` là ID nội bộ; logcat chỉ bật cho dev; mọi thay đổi flag có thể rollback tức thời qua Remote Config.
+- **Trạng thái hiện tại:** analytics logger chạy nội bộ (logcat) ở dev fallback; khi PO cung cấp `google-services.json` (không commit), cùng event đó được gửi qua `Firebase.analytics.logEvent` + Remote Config thật. **Chưa kiểm chứng Firebase thật** vì repo không có file này.
+
+## 6. Kiểm chứng chất lượng (2026-12-23, build sạch từ `clean`)
+
+| Hạng mục | Kết quả |
+|---|---|
+| Unit tests (`./gradlew testDebugUnitTest`) | **113 pass, 0 failed** |
+| Instrumented tests (`./gradlew connectedDebugAndroidTest`) | **9 pass, 0 failed** trên emulator Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
+| Lint (`./gradlew lintDebug`) | **0 error, 32 warning** (chủ yếu gợi ý version mới) |
+| Build (`./gradlew assembleDebug`) | BUILD SUCCESSFUL; APK bản nộp 19,562,993 bytes |
+| Manual trên emulator | Timezone bay Honolulu ↔ Kiritimati (streak "2-day" giữ nguyên, không cộng trùng), offline/airplane (`ad_skipped offline`), dark/light, font 200%, cold launch ×10 (1689–1886ms, không crash/ANR), process death, rotation, 20 habit (perf smoke), accessibility ≥48dp, reset demo |
+| Secret scan | Không có secret/keystore/`google-services.json` trong repo; chỉ AdMob test ID công khai |
+
+Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§15 và `docs/TEST_PLAN.md` §9.
+
+## 7. Giới hạn & việc cần làm cho production
+
+- **Chưa kiểm chứng:** Firebase Remote Config/Analytics thật (thiếu `google-services.json`), Unity Ads fill thật/mediation đa mạng (thiếu game ID/tài khoản), kịch bản skipped-day bridge thủ công (đã có unit + Room test), TalkBack phát âm, thiết bị thật, release build/R8, xoay màn hình ngay lúc interstitial đang load.
+- **Trước khi phát hành thật:** thay AdMob test ID bằng ID production; thay mock paywall bằng Play Billing thật (hoặc backend entitlement) nếu muốn thu tiền; cấp `google-services.json` và cấu hình Remote Config trên Firebase Console; tài khoản Unity/mediation; ký release keystore (không commit); kiểm tra trên thiết bị thật.
+- **File nháp:** `Home.kt`/`LaunchAds.kt` (draft Phase 0) đã được loại khỏi source set và APK, lưu ở `archive/phase0-drafts/` (gitignored); `HabitCompatibility.kt` đã xoá.
+
+## 8. Demo script ngắn
+
+1. Cài `dist/habitflow-debug.apk` → mở lần đầu → onboarding → `Start my streak`.
+2. `New habit` → tạo habit → check-in → undo → check-in → thấy streak.
+3. Tạo habit thứ 4 khi Free → paywall `HabitFlow Pro` → `Simulate purchase` → `Pro demo`.
+4. Habit detail (rename/archive/delete), Insights, Settings (`Reset demo entitlement`, `Refresh remote config`).
+5. Force-stop rồi mở lại (online, Free, không phải first launch) → AdMob test interstitial → đóng → Home.
+6. (Tùy chọn) đổi timezone `Pacific/Kiritimati` rồi quay lại → "Today"/streak cập nhật đúng, không mất streak khi đổi lại.

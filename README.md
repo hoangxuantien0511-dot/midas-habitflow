@@ -1,11 +1,110 @@
 # HabitFlow — MIDAS Studio Android Engineer Test
 
-HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi, được xây dựng cho bài test **MIDAS Studio Android Engineer Test**. Sản phẩm hướng tới trải nghiệm "tiny wins, low-guilt" và sẵn sàng cho UA test qua TikTok Ads với monetization hybrid IAA + IAP.
+HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi, được xây dựng cho bài test **MIDAS Studio Android Engineer Test**. Sản phẩm theo hướng "tiny wins, low-guilt" và sẵn sàng cho UA test qua TikTok Ads với monetization hybrid IAA + IAP (mock paywall).
 
 - **Package:** `com.midas.habitflow`
-- **Stack:** Kotlin, Jetpack Compose, Material 3, MVVM + Clean Architecture, Hilt, Room, Coroutines/Flow/StateFlow, GMA Next-Gen SDK, Firebase Remote Config + Analytics.
-- **Trạng thái:** Phase 0 — Initialization hoàn tất, đang chờ Product Owner phê duyệt trước Phase 1. Xem [docs/PROGRESS.md](docs/PROGRESS.md).
+- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng. **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
 - **Deadline nộp bài:** 12h00 ngày 26/12/2026.
+- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,562,993 bytes (~18.7 MiB), SHA-256 `cbf19cb1f5ab39eef45284071c1e528f6a09720fb7e16be1f262378c1663f94c` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
+- **Product notes:** [`docs/PRODUCT_NOTES.md`](docs/PRODUCT_NOTES.md) — ý tưởng, tính năng, monetization, A/B testing & monitoring.
+
+## Tính năng
+
+| Nhóm | Tính năng |
+|---|---|
+| Onboarding | 3 bước (goal → chọn habit nhanh → ready/ready-plan) + Skip; lưu trạng thái hoàn tất |
+| Core loop | Tạo habit (dialog, validate trùng/tên trống, giới hạn 3 habit miễn phí), check-in/undo hằng ngày, progress card "Today", 7-day strip, streak hiển thị theo timezone người dùng |
+| Quản lý habit | Habit detail (stats, lịch sử/calendar), rename, archive, delete |
+| Khác | Insights (completion 7 ngày, tổng check-in, top habit); Settings (plan, refresh remote config, reset onboarding, reset demo entitlement, debug status) |
+| Paywall mock | `HabitFlow Pro` với Weekly `$4.99/week` và Annual `$29.99/year` (Best value); placements `habit_limit`, `home_banner`, `settings`, `soft_prompt`, `onboarding_offer`; "Simulate purchase" (mock, không dùng Play Billing), mô phỏng processing, cancel, restore; disclaimer "Demo only. No payment or subscription." |
+| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, AdMob **test** IDs, interstitial khi cold launch (skip `first_launch`, `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`), timeout 4500ms, router đa mạng (`admob`, `unity`) |
+| Firebase | Remote Config bật/tắt ads/paywall/limit/experiment + Analytics event taxonomy; **dev fallback** tự động khi thiếu `google-services.json` |
+
+## Kiến trúc & công nghệ
+
+- **Stack:** Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01) + Material 3, MVVM + Clean Architecture, Hilt 2.54, Room 2.6.1, DataStore 1.1.1, Coroutines/Flow/StateFlow.
+- **SDK:** AGP 8.13.2, Gradle 8.14, `compileSdk/targetSdk 37`, `minSdk 26`, `versionCode 1`, `versionName "1.0"`; GMA Next-Gen `ads-mobile-sdk:1.7.0`, Unity Ads `4.16.2` (tùy chọn), Firebase BoM `34.5.0` (chỉ bật khi có `app/google-services.json`).
+- **Module đơn** `app` với ranh giới package rõ ràng:
+  - `core/` — design system (theme light/dark), time provider (broadcast đổi timezone/midnight ticker)
+  - `domain/` — model, repository interfaces, use case, `StreakCalculator` + `TravelReconciler` (pure Kotlin)
+  - `data/` — Room (`habitflow.db`), DataStore (preferences, paywall), Firebase adapters (Remote Config, Analytics), dev fallbacks
+  - `ads/` — `LaunchAdCoordinator`, `AdNetworkRouter`, `GmaInterstitialSource`, `UnityInterstitialSource`
+  - `feature/` — onboarding, home, habit detail, insights, settings, paywall (mỗi feature có ViewModel + UI state `StateFlow`/`stateIn(WhileSubscribed(5000))`)
+  - `navigation/` — `HabitFlowRoot` (Compose Navigation, bottom nav Today/Insights/Settings)
+- Một Activity duy nhất (`MainActivity`); `HabitFlowApp` khởi tạo MobileAds trên background thread.
+
+### Timezone-aware streak (điểm khác biệt cốt lõi)
+
+- Mỗi check-in lưu `Instant` + `localDate` theo timezone thiết bị + `zoneId` + `utcOffsetSeconds`; **không** dùng UTC epoch day làm "ngày".
+- "Hôm nay" và trạng thái checked-in tính theo timezone hiện tại; UI tự cập nhật khi hệ thống đổi timezone.
+- Bay về phía đông qua đổi ngày: ghi bridge cho ngày không tồn tại — không tăng streak, không phá streak. Bay về phía tây (ngày lặp lại): không mất streak, không cộng trùng ngày. Ngày bỏ lỡ thật sự phá streak.
+- Chi tiết thuật toán + test cases: [`docs/TIMEZONE_STRATEGY.md`](docs/TIMEZONE_STRATEGY.md). Đã kiểm chứng thủ công Honolulu ↔ Kiritimati trên emulator (xem `docs/PROGRESS.md` §14).
+
+### Monetization, ads & Firebase
+
+- Chi tiết paywall, ads placement, router đa mạng, Remote Config keys: [`docs/MONETIZATION.md`](docs/MONETIZATION.md).
+- Event taxonomy + KPIs: [`docs/ANALYTICS.md`](docs/ANALYTICS.md); kế hoạch A/B test: [`docs/AB_TESTING.md`](docs/AB_TESTING.md).
+- **Không có `google-services.json` trong repo.** Khi thiếu file này, app chạy bằng local/default flags + analytics logger nội bộ (dev fallback) và Settings hiển thị "Dev fallback (local flags)". Khi đặt `app/google-services.json` (đã gitignore), plugin Google Services bật và app dùng Firebase Remote Config/Analytics thật. Không âm thầm giả lập Firebase.
+- **AdMob test IDs** (công khai, không phải secret): app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`. Unity Ads chỉ được cấu hình khi truyền `unity_game_id`/`unity_interstitial_placement_id` (Gradle property hoặc Remote Config), mặc định trống → bỏ qua an toàn.
+
+## Build & test
+
+Yêu cầu: **JDK 17** (không dùng Java 11 mặc định trên PATH của máy hiện tại), Android SDK với `compileSdk 37`, biến môi trường `ANDROID_HOME`.
+
+```bash
+# Git Bash trên Windows
+export JAVA_HOME="/c/Users/tienh/scoop/apps/temurin17-jdk/current"
+export PATH="$JAVA_HOME/bin:$PATH"
+export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
+
+./gradlew assembleDebug              # APK debug → app/build/outputs/apk/debug/app-debug.apk
+./gradlew testDebugUnitTest          # 113 unit tests
+./gradlew lintDebug                  # 0 error, 32 warning
+./gradlew connectedDebugAndroidTest  # 9 instrumented tests, cần emulator/device (Pixel_4 / emulator-5554)
+```
+
+- Nếu `./gradlew clean` fail trên Windows do file trong `build/` bị khoá, chạy `./gradlew --stop` rồi `./gradlew clean`.
+- `connectedDebugAndroidTest` sẽ cài bản test và gỡ app sau khi chạy; cài lại bản nộp bằng `adb install -r dist/habitflow-debug.apk`.
+- Script tiện ích kiểm tra thủ công trên emulator: `adb shell cmd alarm set-timezone Pacific/Kiritimati`, `adb shell cmd connectivity airplane-mode enable`, `adb shell cmd uimode night yes`, `adb shell settings put system font_scale 2.0`.
+
+### Kết quả kiểm chứng (2026-12-23, build sạch từ `clean` trên cây code cuối)
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `./gradlew testDebugUnitTest` | **113 pass, 0 failed** (streak/timezone TZ-01…TZ-20, use case, ViewModel Home/Onboarding/Paywall/Settings, router/coordinator/flags) |
+| `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
+| `./gradlew lintDebug` | **0 error, 32 warning** (29 gợi ý version, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,562,993 bytes |
+| Smoke APK bản nộp | `adb install -r dist/habitflow-debug.apk` → Success; cold launch TotalTime 2304ms; onboarding hiển thị đúng; không crash/ANR |
+| Manual matrix | Timezone bay Honolulu ↔ Kiritimati, offline/airplane, dark/light, font 200%, cold launch ×10 (1689–1886ms), process death, rotation, 20 habit, accessibility ≥48dp, reset demo — chi tiết `docs/PROGRESS.md` §14 |
+
+## Demo walkthrough (2–3 phút)
+
+1. Mở app lần đầu → onboarding 3 bước → `Start my streak` (hoặc `Skip`).
+2. `New habit` → nhập tên → `Create habit` → toggle check-in trên Home → streak hiển thị; toggle lại để undo.
+3. Tạo tới habit thứ 4 khi đang Free → mock paywall `HabitFlow Pro` mở với placement `habit_limit`.
+4. `Simulate purchase` → `Pro demo`; mở habit detail để rename/archive/delete; xem Insights và Settings.
+5. Cold launch (force-stop rồi mở lại) khi online + Free + không phải first launch → AdMob test interstitial hiện sau khi load; đóng ad → vào Home.
+6. Settings → `Reset demo entitlement` để quay lại Free; `Refresh remote config` để xem trạng thái dev fallback.
+7. (Tùy chọn) đổi timezone thiết bị sang `Pacific/Kiritimati` rồi quay lại → "Today" và streak cập nhật theo timezone mới.
+
+## Cấu trúc repo
+
+```text
+AGENTS.md                        # Hướng dẫn cho AI agent: vai trò, phase gate, quy tắc, build
+.qoder/skills/<role>/SKILL.md    # 10 project skills cho AI Agent Team
+docs/                            # tài liệu sản phẩm & kỹ thuật (xem bảng dưới)
+app/                             # Android app (single module)
+  src/main/java/com/midas/habitflow/
+  src/test/                      # unit tests (JUnit + fakes)
+  src/androidTest/               # Room/DataStore + Compose UI test
+dist/
+  habitflow-debug.apk            # APK nộp bài
+  habitflow-debug.apk.sha256     # Checksum
+gradle/, gradlew, gradlew.bat    # Gradle wrapper
+```
+
+> Hai file nháp Phase 0 (`Home.kt`, `LaunchAds.kt`) đã được loại khỏi source set và không nằm trong APK; bản gốc được lưu ở `archive/phase0-drafts/` (đã gitignore). `HabitCompatibility.kt` (alias cũ chỉ phục vụ draft) đã được xoá.
 
 ## Tài liệu
 
@@ -13,6 +112,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 |---|---|
 | [AGENTS.md](AGENTS.md) | Hướng dẫn cho AI agent: vai trò, phase gate, quy tắc bất biến, build |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Yêu cầu đề bài, acceptance criteria, quality gates |
+| [docs/PRODUCT_NOTES.md](docs/PRODUCT_NOTES.md) | Product notes nộp bài: ý tưởng, tính năng, monetization, A/B testing & monitoring |
 | [docs/PRODUCT_STRATEGY.md](docs/PRODUCT_STRATEGY.md) | Định vị, người dùng mục tiêu, chiến lược MVP |
 | [docs/MARKET_RESEARCH.md](docs/MARKET_RESEARCH.md) | Phân tích thị trường/đối thủ, giả định cần kiểm chứng |
 | [docs/PRD.md](docs/PRD.md) | Persona, user stories, đặc tả tính năng |
@@ -24,54 +124,24 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 | [docs/AB_TESTING.md](docs/AB_TESTING.md) | Kế hoạch A/B test và KPI |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test pyramid, matrix, exit criteria |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Kế hoạch triển khai theo phase và milestone |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | Trạng thái, bằng chứng kiểm chứng, rủi ro, chờ duyệt |
+| [docs/PROGRESS.md](docs/PROGRESS.md) | Trạng thái, bằng chứng kiểm chứng từng phase, bug log, giới hạn |
 
-## Cấu trúc repo (dự kiến)
+## Giới hạn đã biết / chưa kiểm chứng
 
-```text
-AGENTS.md
-.qoder/skills/<role>/SKILL.md    # 10 project skills cho AI Agent Team
-docs/                            # tài liệu sản phẩm & kỹ thuật
-app/                             # Android app (single module)
-  src/main/java/com/midas/habitflow/
-  src/test/                      # unit tests
-  src/androidTest/               # UI/instrumentation tests
-gradle/, gradlew, gradlew.bat    # Gradle wrapper
-dist/                            # APK nộp bài (không bị gitignore)
-```
-
-Thư mục `app/` hiện mới ở mức bootstrap; mã nguồn đầy đủ sẽ được triển khai từ Phase 1 sau khi PO phê duyệt.
-
-## Yêu cầu môi trường
-
-- **JDK 17** (không dùng Java 11 đang có trên PATH). Trên máy hiện tại:
-  `JAVA_HOME=C:\Users\tienh\scoop\apps\temurin17-jdk\current`.
-- **Android SDK** với `compileSdk 36`, build-tools 36.0.0; biến môi trường `ANDROID_HOME`.
-- **Gradle:** dùng Gradle wrapper trong repo (không cần cài Gradle toàn cục).
-- **Firebase (tùy chọn khi build dev):** không commit `google-services.json`. Khi chưa có file này, app dùng local/default feature flags + analytics logger nội bộ. Khi có file đặt tại `app/google-services.json` (đã gitignore), plugin Google Services được bật và dùng Firebase Remote Config/Analytics thật.
-
-## Build & test
-
-```bash
-# Git Bash trên Windows
-export JAVA_HOME="/c/Users/tienh/scoop/apps/temurin17-jdk/current"
-export PATH="$JAVA_HOME/bin:$PATH"
-
-./gradlew assembleDebug
-./gradlew testDebugUnitTest
-./gradlew lintDebug
-```
-
-- APK debug: `app/build/outputs/apk/debug/app-debug.apk`
-- APK nộp bài sẽ được copy vào `dist/habitflow-debug.apk` ở Phase 5 (chưa có ở Phase 0).
-
-> Lưu ý trung thực: ở Phase 0, repo mới có bootstrap Gradle/Compose và một phần source đang được hoàn thiện; **chưa có bằng chứng full app build/test pass**. Kết quả kiểm chứng từng bước được ghi trong `docs/PROGRESS.md`.
+- **Firebase thật** (Remote Config fetch/activate + Analytics trên Firebase Console/GA4) chưa chạy vì repo không có `google-services.json`; app dùng dev fallback với local/default flags.
+- **Unity Ads fill thật** và mediation đa mạng ngoài Google chưa kiểm chứng (cần game ID/tài khoản/mediation group thật); router + direct Unity source đã có unit test.
+- **Kịch bản skipped-day bridge** (mất hẳn 1 ngày do bay về phía đông) không tái hiện thủ công được trên emulator Play Store (không đổi được clock) — đã chứng minh bằng unit test TZ-08/09/12/17 + Room integration test TZ-06..08.
+- **TalkBack** phát âm thực tế và đo contrast bằng công cụ chưa kiểm chứng (đã kiểm tra touch target ≥48dp, content-desc, ảnh light/dark).
+- **Thiết bị thật**, **release build/R8/minify**, xoay màn hình đúng lúc interstitial đang load chưa kiểm chứng.
+- App ID/ad unit trong manifest là **AdMob test ID** (phù hợp bản demo/test); khi phát hành thật cần ID production và Play Billing thật thay mock paywall.
+- Chi tiết đầy đủ: `docs/PROGRESS.md` §14.5.
 
 ## Quy tắc bảo mật
 
-- **Không commit API key hoặc secret**: `google-services.json`, keystore (`*.jks`, `*.keystore`), `local.properties`, `.env`, token, mật khẩu.
-- Không commit PDF đề bài, `.tools/`, `Android-AI-App-Factory-v2.0/` (đã nằm trong `.gitignore`).
-- Trước khi commit: kiểm tra `git diff --cached` và `git status`.
+- **Không commit API key hoặc secret**: `google-services.json`, keystore (`*.jks`, `*.keystore`), `local.properties`, `.env`, token, mật khẩu. `.gitignore` đã bao phủ các file này cùng `archive/`, build outputs và PDF đề bài.
+- Không log secret/PII: analytics chỉ ghi event name + tham số ẩn danh (không tên habit, không email).
+- Trước khi commit/push: kiểm tra `git status` và `git diff --cached`.
+- Secret scan cuối (2026-12-23): `git ls-files` không có file nhạy cảm; không có API key/private key trong code/tài liệu; chỉ có AdMob test ID công khai.
 
 ## Nguồn tham khảo chính thức (kiểm tra 2026-12-23)
 
