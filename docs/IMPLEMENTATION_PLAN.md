@@ -11,7 +11,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 | **Phase 2** | Core UX: onboarding, home, tạo/xem/xóa/archive habit, check-in/undo, chi tiết habit, insights, settings | App chạy trên emulator: tạo habit → check-in → streak; UI test flow chính | **PO duyệt trước Phase 3** |
 | **Phase 3** | Monetization & Firebase: mock paywall, GMA Next-Gen init/preload/interstitial, multi-network router, Remote Config + Analytics + dev fallback | Ads test ID hiện khi cold launch; paywall mock hoạt động; flags bật/tắt; event log đúng | **DONE 2026-12-23 — PO duyệt trước Phase 4** |
 | **Phase 4** | QA & Hardening: full unit/integration/UI tests, manual matrix, timezone/bay, offline, accessibility, security review, bug fix | Test evidence; không còn blocker; APK debug ổn định | **DONE 2026-12-23 — chờ PO duyệt trước Phase 5** |
-| **Phase 5** | Release & Submission: APK vào `dist/`, README hoàn chỉnh, product notes, secret scan, GitHub, quyền View Firebase, email nộp | Link repo, APK, product notes, xác nhận đã gửi | PO duyệt trước khi push/gửi |
+| **Phase 5** | Release & Submission: APK vào `dist/`, README hoàn chỉnh, product notes, secret scan, GitHub, quyền View Firebase, email nộp | Link repo, APK, product notes, xác nhận đã gửi | **Phần local DONE 2026-12-23 — chờ PO duyệt push GitHub/cấp quyền Firebase/gửi email** |
 
 ## 2. Lịch trình đề xuất (3 ngày)
 
@@ -86,12 +86,12 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P4.4 Security/code review + secret scan (không có secret; chỉ AdMob test ID), lint, performance smoke (`gfxinfo` — 15.24% janky trên software GPU).
 - **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 113 pass (88 cũ + 25 mới); `connectedDebugAndroidTest` 9 pass trên Pixel_4 (8 cũ + `HabitFlowUiTest`); `lintDebug` 0 error/32 warning; `assembleDebug` OK (20,271,224 bytes (~19.3 MiB)). Không còn blocker; giới hạn chưa kiểm chứng: Firebase thật, Unity fill/mediation, skipped-day bridge manual (đã có unit + Room test), TalkBack, thiết bị thật, release/R8. Chi tiết `docs/PROGRESS.md` §14.
 
-### Phase 5 — Release
-- [ ] P5.1 Product notes (`docs/PRODUCT_NOTES.md` hoặc mục trong README) + README hoàn chỉnh.
-- [ ] P5.2 Build sạch, tạo APK `dist/habitflow-debug.apk` (+ checksum).
-- [ ] P5.3 Secret scan, `git status` sạch, commit cuối.
-- [ ] P5.4 (Sau duyệt PO) push GitHub, cấp quyền Firebase View, gửi email nộp bài.
-- **Kiểm chứng:** link repo/APK + xác nhận gửi.
+### Phase 5 — Release (phần local DONE 2026-12-23 — chờ PO duyệt push GitHub/cấp quyền Firebase/gửi email)
+- [x] P5.1 Product notes (`docs/PRODUCT_NOTES.md`: ý tưởng, tính năng, monetization, A/B testing & monitoring, giới hạn) + README hoàn chỉnh (trạng thái, tính năng, kiến trúc, build/test, demo walkthrough, bảo mật).
+- [x] P5.2 Build sạch từ `clean` (`./gradlew --stop` do lock lint-cache trên Windows → `clean` → `assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest` BUILD SUCCESSFUL); APK `dist/habitflow-debug.apk` (19,562,993 bytes, SHA-256 `cbf19cb1f5ab39eef45284071c1e528f6a09720fb7e16be1f262378c1663f94c`) + `dist/habitflow-debug.apk.sha256`; smoke cài đặt + cold launch 2304ms OK; đã loại `Home.kt`/`LaunchAds.kt` khỏi source set (lưu `archive/phase0-drafts/`) và xoá `HabitCompatibility.kt`.
+- [x] P5.3 Secret scan cuối (không có secret; chỉ AdMob test ID công khai), `git status` sạch sau commit (trừ `factory/` untracked có sẵn), commit cuối.
+- [ ] P5.4 (Sau duyệt PO — **chưa làm**) push GitHub, cấp quyền Firebase View, gửi email nộp bài.
+- **Kiểm chứng (2026-12-23):** 113 unit pass, 9 connected pass trên Pixel_4, lint 0 error/32 warning, APK checksum khớp, cài đặt + onboarding OK. Chi tiết `docs/PROGRESS.md` §15. Chờ PO duyệt P5.4.
 
 ## 4. Critical path & rủi ro tiến độ
 

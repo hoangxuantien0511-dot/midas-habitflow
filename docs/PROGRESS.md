@@ -320,3 +320,33 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - **Thiết bị thật** — chỉ kiểm chứng trên emulator Pixel_4 API 37 (software GPU).
 - **Release build/R8/minify** và xoay màn hình đúng lúc interstitial đang load (AD-10 một phần) — để Phase 5/backlog.
 - Các flag mặc định tắt (`paywall_soft_prompt_after_checkins=0`, `paywall_show_onboarding_offer=false`, `paywall_experiment_variant=control`, `interstitial_open_min_interval_sec=0`) và các kịch bản flag AD-05/06/11/12, PW-06/07, RC-01/02/03: đã có unit test; chưa bật end-to-end trên UI/RC thật.
+
+## 15. Phase 5 — Release & Submission (2026-12-23, đã xong phần local; chờ PO phê duyệt push GitHub/cấp quyền Firebase/gửi email)
+
+### 15.1 Đã làm
+
+- **Loại draft khỏi bản nộp:** chuyển `Home.kt`, `LaunchAds.kt` khỏi `app/src/main/java/com/midas/habitflow/` sang `archive/phase0-drafts/` (bản gốc còn nguyên, `archive/` đã gitignore, không nằm trong APK); xoá `HabitCompatibility.kt` (tracked, chỉ là alias `typealias Habit` cho draft Home.kt, không còn tham chiếu sau khi bỏ draft); thêm `archive/` vào `.gitignore`.
+- **Clean build từ đầu:** `./gradlew clean` fail lần đầu do Gradle daemon giữ lock file trong `app/build/intermediates/lint-cache` (Windows) → `./gradlew --stop` rồi `./gradlew clean` OK → chạy lại `assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest` BUILD SUCCESSFUL (1m33s).
+- **APK bản nộp:** `dist/habitflow-debug.apk` — 19,562,993 bytes (~18.7 MiB), SHA-256 `cbf19cb1f5ab39eef45284071c1e528f6a09720fb7e16be1f262378c1663f94c`, checksum lưu tại `dist/habitflow-debug.apk.sha256` (APK nhỏ hơn ~0.7 MB so với trước khi loại draft: 20,271,224 → 19,562,993 bytes).
+- **Smoke APK bản nộp:** `adb install -r dist/habitflow-debug.apk` → Success; cold launch đầu tiên sau cài (data sạch, sau connected test đã gỡ app) TotalTime 2304ms; onboarding hiển thị đúng ("Small habits, big momentum.", các bước/Continue/Skip); crash buffer trống, không ANR.
+- **README hoàn chỉnh:** trạng thái, tính năng, kiến trúc, timezone streak, monetization/ads/Firebase, build & test, kết quả kiểm chứng, demo walkthrough, cấu trúc repo, tài liệu, giới hạn, bảo mật, nguồn chính thức (bỏ các ghi chú "Phase 0", cập nhật SDK 37).
+- **`docs/PRODUCT_NOTES.md`:** ý tưởng & định vị, tính năng, kiến trúc, monetization (IAA + mock IAP), A/B testing & monitoring (bảng 18 Remote Config keys, E1–E4, KPI/alert thresholds), kiểm chứng chất lượng, giới hạn + việc cần làm cho production, demo script.
+- **Secret scan lần cuối** (xem 15.2).
+
+### 15.2 Bằng chứng kiểm chứng (2026-12-23, build sạch từ `clean` trên cây code cuối)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew --stop && ./gradlew clean` | BUILD SUCCESSFUL (8s) |
+| `./gradlew assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest` | BUILD SUCCESSFUL in 1m 33s — unit **113 pass, 0 failed**; connected **9 pass, 0 failed** trên Pixel_4 (API 37); lint **0 error, 32 warning**; APK `app/build/outputs/apk/debug/app-debug.apk` 19,562,993 bytes |
+| `sha256sum app/build/outputs/apk/debug/app-debug.apk` vs `dist/habitflow-debug.apk` | `cbf19cb1f5ab39eef45284071c1e528f6a09720fb7e16be1f262378c1663f94c` (khớp) |
+| `adb install -r dist/habitflow-debug.apk` + `am start -W` | Install Success; LaunchState COLD, TotalTime 2304ms, WaitTime 2311ms; dump UI hiển thị onboarding ("Small habits, big momentum.", "Feel healthier", "Continue", "Skip"); `logcat -b crash` trống |
+| Secret scan cuối | `git ls-files` không có `google-services.json`, `*.jks`, `*.keystore`, `.env`, `local.properties`, `*.pdf`; `git grep` các pattern `AIza`, `PRIVATE KEY`, `api_key=`, `password=`, `Bearer ` chỉ khớp các dòng mô tả pattern trong chính `docs/PROGRESS.md` (không phải secret thật); chỉ có AdMob **test** ID công khai; `dist/` chỉ gồm APK + file `.sha256` |
+
+### 15.3 Chưa làm / chờ PO duyệt
+
+- **Chưa push GitHub, chưa tạo repo** (P5.4) — chờ PO duyệt. **Chưa gửi email nộp bài.**
+- Chưa cấp quyền View Firebase cho evaluator (cần Firebase project thật + `google-services.json`, PO là người cấp).
+- Giới hạn kỹ thuật chưa kiểm chứng: giữ nguyên như §14.5 (Firebase thật, Unity fill/mediation, skipped-day bridge thủ công, TalkBack, thiết bị thật, release build/R8).
+- `factory/` vẫn untracked (tài liệu nháp có sẵn từ trước, không thuộc app và không vào APK); giữ nguyên, không commit.
+- APK nộp là bản **debug** (chưa ký release) — đúng kế hoạch P5.2; nếu PO muốn bản release ký keystore riêng thì cần PO cung cấp keystore (không commit).
