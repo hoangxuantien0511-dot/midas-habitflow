@@ -41,8 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.ads.AdBannerSlot
-import com.midas.habitflow.ads.BannerPlacement
+import com.midas.habitflow.ads.AdInsightsSlot
 import com.midas.habitflow.core.designsystem.BentoBadge
 import com.midas.habitflow.core.designsystem.BentoButter
 import com.midas.habitflow.core.designsystem.BentoCard
@@ -225,7 +224,7 @@ fun InsightsScreen(
                     }
                 }
             }
-            AdBannerSlot(placement = BannerPlacement.INSIGHTS)
+            AdInsightsSlot()
             Spacer(Modifier.height(8.dp))
         }
     }

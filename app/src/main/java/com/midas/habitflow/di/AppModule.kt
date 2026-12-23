@@ -12,6 +12,8 @@ import com.midas.habitflow.ads.AdClock
 import com.midas.habitflow.ads.AdConsentGate
 import com.midas.habitflow.ads.AdsInitializer
 import com.midas.habitflow.ads.AndroidNetworkStatus
+import com.midas.habitflow.ads.GmaNativeSource
+import com.midas.habitflow.ads.NativeAdSource
 import com.midas.habitflow.ads.NetworkStatus
 import com.midas.habitflow.ads.SystemAdClock
 import com.midas.habitflow.core.time.AndroidTimeProvider
@@ -90,6 +92,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindAdConsentGate(impl: AdsInitializer): AdConsentGate
+
+    @Binds
+    @Singleton
+    abstract fun bindNativeAdSource(impl: GmaNativeSource): NativeAdSource
 
     @Binds
     @Singleton
