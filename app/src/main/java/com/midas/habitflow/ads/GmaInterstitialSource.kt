@@ -1,7 +1,6 @@
 package com.midas.habitflow.ads
 
 import android.app.Activity
-import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
@@ -11,32 +10,26 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.PreloadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.PreloadConfiguration
 import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo
-import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdPreloader
 import com.midas.habitflow.domain.model.AppFlags
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
-class GmaInterstitialSource @Inject constructor(
-    @ApplicationContext private val context: Context,
-) : InterstitialAdSource {
+class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
     override val networkId: String = "admob"
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    @Volatile
-    private var initialized = false
     private var preloadId: String? = null
 
     override fun isConfigured(flags: AppFlags): Boolean = true
 
     override suspend fun load(flags: AppFlags): AdLoadResult {
-        if (!ensureInitialized()) return AdLoadResult.Failed("init", "init_failed")
+        if (!MobileAds.isInitialized) return AdLoadResult.Failed("init", "sdk_not_initialized")
         val bufferSize = flags.interstitialPreloadBufferSize.toInt().coerceIn(1, 5)
-        val adUnitId = flags.admobInterstitialUnitId.ifBlank { TEST_INTERSTITIAL_UNIT_ID }
+        val adUnitId = AdUnitCatalog.interstitialUnitId(flags)
         val id = "habitflow_launch_interstitial"
         synchronized(this) { preloadId = id }
         return suspendCancellableCoroutine { cont ->
@@ -128,33 +121,4 @@ class GmaInterstitialSource @Inject constructor(
         mainHandler.post { runCatching { InterstitialAdPreloader.destroy(id) } }
     }
 
-    private suspend fun ensureInitialized(): Boolean {
-        if (initialized || MobileAds.isInitialized) {
-            initialized = true
-            return true
-        }
-        return suspendCancellableCoroutine { cont ->
-            val worker = Thread {
-                val started = runCatching {
-                    MobileAds.initialize(
-                        context,
-                        InitializationConfig.Builder(TEST_APP_ID).build(),
-                    ) {
-                        initialized = true
-                        mainHandler.post { if (cont.isActive) cont.resume(true) }
-                    }
-                }.isSuccess
-                if (!started) {
-                    mainHandler.post { if (cont.isActive) cont.resume(false) }
-                }
-            }
-            worker.name = "gma-init"
-            worker.start()
-        }
-    }
-
-    companion object {
-        const val TEST_APP_ID = "ca-app-pub-3940256099942544~3347511713"
-        const val TEST_INTERSTITIAL_UNIT_ID = "ca-app-pub-3940256099942544/1033173712"
-    }
 }

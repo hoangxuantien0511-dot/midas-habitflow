@@ -19,6 +19,7 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'String', 'UNITY_GAME_ID', groovy.json.JsonOutput.toJson(findProperty('unityGameId') ?: '')
         buildConfigField 'boolean', 'FIREBASE_ENABLED', "${file('google-services.json').exists()}"
+        buildConfigField 'boolean', 'UMP_DEBUG_EEA', "${findProperty('umpDebugEea') == 'true'}"
     }
     buildFeatures { compose true; buildConfig true }
     compileOptions {
@@ -54,6 +55,7 @@ dependencies {
     implementation 'androidx.datastore:datastore-preferences:1.1.1'
 
     implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
     implementation 'com.unity3d.ads:unity-ads:4.16.2'
     implementation platform('com.google.firebase:firebase-bom:34.5.0')
     implementation 'com.google.firebase:firebase-config'

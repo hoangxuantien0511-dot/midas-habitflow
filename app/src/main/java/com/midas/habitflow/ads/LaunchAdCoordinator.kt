@@ -53,6 +53,7 @@ class LaunchAdCoordinator @Inject constructor(
     private val timeProvider: TimeProvider,
     private val adClock: AdClock,
     private val networkStatus: NetworkStatus,
+    private val consentGate: AdConsentGate,
 ) {
     private val handled = AtomicBoolean(false)
 
@@ -87,6 +88,8 @@ class LaunchAdCoordinator @Inject constructor(
         }
 
         if (!networkStatus.isOnline()) return skip("offline")
+        if (!host.isReady()) return skip("not_resumed")
+        if (!consentGate.awaitAllowed(CONSENT_BUDGET_MS)) return skip("consent")
         if (!host.isReady()) return skip("not_resumed")
 
         val candidates = adNetworkRouter.candidates(flags)
@@ -235,6 +238,7 @@ class LaunchAdCoordinator @Inject constructor(
         const val AD_FORMAT = "interstitial"
         const val PLACEMENT = "launch"
         const val LOAD_BUDGET_MS = 8000L
+        const val CONSENT_BUDGET_MS = 4000L
         const val FIRST_LAUNCH_WAIT_MS = 120_000L
     }
 }
