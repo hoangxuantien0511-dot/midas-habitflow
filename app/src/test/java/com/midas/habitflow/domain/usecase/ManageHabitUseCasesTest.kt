@@ -133,4 +133,46 @@ class ManageHabitUseCasesTest {
         habits.failUpdates = false
         assertFalse(habits.all().single().name == "Run")
     }
+
+    @Test
+    fun `update appearance stores valid icon and color`() = runBlocking {
+        val habits = FakeHabitRepository()
+        val seeded = habits.seed(habit(0L, "Walk"))
+        val useCase = UpdateHabitAppearanceUseCase(habits)
+
+        assertTrue(useCase(seeded.id, "bolt", "coral"))
+
+        val stored = habits.all().single()
+        assertEquals("bolt", stored.iconKey)
+        assertEquals("coral", stored.colorKey)
+        assertEquals("Walk", stored.name)
+    }
+
+    @Test
+    fun `update appearance rejects invalid keys without touching habit`() = runBlocking {
+        val habits = FakeHabitRepository()
+        val seeded = habits.seed(habit(0L, "Walk").copy(iconKey = "walk", colorKey = "forest"))
+        val useCase = UpdateHabitAppearanceUseCase(habits)
+
+        assertFalse(useCase(seeded.id, "rocket", "forest"))
+        assertFalse(useCase(seeded.id, "walk", "black"))
+
+        val stored = habits.all().single()
+        assertEquals("walk", stored.iconKey)
+        assertEquals("forest", stored.colorKey)
+    }
+
+    @Test
+    fun `update appearance fails for missing habit or storage error`() = runBlocking {
+        val habits = FakeHabitRepository()
+        val seeded = habits.seed(habit(0L, "Walk").copy(iconKey = "walk", colorKey = "forest"))
+        val useCase = UpdateHabitAppearanceUseCase(habits)
+
+        assertFalse(useCase(999L, "bolt", "coral"))
+
+        habits.failUpdates = true
+        assertFalse(useCase(seeded.id, "bolt", "coral"))
+        habits.failUpdates = false
+        assertEquals("walk", habits.all().single().iconKey)
+    }
 }

@@ -181,4 +181,32 @@ class CreateHabitUseCaseTest {
         assertEquals(CreateHabitResult.Failure(CreateHabitError.STORAGE_ERROR), result)
         assertEquals("error", f.analytics.eventsNamed("habit_create_failed").single().params["reason"])
     }
+
+    @Test
+    fun `stores requested icon and color keys`() = runBlocking {
+        val f = Fixture(instant, ny)
+
+        val result = f.useCase("Practice guitar", iconKey = "heart", colorKey = "violet")
+
+        assertTrue(result is CreateHabitResult.Success)
+        val habit = (result as CreateHabitResult.Success).habit
+        assertEquals("heart", habit.iconKey)
+        assertEquals("violet", habit.colorKey)
+        val stored = f.habits.all().single()
+        assertEquals("heart", stored.iconKey)
+        assertEquals("violet", stored.colorKey)
+    }
+
+    @Test
+    fun `derives appearance from name when keys are missing or invalid`() = runBlocking {
+        val f = Fixture(instant, ny)
+
+        val defaulted = f.useCase("Drink water") as CreateHabitResult.Success
+        assertEquals("water", defaulted.habit.iconKey)
+        assertEquals("sky", defaulted.habit.colorKey)
+
+        val fallback = f.useCase("Read 10 pages", iconKey = "nope", colorKey = "nope") as CreateHabitResult.Success
+        assertEquals("book", fallback.habit.iconKey)
+        assertEquals("amber", fallback.habit.colorKey)
+    }
 }

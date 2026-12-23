@@ -2,6 +2,7 @@ package com.midas.habitflow.domain.usecase
 
 import com.midas.habitflow.core.time.TimeProvider
 import com.midas.habitflow.domain.model.Habit
+import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
@@ -35,6 +36,8 @@ class CreateHabitUseCase @Inject constructor(
         name: String,
         source: String = "custom",
         isCustom: Boolean = true,
+        iconKey: String? = null,
+        colorKey: String? = null,
     ): CreateHabitResult = mutex.withLock {
         val trimmed = name.trim()
         try {
@@ -58,6 +61,8 @@ class CreateHabitUseCase @Inject constructor(
             val habit = Habit(
                 id = 0L,
                 name = trimmed,
+                iconKey = HabitAppearance.resolveIconKey(iconKey, trimmed),
+                colorKey = HabitAppearance.resolveColorKey(colorKey, trimmed),
                 createdAt = now.toEpochMilli(),
                 createdLocalDate = timeProvider.today(),
                 sortOrder = (activeHabits.maxOfOrNull { it.sortOrder } ?: -1) + 1,

@@ -1,6 +1,7 @@
 package com.midas.habitflow.domain.usecase
 
 import com.midas.habitflow.core.time.TimeProvider
+import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.HabitRepository
@@ -39,6 +40,28 @@ enum class RenameHabitError { EMPTY_NAME, TOO_LONG, DUPLICATE, NOT_FOUND, STORAG
 sealed interface RenameHabitResult {
     data class Success(val habitName: String) : RenameHabitResult
     data class Failure(val reason: RenameHabitError) : RenameHabitResult
+}
+
+@Singleton
+class UpdateHabitAppearanceUseCase @Inject constructor(
+    private val habitRepository: HabitRepository,
+) {
+    private val mutex = Mutex()
+
+    suspend operator fun invoke(habitId: Long, iconKey: String, colorKey: String): Boolean = mutex.withLock {
+        if (!HabitAppearance.isValidIconKey(iconKey) || !HabitAppearance.isValidColorKey(colorKey)) {
+            return@withLock false
+        }
+        try {
+            val habit = habitRepository.getById(habitId) ?: return@withLock false
+            habitRepository.update(habit.copy(iconKey = iconKey, colorKey = colorKey))
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            false
+        }
+    }
 }
 
 @Singleton
