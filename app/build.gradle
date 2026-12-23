@@ -1,5 +1,5 @@
 plugins {
-    id 'com.android.application' version '8.7.3'
+    id 'com.android.application' version '8.13.2'
     id 'org.jetbrains.kotlin.android' version '2.1.0'
     id 'org.jetbrains.kotlin.plugin.compose' version '2.1.0'
     id 'com.google.devtools.ksp' version '2.1.0-1.0.29'
@@ -9,11 +9,11 @@ plugins {
 if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
 android {
     namespace 'com.midas.habitflow'
-    compileSdk 36
+    compileSdk 37
     defaultConfig {
         applicationId 'com.midas.habitflow'
         minSdk 26
-        targetSdk 36
+        targetSdk 37
         versionCode 1
         versionName '1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'

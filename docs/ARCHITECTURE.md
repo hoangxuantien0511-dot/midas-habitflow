@@ -259,7 +259,7 @@ MainActivity.onCreate
 ## 10. Dependency versions
 
 ### Đã chốt và build/test thực tế (2026-12-23, Phase 1)
-- Build: Android Gradle Plugin `8.7.3`; Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.4.4` (chỉ apply khi có `app/google-services.json`); compileSdk/targetSdk `36`; minSdk `26`; Java/JVM target `17`.
+- Build: Android Gradle Plugin `8.13.2` + Gradle `8.14` (nâng từ AGP `8.7.3`/Gradle `8.11.1` để hỗ trợ SDK 37 dạng minor platform `android-37.0`); Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.4.4` (chỉ apply khi có `app/google-services.json`); compileSdk/targetSdk `37`; minSdk `26`; Java/JVM target `17`. Lint `lintDebug` 0 error, 30 warning (chủ yếu newer-version/thiếu app icon).
 - UI: Compose BOM `2024.12.01` (`material3`, `material-icons-core`), `activity-compose:1.9.3`, `lifecycle-runtime-ktx/runtime-compose/viewmodel-ktx/viewmodel-compose/process:2.8.7`, `navigation-compose:2.8.5`.
 - Coroutines: `kotlinx-coroutines-android:1.9.0`.
 - DI: `hilt-android:2.54`, KSP `hilt-compiler:2.54`, `hilt-navigation-compose:1.2.0`.
