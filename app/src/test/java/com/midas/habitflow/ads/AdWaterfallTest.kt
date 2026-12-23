@@ -10,25 +10,24 @@ class AdWaterfallTest {
 
     @Test
     fun `unit ids parse csv trims blanks and dedupes`() {
-        val ids = AdUnitCatalog.parseUnitIds(" unit-1 , ,unit-2,unit-1 ", AdUnitCatalog.TEST_BANNER)
+        val ids = AdUnitCatalog.parseUnitIds(" unit-1 , ,unit-2,unit-1 ", AdUnitCatalog.TEST_NATIVE)
         assertEquals(listOf("unit-1", "unit-2"), ids)
     }
 
     @Test
     fun `blank unit ids fall back to admob test units`() {
         val defaults = AppFlags.defaults
-        assertEquals(listOf(AdUnitCatalog.TEST_BANNER), AdUnitCatalog.bannerUnitIds(defaults))
         assertEquals(listOf(AdUnitCatalog.TEST_NATIVE), AdUnitCatalog.nativeUnitIds(defaults))
         assertEquals(AdUnitCatalog.TEST_INTERSTITIAL, AdUnitCatalog.interstitialUnitId(defaults))
-        assertEquals("test", AdUnitCatalog.unitSource(defaults.admobBannerUnitIds))
+        assertEquals("test", AdUnitCatalog.unitSource(defaults.admobNativeUnitIds))
     }
 
     @Test
     fun `configured unit ids are used in order and marked as rc`() {
-        val flags = AppFlags(admobBannerUnitIds = "unit-1,unit-2", admobInterstitialUnitId = "inter-1")
-        assertEquals(listOf("unit-1", "unit-2"), AdUnitCatalog.bannerUnitIds(flags))
+        val flags = AppFlags(admobNativeUnitIds = "unit-1,unit-2", admobInterstitialUnitId = "inter-1")
+        assertEquals(listOf("unit-1", "unit-2"), AdUnitCatalog.nativeUnitIds(flags))
         assertEquals("inter-1", AdUnitCatalog.interstitialUnitId(flags))
-        assertEquals("rc", AdUnitCatalog.unitSource(flags.admobBannerUnitIds))
+        assertEquals("rc", AdUnitCatalog.unitSource(flags.admobNativeUnitIds))
     }
 
     @Test

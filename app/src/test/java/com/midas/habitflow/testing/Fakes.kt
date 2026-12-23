@@ -268,16 +268,8 @@ class FakeDebugAdOverrides(
         state.value = state.value.copy(adsEnabled = value)
     }
 
-    override suspend fun setBannerHomeEnabled(value: Boolean?) {
-        state.value = state.value.copy(bannerHomeEnabled = value)
-    }
-
-    override suspend fun setBannerInsightsEnabled(value: Boolean?) {
-        state.value = state.value.copy(bannerInsightsEnabled = value)
-    }
-
-    override suspend fun setNativeInsightsEnabled(value: Boolean?) {
-        state.value = state.value.copy(nativeInsightsEnabled = value)
+    override suspend fun setNativeHomeEnabled(value: Boolean?) {
+        state.value = state.value.copy(nativeHomeEnabled = value)
     }
 
     override suspend fun clear() {

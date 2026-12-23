@@ -28,7 +28,7 @@ class NativeAdPolicyTest {
     @Test
     fun `hides when ads or native flag is disabled`() {
         assertEquals(NativeAdDecision.Hide("disabled"), decide(flags = AppFlags(adsEnabled = false)))
-        assertEquals(NativeAdDecision.Hide("disabled"), decide(flags = AppFlags(nativeInsightsEnabled = false)))
+        assertEquals(NativeAdDecision.Hide("disabled"), decide(flags = AppFlags(nativeHomeEnabled = false)))
     }
 
     @Test

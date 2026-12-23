@@ -18,13 +18,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.lang.reflect.Proxy
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class NativeInsightsViewModelTest {
+class HomeCollapseAdViewModelTest {
 
     @get:Rule
     val dispatcherRule = MainDispatcherRule()
@@ -43,7 +44,7 @@ class NativeInsightsViewModelTest {
     }
 
     private class Harness(
-        val viewModel: NativeInsightsViewModel,
+        val viewModel: HomeCollapseAdViewModel,
         val analytics: RecordingAnalyticsTracker,
         val flags: FakeFeatureFlagRepository,
         val paywall: FakePaywallRepository,
@@ -64,7 +65,7 @@ class NativeInsightsViewModelTest {
         val paywallRepo = FakePaywallRepository(initialPremium = premium)
         val consent = FakeAdConsentGate(initialStatus = consentStatus)
         val clock = FakeAdClock()
-        val viewModel = NativeInsightsViewModel(
+        val viewModel = HomeCollapseAdViewModel(
             featureFlagRepository = flagRepo,
             paywallRepository = paywallRepo,
             consentGate = consent,
@@ -79,20 +80,18 @@ class NativeInsightsViewModelTest {
     }
 
     @Test
-    fun `loads native ad on resume and logs lifecycle events`() = runTest(dispatcherRule.testDispatcher) {
+    fun `loads large ad when home becomes visible and logs lifecycle events`() = runTest(dispatcherRule.testDispatcher) {
         val h = createHarness()
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
-        assertFalse(h.viewModel.decided.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertTrue(h.viewModel.decided.value)
-        assertTrue(h.viewModel.state.value is NativeInsightsState.Ready)
+        assertTrue(h.viewModel.state.value is HomeCollapseAdState.Large)
         assertEquals(listOf(AdUnitCatalog.TEST_NATIVE), h.source.calls)
 
         val requested = h.analytics.eventsNamed("ad_requested").single()
         assertEquals("native", requested.params["ad_format"])
-        assertEquals("insights_native", requested.params["placement"])
+        assertEquals("home_collapse", requested.params["placement"])
         assertEquals("admob", requested.params["network"])
         assertEquals(0, requested.params["unit_index"])
         assertEquals("test", requested.params["unit_source"])
@@ -114,15 +113,53 @@ class NativeInsightsViewModelTest {
     }
 
     @Test
+    fun `collapse moves the same ad into the small strip without reloading`() = runTest(dispatcherRule.testDispatcher) {
+        val h = createHarness()
+        h.viewModel.onHomeVisible()
+        val largeAd = (h.viewModel.state.value as HomeCollapseAdState.Large).ad
+
+        h.viewModel.collapse()
+
+        val small = h.viewModel.state.value as HomeCollapseAdState.Small
+        assertSame(largeAd, small.ad)
+        assertEquals(1, h.source.calls.size)
+        assertEquals(1, h.analytics.eventsNamed("ad_requested").size)
+        assertEquals(1, h.analytics.eventsNamed("ad_loaded").size)
+
+        h.viewModel.collapse()
+        val afterSecondCollapse = h.viewModel.state.value as HomeCollapseAdState.Small
+        assertSame(largeAd, afterSecondCollapse.ad)
+        assertEquals(1, h.source.calls.size)
+    }
+
+    @Test
+    fun `leaving home destroys the ad and returning loads a fresh one`() = runTest(dispatcherRule.testDispatcher) {
+        var destroyed = false
+        val source = FakeNativeSource { _, _ -> Result.success(fakeAd { destroyed = true }) }
+        val h = createHarness(source = source)
+        h.viewModel.onHomeVisible()
+        val firstAd = (h.viewModel.state.value as HomeCollapseAdState.Large).ad
+
+        h.viewModel.onHomeHidden()
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
+        assertTrue(destroyed)
+
+        h.viewModel.onHomeVisible()
+        val second = h.viewModel.state.value as HomeCollapseAdState.Large
+        assertEquals(2, source.calls.size)
+        assertTrue(second.ad !== firstAd)
+    }
+
+    @Test
     fun `waterfall tries the next native unit after a failure`() = runTest(dispatcherRule.testDispatcher) {
         val source = FakeNativeSource { unitId, _ ->
             if (unitId == "n1") Result.failure(AdAttemptFailure("load", "3")) else Result.success(fakeAd())
         }
         val h = createHarness(flags = AppFlags(admobNativeUnitIds = "n1,n2"), source = source)
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertTrue(h.viewModel.state.value is NativeInsightsState.Ready)
+        assertTrue(h.viewModel.state.value is HomeCollapseAdState.Large)
         assertEquals(listOf("n1", "n2"), source.calls)
         val loaded = h.analytics.eventsNamed("ad_loaded").single()
         assertEquals(1, loaded.params["unit_index"])
@@ -130,53 +167,54 @@ class NativeInsightsViewModelTest {
     }
 
     @Test
-    fun `fails without retry and logs ad_failed when source fails`() = runTest(dispatcherRule.testDispatcher) {
+    fun `fails without retry hides the slot and logs ad_failed`() = runTest(dispatcherRule.testDispatcher) {
         val source = FakeNativeSource { _, _ -> Result.failure(AdAttemptFailure("load", "3")) }
         val h = createHarness(source = source)
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertEquals(NativeInsightsState.Failed, h.viewModel.state.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertEquals(1, source.calls.size)
         val failed = h.analytics.eventsNamed("ad_failed").single()
         assertEquals("load", failed.params["stage"])
         assertEquals("3", failed.params["error_code"])
         assertEquals("native", failed.params["ad_format"])
-        assertEquals("insights_native", failed.params["placement"])
+        assertEquals("home_collapse", failed.params["placement"])
     }
 
     @Test
-    fun `times out slow native load and marks failed`() = runTest(dispatcherRule.testDispatcher) {
+    fun `times out slow native load and hides the slot`() = runTest(dispatcherRule.testDispatcher) {
         val source = FakeNativeSource { _, _ ->
             delay(60_000L)
             Result.success(fakeAd())
         }
         val h = createHarness(source = source)
 
-        h.viewModel.onResume()
-        assertEquals(NativeInsightsState.Loading, h.viewModel.state.value)
+        h.viewModel.onHomeVisible()
+        h.viewModel.onHomeVisible()
+        assertEquals(HomeCollapseAdState.Loading, h.viewModel.state.value)
+        assertEquals(1, source.calls.size)
 
-        advanceTimeBy(AppFlags.defaults.bannerFailTimeoutMs + 1L)
+        advanceTimeBy(AppFlags.defaults.adLoadTimeoutMs + 1L)
         runCurrent()
 
-        assertEquals(NativeInsightsState.Failed, h.viewModel.state.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         val failed = h.analytics.eventsNamed("ad_failed").single()
         assertEquals("timeout", failed.params["stage"])
         assertEquals("timeout", failed.params["error_code"])
     }
 
     @Test
-    fun `hides native and logs skip when flag disabled`() = runTest(dispatcherRule.testDispatcher) {
-        val h = createHarness(flags = AppFlags(nativeInsightsEnabled = false))
+    fun `hides and logs skip when native home flag is disabled`() = runTest(dispatcherRule.testDispatcher) {
+        val h = createHarness(flags = AppFlags(nativeHomeEnabled = false))
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
-        assertTrue(h.viewModel.decided.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertTrue(h.source.calls.isEmpty())
         val skip = h.analytics.eventsNamed("ad_skipped").single()
         assertEquals("native", skip.params["ad_format"])
-        assertEquals("insights_native", skip.params["placement"])
+        assertEquals("home_collapse", skip.params["placement"])
         assertEquals("disabled", skip.params["reason"])
     }
 
@@ -184,65 +222,102 @@ class NativeInsightsViewModelTest {
     fun `does not log skip while consent is pending and loads once allowed`() = runTest(dispatcherRule.testDispatcher) {
         val h = createHarness(consentStatus = AdConsentStatus.NOT_STARTED)
 
-        h.viewModel.onResume()
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
+        h.viewModel.onHomeVisible()
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertTrue(h.source.calls.isEmpty())
         assertTrue(h.analytics.eventsNamed("ad_skipped").isEmpty())
 
         h.consent.statusState.value = AdConsentStatus.ALLOWED
 
-        assertTrue(h.viewModel.state.value is NativeInsightsState.Ready)
+        assertTrue(h.viewModel.state.value is HomeCollapseAdState.Large)
         assertEquals(1, h.source.calls.size)
     }
 
     @Test
-    fun `hides native for premium users`() = runTest(dispatcherRule.testDispatcher) {
+    fun `hides for premium users`() = runTest(dispatcherRule.testDispatcher) {
         val h = createHarness(premium = true)
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertTrue(h.source.calls.isEmpty())
         assertEquals("premium", h.analytics.eventsNamed("ad_skipped").single().params["reason"])
     }
 
     @Test
-    fun `hides native when offline`() = runTest(dispatcherRule.testDispatcher) {
+    fun `going premium mid-session destroys the shown ad and hides the slot`() = runTest(dispatcherRule.testDispatcher) {
+        var destroyed = false
+        val source = FakeNativeSource { _, _ -> Result.success(fakeAd { destroyed = true }) }
+        val h = createHarness(source = source)
+        h.viewModel.onHomeVisible()
+        assertTrue(h.viewModel.state.value is HomeCollapseAdState.Large)
+
+        h.paywall.premiumState.value = true
+        runCurrent()
+
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
+        assertTrue(destroyed)
+        assertEquals("premium", h.analytics.eventsNamed("ad_skipped").single().params["reason"])
+    }
+
+    @Test
+    fun `hides when offline`() = runTest(dispatcherRule.testDispatcher) {
         val h = createHarness(online = false)
 
-        h.viewModel.onResume()
+        h.viewModel.onHomeVisible()
 
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertTrue(h.source.calls.isEmpty())
         assertEquals("offline", h.analytics.eventsNamed("ad_skipped").single().params["reason"])
     }
 
     @Test
-    fun `keeps loaded ad across pause and reloads after ttl`() = runTest(dispatcherRule.testDispatcher) {
+    fun `reloads on the configured gap and keeps the loading skeleton at least the minimum duration`() =
+        runTest(dispatcherRule.testDispatcher) {
+            var firstDestroyed = false
+            var call = 0
+            val source = FakeNativeSource { _, _ ->
+                call++
+                if (call == 1) Result.success(fakeAd { firstDestroyed = true }) else Result.success(fakeAd())
+            }
+            val h = createHarness(flags = AppFlags(nativeHomeReloadGapSec = 15), source = source)
+
+            h.viewModel.onHomeVisible()
+            val firstAd = (h.viewModel.state.value as HomeCollapseAdState.Large).ad
+            assertFalse(firstDestroyed)
+
+            advanceTimeBy(15_000L)
+            runCurrent()
+
+            assertEquals(HomeCollapseAdState.Loading, h.viewModel.state.value)
+            assertTrue(firstDestroyed)
+            assertEquals(2, source.calls.size)
+
+            advanceTimeBy(HomeCollapseAdViewModel.MIN_RELOAD_SHIMMER_MS - 1L)
+            runCurrent()
+            assertEquals(HomeCollapseAdState.Loading, h.viewModel.state.value)
+
+            advanceTimeBy(2L)
+            runCurrent()
+            val reloaded = h.viewModel.state.value as HomeCollapseAdState.Large
+            assertTrue(reloaded.ad !== firstAd)
+            assertEquals(2, h.analytics.eventsNamed("ad_requested").size)
+            assertEquals(2, h.analytics.eventsNamed("ad_loaded").size)
+
+            // Stop the next timer so the test scheduler can go idle.
+            h.viewModel.onHomeHidden()
+        }
+
+    @Test
+    fun `does not reload on a timer when the reload gap is zero`() = runTest(dispatcherRule.testDispatcher) {
         val h = createHarness()
-        h.viewModel.onResume()
-        assertTrue(h.viewModel.state.value is NativeInsightsState.Ready)
-        val firstAd = (h.viewModel.state.value as NativeInsightsState.Ready).ad
 
-        h.viewModel.onPause()
-        val afterPause = h.viewModel.state.value
-        assertTrue(afterPause is NativeInsightsState.Ready)
-        assertTrue((afterPause as NativeInsightsState.Ready).ad === firstAd)
+        h.viewModel.onHomeVisible()
+        advanceTimeBy(60_000L)
+        runCurrent()
 
-        h.clock.now += 1000L
-        h.viewModel.onResume()
+        assertTrue(h.viewModel.state.value is HomeCollapseAdState.Large)
         assertEquals(1, h.source.calls.size)
-        val afterFastResume = h.viewModel.state.value
-        assertTrue(afterFastResume is NativeInsightsState.Ready)
-        assertTrue((afterFastResume as NativeInsightsState.Ready).ad === firstAd)
-
-        h.viewModel.onPause()
-        h.clock.now += NativeInsightsViewModel.TTL_MS
-        h.viewModel.onResume()
-        assertEquals(2, h.source.calls.size)
-        val reloaded = h.viewModel.state.value
-        assertTrue(reloaded is NativeInsightsState.Ready)
-        assertTrue((reloaded as NativeInsightsState.Ready).ad !== firstAd)
     }
 
     @Test
@@ -253,14 +328,13 @@ class NativeInsightsViewModelTest {
         }
         val h = createHarness(source = source)
 
-        h.viewModel.onResume()
-        assertEquals(NativeInsightsState.Loading, h.viewModel.state.value)
+        h.viewModel.onHomeVisible()
+        assertEquals(HomeCollapseAdState.Loading, h.viewModel.state.value)
 
-        h.viewModel.onScreenDisposed()
+        h.viewModel.onHomeHidden()
         advanceUntilIdle()
 
-        assertEquals(NativeInsightsState.Idle, h.viewModel.state.value)
-        assertFalse(h.viewModel.decided.value)
+        assertEquals(HomeCollapseAdState.Hidden, h.viewModel.state.value)
         assertTrue(h.analytics.eventsNamed("ad_failed").isEmpty())
         assertTrue(h.analytics.eventsNamed("ad_loaded").isEmpty())
     }
@@ -270,16 +344,20 @@ class NativeInsightsViewModelTest {
     }
 
     private companion object {
-        fun fakeAd(): NativeAd = Proxy.newProxyInstance(
+        fun fakeAd(onDestroy: () -> Unit = {}): NativeAd = Proxy.newProxyInstance(
             NativeAd::class.java.classLoader,
             arrayOf(NativeAd::class.java),
         ) { _, method, _ ->
-            when (method.returnType) {
-                Boolean::class.javaPrimitiveType -> false
-                Int::class.javaPrimitiveType -> 0
-                Long::class.javaPrimitiveType -> 0L
-                Double::class.javaPrimitiveType -> 0.0
-                Float::class.javaPrimitiveType -> 0f
+            when {
+                method.name == "destroy" -> {
+                    onDestroy()
+                    null
+                }
+                method.returnType == Boolean::class.javaPrimitiveType -> false
+                method.returnType == Int::class.javaPrimitiveType -> 0
+                method.returnType == Long::class.javaPrimitiveType -> 0L
+                method.returnType == Double::class.javaPrimitiveType -> 0.0
+                method.returnType == Float::class.javaPrimitiveType -> 0f
                 else -> null
             }
         } as NativeAd

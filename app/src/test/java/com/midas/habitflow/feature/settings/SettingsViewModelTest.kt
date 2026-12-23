@@ -152,14 +152,10 @@ class SettingsViewModelTest {
             initialPrivacyRequired = true,
         )
         val debugOverrides = FakeDebugAdOverrides(
-            DebugOverrideState(adsEnabled = false, bannerHomeEnabled = false),
+            DebugOverrideState(adsEnabled = false, nativeHomeEnabled = false),
         )
         val f = fixture(
-            flags = AppFlags(
-                bannerHomeEnabled = true,
-                bannerInsightsEnabled = false,
-                nativeInsightsEnabled = false,
-            ),
+            flags = AppFlags(nativeHomeEnabled = true),
             consentGate = consentGate,
             debugOverrides = debugOverrides,
         )
@@ -168,9 +164,7 @@ class SettingsViewModelTest {
 
         assertEquals(AdConsentStatus.DENIED, state.consentStatus)
         assertTrue(state.privacyOptionsRequired)
-        assertFalse(state.bannerHomeEnabled)
-        assertFalse(state.bannerInsightsEnabled)
-        assertFalse(state.nativeInsightsEnabled)
+        assertFalse(state.nativeHomeEnabled)
         assertEquals("test", state.adUnitSource)
         assertTrue(state.debugOverrides.isActive)
 
@@ -178,17 +172,17 @@ class SettingsViewModelTest {
         f.viewModel.clearAdOverrides()
         val cleared = f.viewModel.uiState.first { !it.debugOverrides.isActive }
         assertTrue(cleared.adsEnabled)
+        assertTrue(cleared.nativeHomeEnabled)
 
-        f.viewModel.clearAdOverrides()
-        f.viewModel.setBannerInsightsOverride(true)
-        val toggled = f.viewModel.uiState.first { it.bannerInsightsEnabled }
-        assertTrue(toggled.bannerInsightsEnabled)
+        f.viewModel.setNativeHomeOverride(false)
+        val toggled = f.viewModel.uiState.first { !it.nativeHomeEnabled }
+        assertFalse(toggled.nativeHomeEnabled)
         job.cancel()
     }
 
     @Test
     fun `ad unit source reports rc when any unit id is configured`() = runTest {
-        val f = fixture(flags = AppFlags(admobBannerUnitIds = "ca-app-pub-1/2"))
+        val f = fixture(flags = AppFlags(admobNativeUnitIds = "ca-app-pub-1/2"))
         val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.viewModel.uiState.collect { } }
 
         val state = f.viewModel.uiState.first { it.planId != null }

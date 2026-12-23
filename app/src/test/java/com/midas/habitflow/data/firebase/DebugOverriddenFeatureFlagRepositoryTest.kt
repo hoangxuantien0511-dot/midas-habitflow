@@ -17,19 +17,22 @@ class DebugOverriddenFeatureFlagRepositoryTest {
     fun `apply overrides only replaces non null fields`() {
         val flags = AppFlags(
             adsEnabled = true,
-            bannerHomeEnabled = true,
-            bannerInsightsEnabled = true,
-            nativeInsightsEnabled = true,
+            nativeHomeEnabled = true,
         )
         val result = DebugOverriddenFeatureFlagRepository.applyOverrides(
             flags,
-            DebugOverrideState(adsEnabled = false, bannerInsightsEnabled = false),
+            DebugOverrideState(adsEnabled = false),
         )
         assertFalse(result.adsEnabled)
-        assertTrue(result.bannerHomeEnabled)
-        assertFalse(result.bannerInsightsEnabled)
-        assertTrue(result.nativeInsightsEnabled)
-        assertEquals(flags.copy(adsEnabled = false, bannerInsightsEnabled = false), result)
+        assertTrue(result.nativeHomeEnabled)
+        assertEquals(flags.copy(adsEnabled = false), result)
+
+        val nativeOff = DebugOverriddenFeatureFlagRepository.applyOverrides(
+            flags,
+            DebugOverrideState(nativeHomeEnabled = false),
+        )
+        assertTrue(nativeOff.adsEnabled)
+        assertFalse(nativeOff.nativeHomeEnabled)
     }
 
     @Test
@@ -39,18 +42,17 @@ class DebugOverriddenFeatureFlagRepositoryTest {
         val repository = DebugOverriddenFeatureFlagRepository(delegate, overrides)
 
         assertTrue(repository.flags.first().adsEnabled)
-        assertTrue(repository.flags.first().bannerHomeEnabled)
+        assertTrue(repository.flags.first().nativeHomeEnabled)
 
         overrides.setAdsEnabled(false)
-        overrides.setBannerHomeEnabled(false)
+        overrides.setNativeHomeEnabled(false)
         val overridden = repository.flags.first { !it.adsEnabled }
         assertFalse(overridden.adsEnabled)
-        assertFalse(overridden.bannerHomeEnabled)
-        assertTrue(overridden.bannerInsightsEnabled)
+        assertFalse(overridden.nativeHomeEnabled)
 
         overrides.clear()
         val cleared = repository.flags.first { it.adsEnabled }
-        assertTrue(cleared.bannerHomeEnabled)
+        assertTrue(cleared.nativeHomeEnabled)
         assertTrue(repository.flags.first().adsEnabled)
     }
 

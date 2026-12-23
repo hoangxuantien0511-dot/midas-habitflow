@@ -42,7 +42,7 @@ class PaywallViewModelTest {
     )
 
     private fun TestScope.createFixture(
-        placement: String = "home_banner",
+        placement: String = "home_header",
         flags: AppFlags = AppFlags.defaults,
         premium: Boolean = false,
     ): Fixture {
@@ -125,7 +125,7 @@ class PaywallViewModelTest {
         val completed = f.analytics.eventsNamed("purchase_mock_completed").single()
         assertEquals("weekly", completed.params["plan_id"])
         assertEquals("$4.99/week", completed.params["price"])
-        assertEquals("home_banner", completed.params["placement"])
+        assertEquals("home_header", completed.params["placement"])
         assertEquals("control", completed.params["experiment_variant"])
     }
 
@@ -144,7 +144,7 @@ class PaywallViewModelTest {
         assertTrue(f.viewModel.uiState.value.finished)
         val cancelled = f.analytics.eventsNamed("purchase_mock_cancelled").single()
         assertEquals("annual", cancelled.params["plan_id"])
-        assertEquals("home_banner", cancelled.params["placement"])
+        assertEquals("home_header", cancelled.params["placement"])
         val dismissed = f.analytics.eventsNamed("paywall_dismissed").single()
         assertEquals("back", dismissed.params["dismiss_method"])
 

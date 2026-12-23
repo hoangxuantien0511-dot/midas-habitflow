@@ -11,7 +11,7 @@ class RemoteConfigCacheTest {
         val values = mapOf(
             "paywall_annual_price" to "$29.99/year",
             "ad_network_priority" to "admob,unity",
-            "admob_banner_unit_ids" to "ca-app-pub-1/2,ca-app-pub-3/4",
+            "admob_native_unit_ids" to "ca-app-pub-1/2,ca-app-pub-3/4",
             "ads_enabled" to "false",
             "onboarding_steps_enabled" to "goal,habits",
             "weird" to "a:b\nc",
