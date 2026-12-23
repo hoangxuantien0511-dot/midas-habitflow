@@ -59,4 +59,27 @@ class DataStoreUserPreferencesRepositoryTest {
         assertFalse(repository.onboardingCompleted.first())
         assertEquals(false, dataStore.data.first()[PreferenceKeys.ONBOARDING_COMPLETED])
     }
+
+    @Test
+    fun soft_prompt_and_last_interstitial_persist_round_trip() = runBlocking {
+        assertFalse(repository.paywallSoftPromptShown.first())
+        assertEquals(null, repository.lastInterstitialShownAt.first())
+
+        repository.setPaywallSoftPromptShown(true)
+        repository.setLastInterstitialShownAt(1_700_000_000_000L)
+
+        assertTrue(repository.paywallSoftPromptShown.first())
+        assertEquals(1_700_000_000_000L, repository.lastInterstitialShownAt.first())
+        assertEquals(true, dataStore.data.first()[PreferenceKeys.PAYWALL_SOFT_PROMPT_SHOWN])
+        assertEquals(
+            1_700_000_000_000L,
+            dataStore.data.first()[PreferenceKeys.LAST_INTERSTITIAL_SHOWN_AT],
+        )
+
+        repository.setPaywallSoftPromptShown(false)
+        repository.setLastInterstitialShownAt(1_700_000_777_000L)
+
+        assertFalse(repository.paywallSoftPromptShown.first())
+        assertEquals(1_700_000_777_000L, repository.lastInterstitialShownAt.first())
+    }
 }

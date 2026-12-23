@@ -13,6 +13,7 @@ import com.midas.habitflow.domain.repository.ClockStateRepository
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
+import com.midas.habitflow.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -194,6 +195,32 @@ class FakeFeatureFlagRepository(
 
     fun set(flags: AppFlags) {
         state.value = flags
+    }
+}
+
+class FakeUserPreferencesRepository(
+    initialOnboardingCompleted: Boolean = true,
+    initialSoftPromptShown: Boolean = false,
+    initialLastInterstitialShownAt: Long? = null,
+) : UserPreferencesRepository {
+    private val onboarding = MutableStateFlow(initialOnboardingCompleted)
+    private val softPromptShown = MutableStateFlow(initialSoftPromptShown)
+    private val lastInterstitial = MutableStateFlow(initialLastInterstitialShownAt)
+
+    override val onboardingCompleted: Flow<Boolean> = onboarding
+    override val paywallSoftPromptShown: Flow<Boolean> = softPromptShown
+    override val lastInterstitialShownAt: Flow<Long?> = lastInterstitial
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) {
+        onboarding.value = completed
+    }
+
+    override suspend fun setPaywallSoftPromptShown(shown: Boolean) {
+        softPromptShown.value = shown
+    }
+
+    override suspend fun setLastInterstitialShownAt(epochMillis: Long) {
+        lastInterstitial.value = epochMillis
     }
 }
 
