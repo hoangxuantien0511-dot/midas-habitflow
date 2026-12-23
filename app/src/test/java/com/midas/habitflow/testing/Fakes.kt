@@ -24,6 +24,7 @@ class FakeHabitRepository : HabitRepository {
     private val state = MutableStateFlow<List<Habit>>(emptyList())
     private var nextId = 1L
     var failInserts: Boolean = false
+    var failUpdates: Boolean = false
 
     override fun observeAll(): Flow<List<Habit>> = state
 
@@ -40,6 +41,7 @@ class FakeHabitRepository : HabitRepository {
     }
 
     override suspend fun update(habit: Habit) {
+        if (failUpdates) error("update failed")
         state.value = state.value.map { if (it.id == habit.id) habit else it }
     }
 
