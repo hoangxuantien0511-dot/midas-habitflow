@@ -1,0 +1,15 @@
+.tools/
+Android-AI-App-Factory-v2.0/
+*.pdf
+.gradle/
+.idea/
+**/build/
+local.properties
+**/google-services.json
+*.jks
+*.keystore
+*.log
+.kotlin/
+*.hprof
+*.iml
+captures/
