@@ -23,6 +23,8 @@ val HabitFlowLightColors = lightColorScheme(
     onPrimaryContainer = Pine,
     secondary = Amber,
     onSecondary = Ink,
+    secondaryContainer = Color(0xFFD5F0DB),
+    onSecondaryContainer = Pine,
     tertiary = Mint,
     onTertiary = Pine,
     background = Color(0xFFF5F6F0),
@@ -31,6 +33,11 @@ val HabitFlowLightColors = lightColorScheme(
     onSurface = Ink,
     surfaceVariant = Color(0xFFE5EEE6),
     onSurfaceVariant = Color(0xFF52645E),
+    surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF9FAF7),
+    surfaceContainer = Color(0xFFF1F4EF),
+    surfaceContainerHigh = Color(0xFFE9EFEA),
+    surfaceContainerHighest = Color(0xFFE2EAE5),
 )
 
 val HabitFlowDarkColors = darkColorScheme(
@@ -40,6 +47,8 @@ val HabitFlowDarkColors = darkColorScheme(
     onPrimaryContainer = Mint,
     secondary = Amber,
     onSecondary = Ink,
+    secondaryContainer = Color(0xFF1F4A3B),
+    onSecondaryContainer = Mint,
     tertiary = Mint,
     onTertiary = Pine,
     background = Color(0xFF0F1916),
@@ -48,6 +57,11 @@ val HabitFlowDarkColors = darkColorScheme(
     onSurface = Color.White,
     surfaceVariant = Color(0xFF334B40),
     onSurfaceVariant = Color(0xFFC8D6CE),
+    surfaceContainerLowest = Color(0xFF0B1412),
+    surfaceContainerLow = Color(0xFF141F1B),
+    surfaceContainer = Color(0xFF1A2722),
+    surfaceContainerHigh = Color(0xFF22322B),
+    surfaceContainerHighest = Color(0xFF2C4037),
 )
 
 val HabitFlowTypography = Typography(

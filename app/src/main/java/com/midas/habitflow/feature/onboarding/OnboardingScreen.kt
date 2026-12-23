@@ -1,0 +1,354 @@
+package com.midas.habitflow.feature.onboarding
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.domain.usecase.CreateHabitUseCase
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun OnboardingScreen(
+    modifier: Modifier = Modifier,
+    viewModel: OnboardingViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var customInput by rememberSaveable { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        viewModel.restartIfFinished()
+    }
+
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ProgressDots(step = state.step, modifier = Modifier.weight(1f))
+                TextButton(onClick = viewModel::skip, enabled = !state.submitting) {
+                    Text("Skip")
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 16.dp),
+            ) {
+                when (state.step) {
+                    0 -> GoalStep(
+                        selectedGoal = state.goal,
+                        onSelectGoal = viewModel::selectGoal,
+                    )
+                    1 -> HabitsStep(
+                        state = state,
+                        customInput = customInput,
+                        onCustomInputChange = { if (it.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH) customInput = it },
+                        onAddCustom = {
+                            val trimmed = customInput.trim()
+                            val canAdd = trimmed.isNotEmpty() &&
+                                trimmed.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH &&
+                                state.selected.none { it.name.equals(trimmed, ignoreCase = true) } &&
+                                state.selected.size < state.maxHabits
+                            viewModel.addCustom(customInput)
+                            if (canAdd) customInput = ""
+                        },
+                        onToggleQuickPick = viewModel::toggleQuickPick,
+                        onRemove = viewModel::removeSelected,
+                    )
+                    else -> ReadyStep(state = state)
+                }
+            }
+
+            state.message?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (state.step > 0) {
+                    TextButton(
+                        onClick = viewModel::back,
+                        enabled = !state.submitting,
+                        modifier = Modifier.heightIn(min = 56.dp),
+                    ) {
+                        Text("Back")
+                    }
+                }
+                Button(
+                    onClick = {
+                        if (state.step < OnboardingViewModel.LAST_STEP) viewModel.next() else viewModel.finish()
+                    },
+                    enabled = !state.submitting && (state.step != 1 || state.selected.isNotEmpty()),
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(18.dp),
+                ) {
+                    Text(
+                        text = if (state.step < OnboardingViewModel.LAST_STEP) "Continue" else "Start my streak",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressDots(step: Int, modifier: Modifier = Modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        repeat(OnboardingViewModel.LAST_STEP + 1) { index ->
+            Box(
+                modifier = Modifier
+                    .height(8.dp)
+                    .size(width = if (index == step) 28.dp else 8.dp, height = 8.dp)
+                    .background(
+                        color = if (index <= step) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant,
+                        shape = CircleShape,
+                    ),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GoalStep(
+    selectedGoal: String?,
+    onSelectGoal: (String) -> Unit,
+) {
+    Text(
+        text = "Small habits, big momentum.",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        text = "Pick one goal so we can keep things simple. You can change your mind anytime.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 10.dp, bottom = 24.dp),
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OnboardingViewModel.GOALS.forEach { (id, label) ->
+            FilterChip(
+                selected = selectedGoal == id,
+                onClick = { onSelectGoal(id) },
+                label = { Text(label, fontSize = 15.sp) },
+                leadingIcon = if (selectedGoal == id) {
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HabitsStep(
+    state: OnboardingUiState,
+    customInput: String,
+    onCustomInputChange: (String) -> Unit,
+    onAddCustom: () -> Unit,
+    onToggleQuickPick: (String) -> Unit,
+    onRemove: (String) -> Unit,
+) {
+    Text(
+        text = "Pick your first habits",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        text = "Start tiny. Pick up to ${state.maxHabits} on the Free plan, or write your own.",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        OnboardingViewModel.QUICK_PICKS.forEach { name ->
+            val selected = state.selected.any { it.name.equals(name, ignoreCase = true) }
+            FilterChip(
+                selected = selected,
+                onClick = { onToggleQuickPick(name) },
+                label = { Text(name) },
+                leadingIcon = if (selected) {
+                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
+        }
+    }
+
+    val customSelected = state.selected.filter { it.isCustom }
+    if (customSelected.isNotEmpty()) {
+        Text(
+            text = "Your own",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            customSelected.forEach { habit ->
+                FilterChip(
+                    selected = true,
+                    onClick = { onRemove(habit.name) },
+                    label = { Text(habit.name) },
+                    leadingIcon = {
+                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                )
+            }
+        }
+    }
+
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = customInput,
+            onValueChange = onCustomInputChange,
+            modifier = Modifier.weight(1f),
+            singleLine = true,
+            label = { Text("Write my own") },
+            supportingText = { Text("${customInput.length}/${CreateHabitUseCase.MAX_HABIT_NAME_LENGTH}") },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onAddCustom() }),
+        )
+        TextButton(
+            onClick = onAddCustom,
+            enabled = customInput.trim().isNotEmpty() && state.selected.size < state.maxHabits,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text("Add")
+        }
+    }
+}
+
+@Composable
+private fun ReadyStep(state: OnboardingUiState) {
+    Text(
+        text = "Ready for your first tiny win?",
+        style = MaterialTheme.typography.headlineMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Text(
+        text = "One tap a day is enough. Here's what we'll add to your Today list:",
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
+    )
+    if (state.selected.isEmpty()) {
+        Text(
+            text = "No habits selected yet — you can create one on the Today screen after you start.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            state.selected.forEach { habit ->
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.size(12.dp))
+                        Text(
+                            text = habit.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
