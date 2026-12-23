@@ -62,7 +62,7 @@ class OnboardingViewModel @Inject constructor(
         val current = _state.value
         val existing = current.selected.any { it.name.equals(name, ignoreCase = true) }
         if (existing) {
-            _state.update { s -> s.copy(selected = s.selected.filterNot { it.name.equals(name, ignoreCase = true) }) }
+            _state.update { s -> s.copy(selected = s.selected.filterNot { it.name.equals(name, ignoreCase = true) }, message = null) }
         } else {
             if (current.selected.size >= current.maxHabits) {
                 _state.update { it.copy(message = "You can pick up to ${it.maxHabits} habits for now.") }
