@@ -118,16 +118,18 @@ Dùng test IDs:
 
 ## 9. Exit criteria cho Phase 4 / Release
 
-- [ ] Toàn bộ unit test streak/timezone bắt buộc pass (TZ-01…TZ-20 hoặc tương đương).
-- [ ] Unit test domain/ViewModel/use case/flag/router pass.
-- [ ] Integration test Room/DataStore chính pass.
-- [ ] UI test flow chính pass trên emulator (hoặc ghi rõ test nào chưa chạy được + lý do).
-- [ ] Manual smoke: onboarding → tạo habit → check-in → undo → paywall mock → reset → cold launch ad (test ID) → offline → timezone change.
-- [ ] Không có crash/ANR trong smoke; launch ad không treo quá timeout.
-- [ ] `./gradlew assembleDebug` thành công; APK cài và chạy được trên emulator.
-- [ ] Lint không có lỗi nghiêm trọng (ghi lại warning còn lại).
-- [ ] Không có secret trong repo/diff; `git status` sạch sau commit.
-- [ ] Mọi mục chưa kiểm chứng được ghi rõ trong `docs/PROGRESS.md` (không che giấu).
+- [x] Toàn bộ unit test streak/timezone bắt buộc pass (TZ-01…TZ-20 hoặc tương đương).
+- [x] Unit test domain/ViewModel/use case/flag/router pass.
+- [x] Integration test Room/DataStore chính pass.
+- [x] UI test flow chính pass trên emulator (hoặc ghi rõ test nào chưa chạy được + lý do).
+- [x] Manual smoke: onboarding → tạo habit → check-in → undo → paywall mock → reset → cold launch ad (test ID) → offline → timezone change.
+- [x] Không có crash/ANR trong smoke; launch ad không treo quá timeout.
+- [x] `./gradlew assembleDebug` thành công; APK cài và chạy được trên emulator.
+- [x] Lint không có lỗi nghiêm trọng (ghi lại warning còn lại).
+- [x] Không có secret trong repo/diff; `git status` sạch sau commit.
+- [x] Mọi mục chưa kiểm chứng được ghi rõ trong `docs/PROGRESS.md` (không che giấu).
+
+**Kết quả Phase 4 (2026-12-23, chạy trên final tree):** `./gradlew testDebugUnitTest` → 113 pass, 0 failed; `./gradlew connectedDebugAndroidTest` → 9 pass trên Pixel_4 API 37, 0 failed (`HabitFlowDatabaseTest` 5, `DataStorePaywallRepositoryTest` 1, `DataStoreTest` 2, `HabitFlowUiTest` 1 flow chính: Skip onboarding → tạo habit → check-in → undo → check-in → Try Pro → Simulate purchase → Pro demo → recreate giữ state); `./gradlew lintDebug` → 0 error, 32 warning (29 version gợi ý, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26); `./gradlew assembleDebug` → BUILD SUCCESSFUL (20,271,224 bytes (~19.3 MiB)). Manual matrix chi tiết + giới hạn (Firebase thật, Unity fill, skipped-day bridge manual, TalkBack, thiết bị thật) ở `docs/PROGRESS.md` §14. Ghi chú: skipped-day bridge không tái hiện thủ công được trên emulator Play Store (không đổi được system clock) nên được chứng minh bằng unit test TZ-08/09/12/17 + Room integration test TZ-06..08; UI test tự động mới phủ flow chính, các nhánh flag/placement/analytics khác dựa trên unit test + manual.
 
 ## 10. Quản lý bug
 

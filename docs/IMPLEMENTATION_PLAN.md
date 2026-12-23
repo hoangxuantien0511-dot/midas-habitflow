@@ -10,7 +10,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 | **Phase 1** | Foundation & Domain: Gradle/Hilt/Room/DataStore, theme, domain model, streak engine + test | Build skeleton chạy; `testDebugUnitTest` pass cho TZ-01…TZ-20 và use case | Báo cáo + PO duyệt (có thể gộp với Phase 2 nếu PO đồng ý) |
 | **Phase 2** | Core UX: onboarding, home, tạo/xem/xóa/archive habit, check-in/undo, chi tiết habit, insights, settings | App chạy trên emulator: tạo habit → check-in → streak; UI test flow chính | **PO duyệt trước Phase 3** |
 | **Phase 3** | Monetization & Firebase: mock paywall, GMA Next-Gen init/preload/interstitial, multi-network router, Remote Config + Analytics + dev fallback | Ads test ID hiện khi cold launch; paywall mock hoạt động; flags bật/tắt; event log đúng | **DONE 2026-12-23 — PO duyệt trước Phase 4** |
-| **Phase 4** | QA & Hardening: full unit/integration/UI tests, manual matrix, timezone/bay, offline, accessibility, security review, bug fix | Test evidence; không còn blocker; APK debug ổn định | PO duyệt trước Phase 5 |
+| **Phase 4** | QA & Hardening: full unit/integration/UI tests, manual matrix, timezone/bay, offline, accessibility, security review, bug fix | Test evidence; không còn blocker; APK debug ổn định | **DONE 2026-12-23 — chờ PO duyệt trước Phase 5** |
 | **Phase 5** | Release & Submission: APK vào `dist/`, README hoàn chỉnh, product notes, secret scan, GitHub, quyền View Firebase, email nộp | Link repo, APK, product notes, xác nhận đã gửi | PO duyệt trước khi push/gửi |
 
 ## 2. Lịch trình đề xuất (3 ngày)
@@ -67,7 +67,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P2.4 Create Habit dialog + validation + free limit hook (`paywall/habit_limit`).
 - [x] P2.5 Habit detail: stats, calendar/history, rename/archive/delete; Insights; Settings.
 - [x] P2.6 ViewModel + UI state (StateFlow/`stateIn`); analytics events onboarding/habit/paywall.
-- [ ] P2.7 Compose UI tests tự động cho flow chính — dời sang Phase 4 (hiện kiểm chứng thủ công qua adb + dump UI).
+- [x] P2.7 Compose UI tests tự động cho flow chính — hoàn thành ở Phase 4 (`HabitFlowUiTest`, commit `68297cc`).
 - **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 62 pass; `connectedDebugAndroidTest` 7 pass trên Pixel_4; `lintDebug` 0 error/30 warning; `assembleDebug` OK; manual flow trên emulator (onboarding, check-in, create, free limit → paywall → mock purchase, detail/rename/archive/delete, insights, settings, reset onboarding/demo, dark mode). Chi tiết `docs/PROGRESS.md` §12.
 
 ### Phase 3 — Monetization & Firebase (DONE 2026-12-23 — chờ PO phê duyệt trước Phase 4)
@@ -79,12 +79,12 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P3.6 Test bật/tắt ads/paywall qua unit test; cold launch ad/offline/premium/refresh dev fallback kiểm chứng trên emulator; event log qua logcat; Firebase thật + Unity fill chưa kiểm chứng (thiếu `google-services.json`/game ID).
 - **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 88 pass (62 cũ + 26 mới: `RemoteConfigFlagsTest` 4, `AdNetworkRouterTest` 4, `LaunchAdCoordinatorTest` 13, `EvaluateSoftPromptUseCaseTest` 5); `connectedDebugAndroidTest` 8 pass trên Pixel_4; `lintDebug` 0 error/31 warning; `assembleDebug` OK. Chi tiết `docs/PROGRESS.md` §13.
 
-### Phase 4 — QA & Hardening
-- [ ] P4.1 Hoàn thiện unit/integration/UI tests + chạy thực tế.
-- [ ] P4.2 Manual matrix: timezone/bay, offline, dark mode, font scale, cold launch ×10, process death.
-- [ ] P4.3 Accessibility & bug fix.
-- [ ] P4.4 Security/code review + secret scan; lint; performance smoke.
-- **Kiểm chứng:** báo cáo test + danh sách bug còn mở; không còn blocker.
+### Phase 4 — QA & Hardening (DONE 2026-12-23 — chờ PO phê duyệt trước Phase 5)
+- [x] P4.1 Hoàn thiện unit/integration/UI tests + chạy thực tế: thêm `MainDispatcherRule`, `HomeViewModelTest` (9), `OnboardingViewModelTest` (7), `PaywallViewModelTest` (5), `SettingsViewModelTest` (4), `HabitFlowUiTest` (Compose end-to-end trên `MainActivity` thật).
+- [x] P4.2 Manual matrix trên `emulator-5554` (Pixel_4 API 37): timezone/bay Honolulu ↔ Kiritimati, offline/airplane, dark/light, font scale 200%, cold launch ×10, process death, xoay màn hình, 20 habit/perf smoke, reset demo.
+- [x] P4.3 Accessibility (touch target ≥48dp, content-desc, kiểm tra light/dark, font scale 200%) & bug fix: BF-01 message onboarding còn treo (`ae65bbb`), BF-02 thiếu launcher icon (`3cad673`).
+- [x] P4.4 Security/code review + secret scan (không có secret; chỉ AdMob test ID), lint, performance smoke (`gfxinfo` — 15.24% janky trên software GPU).
+- **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 113 pass (88 cũ + 25 mới); `connectedDebugAndroidTest` 9 pass trên Pixel_4 (8 cũ + `HabitFlowUiTest`); `lintDebug` 0 error/32 warning; `assembleDebug` OK (20,271,224 bytes (~19.3 MiB)). Không còn blocker; giới hạn chưa kiểm chứng: Firebase thật, Unity fill/mediation, skipped-day bridge manual (đã có unit + Room test), TalkBack, thiết bị thật, release/R8. Chi tiết `docs/PROGRESS.md` §14.
 
 ### Phase 5 — Release
 - [ ] P5.1 Product notes (`docs/PRODUCT_NOTES.md` hoặc mục trong README) + README hoàn chỉnh.

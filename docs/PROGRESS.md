@@ -259,3 +259,64 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - **Unity Ads fill** chưa kiểm chứng thật: chưa có game ID; `isConfigured=false` nên router bỏ qua; fallback Admob→Unity chỉ được chứng minh bằng unit test với fake source.
 - **Mediation adapter ngoài Google** chưa thêm (cần account/ad unit/mediation group thật).
 - **Compose UI test tự động** cho ads/paywall vẫn để Phase 4 (hiện kiểm chứng thủ công qua adb + dump UI + screenshot).
+
+## 14. Phase 4 — QA & Hardening (DONE 2026-12-23, chờ PO phê duyệt trước Phase 5)
+
+### 14.1 Đã làm
+
+- **Unit tests ViewModel + hạ tầng test:** thêm `MainDispatcherRule`; `HomeViewModelTest` (9 test: initial state/today, tạo habit, trùng tên, free limit → paywall `habit_limit` + consume, paywall disabled, toggle check-in/undo, toggle lỗi message thân thiện, soft prompt threshold, archive/delete); `OnboardingViewModelTest` (7 test: init flags/maxHabit, goal + quick-pick limit, addCustom validation, next/back, skip, finish tạo habit + event, restartIfFinished); `PaywallViewModelTest` (5 test: init event + placement, `weekly_first`, chọn plan + purchase delay 350ms + event, dismiss khi processing → cancelled, premium/restore); `SettingsViewModelTest` (4 test: state, resetDemo, resetOnboarding, refreshFlags dev fallback).
+- **Compose UI test (`HabitFlowUiTest`):** dùng `createEmptyComposeRule` + `ActivityScenario` trên `MainActivity` thật (tận dụng `ui-test-junit4:1.7.6` có sẵn trong Gradle cache; không cần Hilt test runner); reset DB `habitflow.db` + DataStore `datastore/` trước test; flow: Skip onboarding → empty state → tạo habit "Read 10 pages" → check-in → undo → check-in → Try Pro → Simulate purchase → "Pro demo" → `scenario.recreate()` → habit/Pro còn nguyên.
+- **Bug fixes:** BF-01 `OnboardingViewModel.toggleQuickPick` không xoá message giới hạn khi bỏ chọn → đã sửa (commit `ae65bbb`) + test; BF-02 thiếu launcher icon (lint `MissingApplicationIcon`) → thêm adaptive icon (`mipmap-anydpi-v26/ic_launcher.xml`, foreground vector, monochrome) + `android:icon`/`roundIcon` (commit `3cad673`).
+- **Manual matrix trên `emulator-5554` (Pixel_4 API 37, headless, GPU phần mềm swiftshader):** timezone/bay, offline/airplane, dark/light, font scale 200%, cold launch ×10, process death, xoay màn hình, 20 habit, accessibility, reset demo.
+- **Static/security:** lint, assembleDebug, secret scan, rà Manifest/code/dependency.
+
+### 14.2 Bằng chứng kiểm chứng (2026-12-23, chạy trong phiên)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew testDebugUnitTest` | 113 tests, 0 failed (88 cũ + 25 mới: `HomeViewModelTest` 9, `OnboardingViewModelTest` 7, `PaywallViewModelTest` 5, `SettingsViewModelTest` 4) |
+| `./gradlew connectedDebugAndroidTest` | 9 tests on Pixel_4 (API 37), 0 failed (8 cũ + `HabitFlowUiTest`) |
+| `./gradlew lintDebug` | 0 errors, 32 warnings: 29 gợi ý version (`GradleDependency`, `NewerVersionAvailable`, `AndroidGradlePluginVersion`), 1 `UnusedResources` (`remote_config_defaults.xml` giữ làm reference), 1 `DataExtractionRules`, 1 `ObsoleteSdkInt` (`mipmap-anydpi-v26` với minSdk 26 — AAPT không nhận `mipmap-anydpi` không hậu tố) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL — `app/build/outputs/apk/debug/app-debug.apk` (20,271,224 bytes (~19.3 MiB)) |
+
+| Hạng mục manual | Kết quả |
+|---|---|
+| Timezone/bay (Honolulu ↔ Kiritimati, cách 24h) | Cài sạch, tz `Pacific/Honolulu` (Tue Dec 22): check-in → log `habit_checked_in(habit_id=1, streak_count=1, local_date=2026-12-22, zone_id=Pacific/Honolulu)`; UI "1-day streak". Đổi `adb shell cmd alarm set-timezone Pacific/Kiritimati` (Wed Dec 23 22:56) → UI tự cập nhật "Wednesday, Dec 23" + 7-day strip không cần relaunch; check-in → log `timezone_changed(from=Pacific/Honolulu,to=Pacific/Kiritimati)` + `habit_checked_in(streak_count=2, local_date=2026-12-23, zone_id=Pacific/Kiritimati)`. Đổi lại Honolulu (Tue Dec 22) → UI "Tuesday, Dec 22", trạng thái "Checked in ... Tap to undo", 7-day strip "Tuesday, Dec 22, 1 check-ins, today", streak "2-day streak" (không mất, không cộng trùng). Ghi chú: kịch bản mất hẳn 1 ngày (bridge) không tái hiện thủ công được vì emulator Play Store từ chối đổi clock (`date -s` → Operation not permitted, `su` không có) → đã chứng minh bằng unit test TZ-08/09/12/17 + `HabitFlowDatabaseTest.TZ06_TZ07_TZ08_room_repository_with_use_cases`. |
+| Offline/airplane | `cmd connectivity airplane-mode enable` → cold launch TotalTime 1759ms, log `ad_skipped(reason=offline)` + `app_open`; Home đủ dữ liệu (habit, checked-in, streak), không treo/crash; tắt airplane mode. |
+| Cold launch ×10 | 10 lần `am force-stop` + `am start -W`: TotalTime 1689–1886ms; không có `FATAL EXCEPTION`/ANR của app; mỗi cold launch log `ad_requested(network=admob)`. Ở cold launch online khác (free): `ad_requested` → `ad_loaded(latency_ms=3372–3591)` → `ad_impression` → hiện AdMob test interstitial → đóng → `ad_dismissed`; bấm Home lúc ad đang load → `ad_skipped(reason=not_resumed)` đúng thiết kế. |
+| Process death | Cold launch → Home → `am kill` (PID 7959 mất) → mở lại: PID mới 8185, `app_open(cold_start=true)`, còn nguyên habit "Read 10 pages", checked-in, "2-day streak"; ad test hiện và đóng bình thường. |
+| Dark/Light | `cmd uimode night yes/no` + screenshot: chữ/tương phản đọc rõ cả hai chế độ, trạng thái checked khác biệt rõ. |
+| Font scale 200% | `settings put system font_scale 2.0`: Home (cuộn được), Settings, Paywall hiển thị đủ, không tràn/cắt chữ nghiêm trọng; nội dung cuộn bị clip đúng tại biên viewport dưới status bar (node "Today" sau cuộn có y1=66px = 24dp status bar) — không đè lên status bar; trả lại 1.0. |
+| Xoay màn hình | `user_rotation 1` (ngang) rồi `0` (dọc): không crash, PID không đổi, state UI giữ nguyên. |
+| 20 habits / performance smoke | Mua Pro demo (mock) + tạo 19 habit qua UI (tổng 20); cuộn liên tục: `dumpsys gfxinfo` 269 frames, janky 15.24%, 90th percentile 38ms, 95th 44ms, 4 missed vsync trên emulator software GPU (swiftshader); không crash/ANR; check-in Habit 01 OK; Insights: "1% Completion (7 days)", "3 Total check-ins", top habit "Read 10 pages" 2-day streak. Số đo chỉ mang tính smoke, không đại diện thiết bị thật. |
+| Accessibility | Dump UI Home: node clickable chính đều ≥48dp (toggle 48×48dp, options 48×48dp, Try Pro 90.5×48dp, New habit 352.7×56dp, bottom nav 125.5×80dp); content-desc có "Check in/Checked in ... Tap to undo", "Options for ...", 7-day strip mô tả đủ. TalkBack đọc thực tế chưa kiểm chứng (emulator headless không chạy TalkBack). |
+| Reset demo & Settings | Settings → "Reset demo entitlement": log `demo_reset`, Home trở lại "Try Pro" (Free); Settings debug hiển thị "Dev fallback (local flags)". |
+
+### 14.3 Security & code review
+
+- **Secret scan:** `git ls-files` không có `google-services.json`, keystore, `.env`, `local.properties`; `git grep` các pattern `AIza…`, `PRIVATE KEY`, `password=`, `api_key=`, `Bearer …` không khớp code/tài liệu (chỉ khớp chính pattern trong skill `security-review`). Chỉ có AdMob **test** ID công khai `ca-app-pub-3940256099942544~3347511713` / `.../1033173712`. `.gitignore` bao phủ `google-services.json`, `*.jks`, `*.keystore`, `local.properties`, `.env` (không có), build outputs.
+- **Manifest:** chỉ xin `INTERNET` + `ACCESS_NETWORK_STATE` (cho ads/Firebase); `allowBackup=false`; chỉ `MainActivity` exported (launcher); không bật cleartext (mặc định tắt với targetSdk 37); đã thêm `android:icon`/`roundIcon`.
+- **Logging & PII:** chỉ `LogcatAnalyticsTracker` ghi log event name + params; không có habit name/PII (habit_created: source/is_custom/count; onboarding_completed: template names); không log secret.
+- **Paywall:** mock hoàn toàn bằng DataStore, không có Play Billing/không charge thật; disclaimer "Demo only. No payment or subscription.".
+- **Ads:** GMA Next-Gen test ID + Unity Ads (chỉ `isConfigured` khi có `unity_game_id`/Gradle property; mặc định trống); không click ad khi test.
+- **Dependencies:** ngoài version mới hơn, không thêm dependency runtime nào ở Phase 4; chỉ thêm `ui-test-junit4` (androidTest, lấy từ Compose BOM 2024.12.01).
+- **File untracked có sẵn:** `Home.kt`, `LaunchAds.kt` (bản nháp cũ, không được `MainActivity` tham chiếu) vẫn nằm trong `app/src/main` nên được compile vào debug APK dù không dùng; `factory/` là tài liệu nháp. Giữ nguyên theo yêu cầu PO; khuyến nghị PO quyết định loại khỏi release (hoặc giữ) trước Phase 5.
+- **Lưu ý phát hành:** App ID trong manifest đang là AdMob **test** App ID (phù hợp bản demo/test; cần ID thật khi phát hành). `res/xml/remote_config_defaults.xml` hiện là reference defaults (code dùng `RemoteConfigFlags.defaultsMap()`), có thể xoá nếu không nhập tay lên Firebase Console.
+
+### 14.4 Bug log
+
+| ID | Mô tả | Bước tái hiện | Kỳ vọng / Thực tế | Mức độ | Trạng thái |
+|---|---|---|---|---|---|
+| BF-01 | Message giới hạn habit onboarding còn treo | Ở bước Habits, chọn đủ `maxHabits` → bỏ chọn 1 habit | Kỳ vọng message biến mất; thực tế vẫn hiện "You can pick up to N habits for now." | Minor | Đã sửa (`ae65bbb`) + test `OnboardingViewModelTest` |
+| BF-02 | Thiếu launcher icon (lint `MissingApplicationIcon`) | Cài app | Kỳ vọng có icon riêng; thực tế Android dùng icon mặc định | Minor | Đã sửa (`3cad673`), lint xác nhận hết warning |
+| — | `uiautomator` crash `Bad file descriptor` khi dump trong automation | Dump liên tục khi UI đang chuyển | Lỗi tiến trình `uiautomator` của Android (PID khác app), không phải app; kiểm tra logcat không có `Process: com.midas.habitflow`/ANR | — | Ghi nhận để không hiểu nhầm là crash app |
+
+### 14.5 Chưa kiểm chứng / giới hạn còn lại
+
+- **Firebase thật** (Remote Config fetch/activate + Analytics trên GA4/Firebase Console) với `google-services.json` — repo chưa có file.
+- **Unity Ads fill thật** với game ID; mediation adapter/chuyển mạng ngoài Google (cần tài khoản/ad unit/mediation group thật).
+- **Manual skipped-day bridge trên emulator** — không đổi được system clock trên image Play Store; đã có unit test TZ-08/09/12/17 + Room integration test TZ-06..08.
+- **TalkBack phát âm thực tế** và đo contrast bằng công cụ — mới kiểm tra content-desc/kích thước touch target qua dump và tương phản trực quan qua ảnh light/dark.
+- **Thiết bị thật** — chỉ kiểm chứng trên emulator Pixel_4 API 37 (software GPU).
+- **Release build/R8/minify** và xoay màn hình đúng lúc interstitial đang load (AD-10 một phần) — để Phase 5/backlog.
+- Các flag mặc định tắt (`paywall_soft_prompt_after_checkins=0`, `paywall_show_onboarding_offer=false`, `paywall_experiment_variant=control`, `interstitial_open_min_interval_sec=0`) và các kịch bản flag AD-05/06/11/12, PW-06/07, RC-01/02/03: đã có unit test; chưa bật end-to-end trên UI/RC thật.
