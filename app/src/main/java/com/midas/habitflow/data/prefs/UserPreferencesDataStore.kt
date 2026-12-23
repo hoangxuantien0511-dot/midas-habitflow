@@ -19,7 +19,5 @@ object PreferenceKeys {
     val LAST_INTERSTITIAL_SHOWN_AT = longPreferencesKey("last_interstitial_shown_at")
     val RC_LAST_GOOD = stringPreferencesKey("rc_last_good")
     val DEBUG_OVERRIDE_ADS_ENABLED = stringPreferencesKey("debug_override_ads_enabled")
-    val DEBUG_OVERRIDE_BANNER_HOME = stringPreferencesKey("debug_override_banner_home")
-    val DEBUG_OVERRIDE_BANNER_INSIGHTS = stringPreferencesKey("debug_override_banner_insights")
-    val DEBUG_OVERRIDE_NATIVE_INSIGHTS = stringPreferencesKey("debug_override_native_insights")
+    val DEBUG_OVERRIDE_NATIVE_HOME = stringPreferencesKey("debug_override_native_home")
 }

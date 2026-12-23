@@ -16,7 +16,7 @@ object NativeAdPolicy {
     ): NativeAdDecision {
         if (premium || !flags.paywallEnabled) return NativeAdDecision.Hide("premium")
         if (!flags.adsEnabled) return NativeAdDecision.Hide("disabled")
-        if (!flags.nativeInsightsEnabled) return NativeAdDecision.Hide("disabled")
+        if (!flags.nativeHomeEnabled) return NativeAdDecision.Hide("disabled")
         when (consent) {
             AdConsentStatus.ALLOWED -> Unit
             AdConsentStatus.DENIED, AdConsentStatus.FAILED -> return NativeAdDecision.Hide("consent")

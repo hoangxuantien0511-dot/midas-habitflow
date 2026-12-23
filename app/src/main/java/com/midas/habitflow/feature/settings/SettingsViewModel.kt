@@ -32,9 +32,7 @@ data class SettingsUiState(
     val paywallDefaultPlan: String = "annual",
     val annualPrice: String = "$29.99/year",
     val weeklyPrice: String = "$4.99/week",
-    val bannerHomeEnabled: Boolean = true,
-    val bannerInsightsEnabled: Boolean = true,
-    val nativeInsightsEnabled: Boolean = true,
+    val nativeHomeEnabled: Boolean = true,
     val adUnitSource: String = "test",
     val consentStatus: AdConsentStatus = AdConsentStatus.NOT_STARTED,
     val privacyOptionsRequired: Boolean = false,
@@ -88,10 +86,8 @@ class SettingsViewModel @Inject constructor(
             paywallDefaultPlan = flags.paywallDefaultPlan,
             annualPrice = flags.paywallAnnualPrice,
             weeklyPrice = flags.paywallWeeklyPrice,
-            bannerHomeEnabled = flags.bannerHomeEnabled,
-            bannerInsightsEnabled = flags.bannerInsightsEnabled,
-            nativeInsightsEnabled = flags.nativeInsightsEnabled,
-            adUnitSource = if (flags.admobInterstitialUnitId.isBlank() && flags.admobBannerUnitIds.isBlank()) {
+            nativeHomeEnabled = flags.nativeHomeEnabled,
+            adUnitSource = if (flags.admobInterstitialUnitId.isBlank() && flags.admobNativeUnitIds.isBlank()) {
                 "test"
             } else {
                 "rc"
@@ -141,16 +137,8 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { debugAdOverrides.setAdsEnabled(value) }
     }
 
-    fun setBannerHomeOverride(value: Boolean) {
-        viewModelScope.launch { debugAdOverrides.setBannerHomeEnabled(value) }
-    }
-
-    fun setBannerInsightsOverride(value: Boolean) {
-        viewModelScope.launch { debugAdOverrides.setBannerInsightsEnabled(value) }
-    }
-
-    fun setNativeInsightsOverride(value: Boolean) {
-        viewModelScope.launch { debugAdOverrides.setNativeInsightsEnabled(value) }
+    fun setNativeHomeOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setNativeHomeEnabled(value) }
     }
 
     fun clearAdOverrides() {

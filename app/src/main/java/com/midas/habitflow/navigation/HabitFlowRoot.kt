@@ -45,6 +45,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.midas.habitflow.ads.HomeCollapseAdOverlay
+import com.midas.habitflow.ads.HomeCollapseAdStrip
+import com.midas.habitflow.ads.HomeCollapseAdViewModel
 import com.midas.habitflow.feature.habitdetail.HabitDetailScreen
 import com.midas.habitflow.feature.home.HomeScreen
 import com.midas.habitflow.feature.insights.InsightsScreen
@@ -92,6 +95,8 @@ private fun MainScaffold(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in TopLevelTabs.map { it.route }
+    val homeAdViewModel: HomeCollapseAdViewModel = hiltViewModel(key = "home_collapse_ad")
+    val homeAdState by homeAdViewModel.state.collectAsStateWithLifecycle()
 
     LaunchedEffect(pendingPaywallPlacement) {
         val placement = pendingPaywallPlacement ?: return@LaunchedEffect
@@ -99,113 +104,123 @@ private fun MainScaffold(
         onPendingPaywallConsumed()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        bottomBar = {
-            if (showBottomBar) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.background)
-                        .navigationBarsPadding(),
-                ) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            bottomBar = {
+                if (showBottomBar) {
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            .background(MaterialTheme.colorScheme.background)
+                            .navigationBarsPadding(),
                     ) {
-                        TopLevelTabs.forEach { tab ->
-                            val selected = currentRoute == tab.route
-                            val contentColor = if (selected) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 52.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .selectable(
-                                        selected = selected,
-                                        role = Role.Tab,
-                                        onClick = {
-                                            navController.navigate(tab.route) {
-                                                popUpTo(navController.graph.findStartDestination().id) {
-                                                    saveState = true
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            TopLevelTabs.forEach { tab ->
+                                val selected = currentRoute == tab.route
+                                val contentColor = if (selected) {
+                                    MaterialTheme.colorScheme.onSurface
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 52.dp)
+                                        .clip(RoundedCornerShape(18.dp))
+                                        .selectable(
+                                            selected = selected,
+                                            role = Role.Tab,
+                                            onClick = {
+                                                navController.navigate(tab.route) {
+                                                    popUpTo(navController.graph.findStartDestination().id) {
+                                                        saveState = true
+                                                    }
+                                                    launchSingleTop = true
+                                                    restoreState = true
                                                 }
-                                                launchSingleTop = true
-                                                restoreState = true
-                                            }
-                                        },
+                                            },
+                                        )
+                                        .padding(vertical = 6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        tab.icon,
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(22.dp),
                                     )
-                                    .padding(vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    tab.icon,
-                                    contentDescription = null,
-                                    tint = contentColor,
-                                    modifier = Modifier.size(22.dp),
-                                )
-                                Spacer(Modifier.size(3.dp))
-                                Text(
-                                    text = tab.label,
-                                    color = contentColor,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
-                                )
+                                    Spacer(Modifier.size(3.dp))
+                                    Text(
+                                        text = tab.label,
+                                        color = contentColor,
+                                        fontSize = 11.sp,
+                                        fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
+                                    )
+                                }
                             }
+                        }
+                        if (currentRoute == ROUTE_HOME) {
+                            HomeCollapseAdStrip(viewModel = homeAdViewModel)
                         }
                     }
                 }
-            }
-        },
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = ROUTE_HOME,
-            modifier = Modifier.padding(innerPadding).fillMaxSize(),
-        ) {
-            composable(ROUTE_HOME) {
-                HomeScreen(
-                    onOpenDetail = { habitId -> navController.navigate("habit/$habitId") },
-                    onOpenPaywall = { placement -> navController.navigate("paywall/$placement") },
-                    onOpenSettings = {
-                        navController.navigate(ROUTE_SETTINGS) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+            },
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = ROUTE_HOME,
+                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+            ) {
+                composable(ROUTE_HOME) {
+                    HomeScreen(
+                        onOpenDetail = { habitId -> navController.navigate("habit/$habitId") },
+                        onOpenPaywall = { placement -> navController.navigate("paywall/$placement") },
+                        onOpenSettings = {
+                            navController.navigate(ROUTE_SETTINGS) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
                             }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                )
-            }
-            composable(ROUTE_INSIGHTS) {
-                InsightsScreen()
-            }
-            composable(ROUTE_SETTINGS) {
-                SettingsScreen(
-                    onOpenPaywall = { placement -> navController.navigate("paywall/$placement") },
-                )
-            }
-            composable(
-                route = ROUTE_HABIT_DETAIL,
-                arguments = listOf(navArgument("habitId") { type = NavType.LongType }),
-            ) {
-                HabitDetailScreen(onBack = { navController.popBackStack() })
-            }
-            composable(
-                route = ROUTE_PAYWALL,
-                arguments = listOf(navArgument("placement") { type = NavType.StringType }),
-            ) {
-                PaywallScreen(onClose = { navController.popBackStack() })
+                        },
+                    )
+                }
+                composable(ROUTE_INSIGHTS) {
+                    InsightsScreen()
+                }
+                composable(ROUTE_SETTINGS) {
+                    SettingsScreen(
+                        onOpenPaywall = { placement -> navController.navigate("paywall/$placement") },
+                    )
+                }
+                composable(
+                    route = ROUTE_HABIT_DETAIL,
+                    arguments = listOf(navArgument("habitId") { type = NavType.LongType }),
+                ) {
+                    HabitDetailScreen(onBack = { navController.popBackStack() })
+                }
+                composable(
+                    route = ROUTE_PAYWALL,
+                    arguments = listOf(navArgument("placement") { type = NavType.StringType }),
+                ) {
+                    PaywallScreen(onClose = { navController.popBackStack() })
+                }
             }
         }
+        HomeCollapseAdOverlay(
+            state = homeAdState,
+            onCollapse = homeAdViewModel::collapse,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 }

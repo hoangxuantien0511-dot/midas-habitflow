@@ -22,9 +22,7 @@ class DebugOverriddenFeatureFlagRepository(
     companion object {
         fun applyOverrides(flags: AppFlags, overrides: DebugOverrideState): AppFlags = flags.copy(
             adsEnabled = overrides.adsEnabled ?: flags.adsEnabled,
-            bannerHomeEnabled = overrides.bannerHomeEnabled ?: flags.bannerHomeEnabled,
-            bannerInsightsEnabled = overrides.bannerInsightsEnabled ?: flags.bannerInsightsEnabled,
-            nativeInsightsEnabled = overrides.nativeInsightsEnabled ?: flags.nativeInsightsEnabled,
+            nativeHomeEnabled = overrides.nativeHomeEnabled ?: flags.nativeHomeEnabled,
         )
     }
 }

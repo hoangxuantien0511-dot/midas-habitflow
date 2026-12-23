@@ -155,9 +155,7 @@ fun SettingsScreen(
                             InfoRow("Firebase", if (state.firebaseEnabled) "Configured" else "Dev fallback (local flags)")
                             InfoRow("Ads", if (state.adsEnabled) "Enabled" else "Disabled")
                             InfoRow("Consent", consentLabel(state.consentStatus))
-                            InfoRow("Banner Home", if (state.bannerHomeEnabled) "Enabled" else "Disabled")
-                            InfoRow("Banner Insights", if (state.bannerInsightsEnabled) "Enabled" else "Disabled")
-                            InfoRow("Native Insights", if (state.nativeInsightsEnabled) "Enabled" else "Disabled")
+                            InfoRow("Native Home", if (state.nativeHomeEnabled) "Enabled" else "Disabled")
                             InfoRow("Ad units", state.adUnitSource)
                             InfoRow("Paywall", if (state.paywallEnabled) "Enabled" else "Disabled")
                             InfoRow("Free habit limit", state.freeHabitLimit.toString())
@@ -213,9 +211,7 @@ fun SettingsScreen(
         AdsDebugDialog(
             state = state,
             onAdsEnabled = viewModel::setAdsOverride,
-            onBannerHome = viewModel::setBannerHomeOverride,
-            onBannerInsights = viewModel::setBannerInsightsOverride,
-            onNativeInsights = viewModel::setNativeInsightsOverride,
+            onNativeHome = viewModel::setNativeHomeOverride,
             onReset = viewModel::clearAdOverrides,
             onDismiss = { adsDebugOpen = false },
         )
@@ -234,9 +230,7 @@ private fun consentLabel(status: AdConsentStatus): String = when (status) {
 private fun AdsDebugDialog(
     state: SettingsUiState,
     onAdsEnabled: (Boolean) -> Unit,
-    onBannerHome: (Boolean) -> Unit,
-    onBannerInsights: (Boolean) -> Unit,
-    onNativeInsights: (Boolean) -> Unit,
+    onNativeHome: (Boolean) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -253,9 +247,7 @@ private fun AdsDebugDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OverrideToggleRow("Ads enabled", state.adsEnabled, onAdsEnabled)
-                OverrideToggleRow("Banner on Home", state.bannerHomeEnabled, onBannerHome)
-                OverrideToggleRow("Banner on Insights", state.bannerInsightsEnabled, onBannerInsights)
-                OverrideToggleRow("Native on Insights", state.nativeInsightsEnabled, onNativeInsights)
+                OverrideToggleRow("Native ad on Home", state.nativeHomeEnabled, onNativeHome)
                 TextButton(
                     onClick = onReset,
                     enabled = state.debugOverrides.isActive,

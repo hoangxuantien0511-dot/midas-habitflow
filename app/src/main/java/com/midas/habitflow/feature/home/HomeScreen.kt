@@ -84,8 +84,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.ads.AdBannerSlot
-import com.midas.habitflow.ads.BannerPlacement
 import com.midas.habitflow.core.designsystem.BentoBadge
 import com.midas.habitflow.core.designsystem.BentoButton
 import com.midas.habitflow.core.designsystem.BentoButter
@@ -221,7 +219,7 @@ fun HomeScreen(
                                 state.premium -> ProPill(label = "Pro demo", onClick = onOpenSettings)
                                 state.paywallEnabled -> ProPill(
                                     label = "Try Pro",
-                                    onClick = { onOpenPaywall("home_banner") },
+                                    onClick = { onOpenPaywall("home_header") },
                                 )
                             }
                         }
@@ -314,9 +312,6 @@ fun HomeScreen(
                             onArchive = { viewModel.archive(it) },
                             onDeleteRequest = { deletingId = it },
                         )
-                    }
-                    item(key = "home_banner") {
-                        AdBannerSlot(placement = BannerPlacement.HOME)
                     }
                     item { Spacer(Modifier.height(4.dp)) }
                 }
