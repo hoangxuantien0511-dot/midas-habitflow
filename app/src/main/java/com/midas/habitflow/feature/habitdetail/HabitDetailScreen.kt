@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,15 +66,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.core.designsystem.BrutalButton
-import com.midas.habitflow.core.designsystem.BrutalCard
-import com.midas.habitflow.core.designsystem.BrutalInk
-import com.midas.habitflow.core.designsystem.BrutalLime
-import com.midas.habitflow.core.designsystem.BrutalPink
-import com.midas.habitflow.core.designsystem.BrutalSun
+import com.midas.habitflow.core.designsystem.BentoButton
+import com.midas.habitflow.core.designsystem.BentoButter
+import com.midas.habitflow.core.designsystem.BentoCard
+import com.midas.habitflow.core.designsystem.BentoInk
+import com.midas.habitflow.core.designsystem.BentoMint
+import com.midas.habitflow.core.designsystem.BentoPeach
+import com.midas.habitflow.core.designsystem.BentoSky
 import com.midas.habitflow.core.designsystem.GlobeGlyph
 import com.midas.habitflow.core.designsystem.HabitAppearancePicker
 import com.midas.habitflow.core.designsystem.HabitIconBadge
+import com.midas.habitflow.core.designsystem.bentoHabitPastel
 import com.midas.habitflow.core.designsystem.habitColor
 import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.domain.model.HabitAppearance
@@ -187,8 +191,8 @@ fun HabitDetailScreen(
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(12.dp))
-                BrutalButton(onClick = onBack) {
-                    Text("Back to Today", fontWeight = FontWeight.Black)
+                BentoButton(onClick = onBack) {
+                    Text("Back to Today", fontWeight = FontWeight.ExtraBold)
                 }
             }
             else -> DetailContent(
@@ -224,7 +228,7 @@ fun HabitDetailScreen(
             AlertDialog(
                 onDismissRequest = { deleting = false },
                 containerColor = MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(30.dp),
                 title = { Text("Delete habit?", fontWeight = FontWeight.ExtraBold) },
                 text = { Text("“${habit.name}” and its check-in history will be permanently deleted.") },
                 confirmButton = {
@@ -260,6 +264,7 @@ private fun DetailContent(
     modifier: Modifier = Modifier,
 ) {
     val accent = habitColor(habit.colorKey)
+    val pastel = bentoHabitPastel(habit.colorKey)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -267,12 +272,11 @@ private fun DetailContent(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        BrutalCard(
+        BentoCard(
             modifier = Modifier.fillMaxWidth(),
-            color = accent,
-            shape = RoundedCornerShape(26.dp),
-            shadowOffset = 5.dp,
-            contentPadding = PaddingValues(16.dp),
+            color = pastel,
+            shape = RoundedCornerShape(30.dp),
+            contentPadding = PaddingValues(18.dp),
         ) {
             Column(Modifier.fillMaxWidth()) {
                 Row(
@@ -282,14 +286,15 @@ private fun DetailContent(
                     HabitIconBadge(
                         iconKey = habit.iconKey,
                         colorKey = habit.colorKey,
-                        size = 54.dp,
+                        size = 56.dp,
                         backing = Color.White,
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = habit.name,
                             style = MaterialTheme.typography.titleLarge,
-                            color = BrutalInk,
+                            fontWeight = FontWeight.Black,
+                            color = BentoInk,
                         )
                         Text(
                             text = when {
@@ -299,12 +304,11 @@ private fun DetailContent(
                             },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = BrutalInk,
+                            color = BentoInk,
                             modifier = Modifier
                                 .padding(top = 6.dp)
                                 .clip(CircleShape)
                                 .background(Color.White)
-                                .border(1.5.dp, BrutalInk, CircleShape)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                     }
@@ -321,7 +325,7 @@ private fun DetailContent(
                         text = "Timezone-safe",
                         leading = {
                             GlobeGlyph(
-                                tint = BrutalInk,
+                                tint = BentoInk,
                                 modifier = Modifier.size(16.dp),
                             )
                         },
@@ -331,61 +335,59 @@ private fun DetailContent(
                     text = "Streaks follow your local timezone — even when you travel.",
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
-                    color = BrutalInk.copy(alpha = 0.78f),
+                    color = BentoInk.copy(alpha = 0.75f),
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatCard(
                 title = "Current streak",
                 value = streak.current.toString(),
                 unit = if (streak.current == 1) "day" else "days",
-                color = BrutalLime,
-                modifier = Modifier.weight(1f),
+                color = BentoButter,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             StatCard(
                 title = "Best streak",
                 value = streak.best.toString(),
                 unit = if (streak.best == 1) "day" else "days",
-                color = BrutalSun,
-                modifier = Modifier.weight(1f),
+                color = BentoPeach,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             StatCard(
                 title = "Total check-ins",
                 value = streak.totalCheckIns.toString(),
                 unit = "all time",
-                color = BrutalPink,
-                modifier = Modifier.weight(1f),
+                color = BentoSky,
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
 
         if (streak.isTodayBridge) {
-            BrutalCard(
+            BentoCard(
                 modifier = Modifier.fillMaxWidth(),
-                color = BrutalLime,
-                shape = RoundedCornerShape(16.dp),
-                shadowOffset = 3.dp,
+                color = BentoMint,
+                shape = RoundedCornerShape(20.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
                     text = "Travel day — your streak is safe.",
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.ExtraBold,
-                    color = BrutalInk,
+                    color = BentoInk,
                 )
             }
         }
 
-        BrutalCard(
+        BentoCard(
             modifier = Modifier.fillMaxWidth(),
             color = MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(22.dp),
-            shadowOffset = 4.dp,
+            shape = RoundedCornerShape(30.dp),
             contentPadding = PaddingValues(14.dp),
         ) {
             Column(Modifier.fillMaxWidth()) {
@@ -437,8 +439,8 @@ private fun DetailContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LegendDot(accent, "Done")
-                    LegendDot(BrutalSun, "Travel day")
-                    LegendDot(Color.White, "Today")
+                    LegendDot(BentoButter, "Travel day")
+                    LegendDot(Color.White, "Today", outlined = true)
                 }
             }
         }
@@ -452,18 +454,16 @@ private fun DetailContent(
         }
 
         if (!habit.isArchived) {
-            BrutalButton(
+            BentoButton(
                 onClick = onToggle,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
-                containerColor = if (streak.checkedToday) MaterialTheme.colorScheme.surface else BrutalLime,
-                contentColor = if (streak.checkedToday) MaterialTheme.colorScheme.onSurface else BrutalInk,
-                shape = RoundedCornerShape(20.dp),
-                shadowOffset = 5.dp,
+                containerColor = if (streak.checkedToday) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.primary,
+                contentColor = if (streak.checkedToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
             ) {
                 Text(
                     text = if (streak.checkedToday) "Undo today's check-in" else "Check in today",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Black,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.ExtraBold,
                 )
             }
         }
@@ -480,7 +480,6 @@ private fun DetailTag(
         modifier = Modifier
             .clip(CircleShape)
             .background(Color.White)
-            .border(2.dp, BrutalInk, CircleShape)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -490,7 +489,7 @@ private fun DetailTag(
             text = text,
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = BrutalInk,
+            color = BentoInk,
         )
     }
 }
@@ -503,12 +502,11 @@ private fun StatCard(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    BrutalCard(
+    BentoCard(
         modifier = modifier,
         color = color,
-        shape = RoundedCornerShape(18.dp),
-        shadowOffset = 3.dp,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
+        shape = RoundedCornerShape(24.dp),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 14.dp),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -516,23 +514,25 @@ private fun StatCard(
         ) {
             Text(
                 text = value,
-                fontSize = 26.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.Black,
-                color = BrutalInk,
+                letterSpacing = (-1).sp,
+                color = BentoInk,
             )
             Text(
                 text = unit,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = BrutalInk.copy(alpha = 0.72f),
+                color = BentoInk.copy(alpha = 0.70f),
             )
             Text(
-                text = title,
-                fontSize = 11.sp,
+                text = title.uppercase(),
+                fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = BrutalInk.copy(alpha = 0.72f),
+                letterSpacing = 0.6.sp,
+                color = BentoInk.copy(alpha = 0.62f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
@@ -550,7 +550,7 @@ private fun CalendarGrid(
     val daysInMonth = month.lengthOfMonth()
     val totalCells = ((leading + daysInMonth + 6) / 7) * 7
     val scheme = MaterialTheme.colorScheme
-    val onAccent = if (accent.luminance() > 0.36f) BrutalInk else Color.White
+    val onAccent = if (accent.luminance() > 0.42f) BentoInk else Color.White
     Column(modifier = Modifier.padding(top = 8.dp)) {
         for (weekStart in 0 until totalCells step 7) {
             Row(Modifier.fillMaxWidth()) {
@@ -566,13 +566,13 @@ private fun CalendarGrid(
                         val isToday = date == today
                         val bg = when {
                             done -> accent
-                            bridge -> BrutalSun
+                            bridge -> BentoButter
                             isToday -> Color.White
                             else -> Color.Transparent
                         }
                         val textColor = when {
                             done -> onAccent
-                            bridge -> BrutalInk
+                            bridge -> BentoInk
                             date.isAfter(today) -> scheme.onSurfaceVariant
                             else -> scheme.onSurface
                         }
@@ -598,12 +598,8 @@ private fun CalendarGrid(
                                     .clip(CircleShape)
                                     .background(bg)
                                     .then(
-                                        if (done || bridge || isToday) {
-                                            Modifier.border(
-                                                if (isToday && !done) 2.5.dp else 2.dp,
-                                                scheme.outline,
-                                                CircleShape,
-                                            )
+                                        if (isToday && !done) {
+                                            Modifier.border(2.dp, BentoInk, CircleShape)
                                         } else {
                                             Modifier
                                         },
@@ -626,14 +622,20 @@ private fun CalendarGrid(
 }
 
 @Composable
-private fun LegendDot(color: Color, label: String) {
+private fun LegendDot(color: Color, label: String, outlined: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(
             Modifier
                 .size(12.dp)
                 .clip(CircleShape)
                 .background(color)
-                .border(1.5.dp, BrutalInk, CircleShape),
+                .then(
+                    if (outlined) {
+                        Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, CircleShape)
+                    } else {
+                        Modifier
+                    },
+                ),
         )
         Text(
             label,
@@ -659,7 +661,7 @@ private fun AppearanceDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         title = { Text("Icon & color", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -684,11 +686,8 @@ private fun AppearanceDialog(
             }
         },
         confirmButton = {
-            BrutalButton(
-                onClick = { onSave(iconKey, colorKey) },
-                shadowOffset = 3.dp,
-            ) {
-                Text("Save", fontWeight = FontWeight.Black)
+            BentoButton(onClick = { onSave(iconKey, colorKey) }) {
+                Text("Save", fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
@@ -721,7 +720,7 @@ private fun RenameHabitDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         title = { Text("Edit habit name", fontWeight = FontWeight.ExtraBold) },
         text = {
             OutlinedTextField(
@@ -740,12 +739,11 @@ private fun RenameHabitDialog(
             )
         },
         confirmButton = {
-            BrutalButton(
+            BentoButton(
                 onClick = { onRename(trimmed) },
                 enabled = valid,
-                shadowOffset = 3.dp,
             ) {
-                Text("Save", fontWeight = FontWeight.Black)
+                Text("Save", fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {

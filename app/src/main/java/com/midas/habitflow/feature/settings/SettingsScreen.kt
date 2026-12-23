@@ -41,13 +41,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.core.designsystem.BrutalButton
-import com.midas.habitflow.core.designsystem.BrutalCard
-import com.midas.habitflow.core.designsystem.BrutalInk
-import com.midas.habitflow.core.designsystem.BrutalLime
-import com.midas.habitflow.core.designsystem.BrutalOutlineButton
-import com.midas.habitflow.core.designsystem.BrutalSun
-import com.midas.habitflow.core.designsystem.Sticker
+import com.midas.habitflow.core.designsystem.BentoBadge
+import com.midas.habitflow.core.designsystem.BentoButton
+import com.midas.habitflow.core.designsystem.BentoCard
+import com.midas.habitflow.core.designsystem.BentoInk
+import com.midas.habitflow.core.designsystem.BentoLilac
+import com.midas.habitflow.core.designsystem.BentoPeach
+import com.midas.habitflow.core.designsystem.BentoSoftButton
 
 @Composable
 fun SettingsScreen(
@@ -94,7 +94,7 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
                     )
-                    Sticker(text = "Tune up", background = BrutalSun, rotation = 4f)
+                    BentoBadge(text = "Tune up", background = BentoPeach, rotation = 4f)
                 }
 
                 PlanCard(
@@ -103,11 +103,10 @@ fun SettingsScreen(
                 )
 
                 SectionTitle("About")
-                BrutalCard(
+                BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(22.dp),
-                    shadowOffset = 4.dp,
+                    shape = RoundedCornerShape(28.dp),
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     Column(Modifier.fillMaxWidth()) {
@@ -127,11 +126,10 @@ fun SettingsScreen(
 
                 if (state.debugBuild) {
                     SectionTitle("Developer (debug build)")
-                    BrutalCard(
+                    BentoCard(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(22.dp),
-                        shadowOffset = 4.dp,
+                        shape = RoundedCornerShape(28.dp),
                         contentPadding = PaddingValues(16.dp),
                     ) {
                         Column(
@@ -152,15 +150,15 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                BrutalOutlineButton(
+                                BentoSoftButton(
                                     onClick = viewModel::refreshFlags,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) { Text("Refresh remote config", fontWeight = FontWeight.ExtraBold) }
-                                BrutalOutlineButton(
+                                BentoSoftButton(
                                     onClick = viewModel::resetOnboarding,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) { Text("Reset onboarding", fontWeight = FontWeight.ExtraBold) }
-                                BrutalOutlineButton(
+                                BentoSoftButton(
                                     onClick = viewModel::resetDemo,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                 ) { Text("Reset demo entitlement", fontWeight = FontWeight.ExtraBold) }
@@ -189,14 +187,13 @@ fun SettingsScreen(
 
 @Composable
 private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
-    val cardColor = if (state.premium) BrutalLime else MaterialTheme.colorScheme.surface
-    val titleColor = if (state.premium) BrutalInk else MaterialTheme.colorScheme.onSurface
-    val bodyColor = if (state.premium) BrutalInk.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
-    BrutalCard(
+    val cardColor = if (state.premium) BentoLilac else MaterialTheme.colorScheme.surface
+    val titleColor = if (state.premium) BentoInk else MaterialTheme.colorScheme.onSurface
+    val bodyColor = if (state.premium) BentoInk.copy(alpha = 0.75f) else MaterialTheme.colorScheme.onSurfaceVariant
+    BentoCard(
         modifier = Modifier.fillMaxWidth(),
         color = cardColor,
-        shape = RoundedCornerShape(24.dp),
-        shadowOffset = 5.dp,
+        shape = RoundedCornerShape(30.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         Column(
@@ -226,17 +223,15 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
                     enabled = state.paywallEnabled,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Manage plan", fontWeight = FontWeight.Black, color = BrutalInk)
+                    Text("Manage plan", fontWeight = FontWeight.ExtraBold, color = BentoInk)
                 }
             } else {
-                BrutalButton(
+                BentoButton(
                     onClick = onGoPro,
                     enabled = state.paywallEnabled,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    shadowOffset = 4.dp,
                 ) {
-                    Text("Go Pro", fontWeight = FontWeight.Black, fontSize = 17.sp)
+                    Text("Go Pro", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                 }
             }
         }
@@ -316,7 +311,7 @@ private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(30.dp),
         title = { Text(title, fontWeight = FontWeight.ExtraBold) },
         text = { Text(body) },
         confirmButton = {

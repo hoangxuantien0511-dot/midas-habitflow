@@ -1,9 +1,9 @@
 package com.midas.habitflow.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -20,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -31,14 +31,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.midas.habitflow.core.designsystem.BrutalInk
-import com.midas.habitflow.core.designsystem.BrutalLime
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -107,41 +104,31 @@ private fun MainScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
-                val barShape = RoundedCornerShape(26.dp)
-                val outline = MaterialTheme.colorScheme.outline
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                        .background(MaterialTheme.colorScheme.background)
+                        .navigationBarsPadding(),
                 ) {
-                    Box(
-                        Modifier
-                            .matchParentSize()
-                            .offset(x = 4.dp, y = 4.dp)
-                            .clip(barShape)
-                            .background(outline),
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(barShape)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(2.5.dp, outline, barShape)
-                            .padding(6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         TopLevelTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
-                            val tabShape = RoundedCornerShape(20.dp)
-                            val contentColor = if (selected) BrutalInk else MaterialTheme.colorScheme.onSurface
-                            Row(
+                            val contentColor = if (selected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                            Column(
                                 modifier = Modifier
                                     .weight(1f)
                                     .heightIn(min = 52.dp)
-                                    .clip(tabShape)
-                                    .background(if (selected) BrutalLime else Color.Transparent)
-                                    .then(if (selected) Modifier.border(2.dp, outline, tabShape) else Modifier)
+                                    .clip(RoundedCornerShape(18.dp))
                                     .selectable(
                                         selected = selected,
                                         role = Role.Tab,
@@ -154,22 +141,23 @@ private fun MainScaffold(
                                                 restoreState = true
                                             }
                                         },
-                                    ),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically,
+                                    )
+                                    .padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
                             ) {
                                 Icon(
                                     tab.icon,
                                     contentDescription = null,
                                     tint = contentColor,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(22.dp),
                                 )
-                                Spacer(Modifier.size(6.dp))
+                                Spacer(Modifier.size(3.dp))
                                 Text(
                                     text = tab.label,
                                     color = contentColor,
-                                    fontSize = 13.sp,
-                                    fontWeight = if (selected) FontWeight.Black else FontWeight.Bold,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
                                 )
                             }
                         }

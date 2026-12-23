@@ -3,13 +3,14 @@ package com.midas.habitflow.feature.insights
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,15 +41,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.core.designsystem.BrutalCard
-import com.midas.habitflow.core.designsystem.BrutalInk
-import com.midas.habitflow.core.designsystem.BrutalLime
-import com.midas.habitflow.core.designsystem.BrutalPink
-import com.midas.habitflow.core.designsystem.BrutalSun
-import com.midas.habitflow.core.designsystem.BrutalViolet
+import com.midas.habitflow.core.designsystem.BentoBadge
+import com.midas.habitflow.core.designsystem.BentoButter
+import com.midas.habitflow.core.designsystem.BentoCard
+import com.midas.habitflow.core.designsystem.BentoInk
+import com.midas.habitflow.core.designsystem.BentoLilac
+import com.midas.habitflow.core.designsystem.BentoPeach
+import com.midas.habitflow.core.designsystem.BentoRose
 import com.midas.habitflow.core.designsystem.EmptyStateScene
 import com.midas.habitflow.core.designsystem.HabitIconBadge
-import com.midas.habitflow.core.designsystem.Sticker
 import com.midas.habitflow.domain.model.HabitAppearance
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -85,15 +86,14 @@ fun InsightsScreen(
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),
                 )
-                Sticker(text = "Wins only", background = BrutalSun, rotation = 4f)
+                BentoBadge(text = "Wins only", background = BentoButter, rotation = 4f)
             }
 
             if (!state.hasData) {
-                BrutalCard(
+                BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(26.dp),
-                    shadowOffset = 4.dp,
+                    shape = RoundedCornerShape(30.dp),
                     contentPadding = PaddingValues(20.dp),
                 ) {
                     Column(
@@ -123,29 +123,28 @@ fun InsightsScreen(
                 }
             } else {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     InsightStat(
                         value = "${state.completionRatePercent}%",
                         label = "Completion (7 days)",
-                        color = BrutalLime,
-                        modifier = Modifier.weight(1f),
+                        color = BentoButter,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                     InsightStat(
                         value = state.totalCheckIns.toString(),
                         label = "Total check-ins",
-                        color = BrutalPink,
-                        modifier = Modifier.weight(1f),
+                        color = BentoPeach,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
 
                 state.bestHabitName?.let { name ->
-                    BrutalCard(
+                    BentoCard(
                         modifier = Modifier.fillMaxWidth(),
                         color = MaterialTheme.colorScheme.surface,
-                        shape = RoundedCornerShape(22.dp),
-                        shadowOffset = 4.dp,
+                        shape = RoundedCornerShape(28.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
                     ) {
                         Row(
@@ -177,21 +176,20 @@ fun InsightsScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(BrutalSun)
-                                    .border(1.5.dp, BrutalInk, CircleShape)
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .background(BentoButter)
+                                    .padding(horizontal = 10.dp, vertical = 5.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
                                 Icon(
                                     Icons.Default.Star,
                                     contentDescription = null,
-                                    tint = BrutalInk,
+                                    tint = BentoInk,
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Text(
                                     text = "${state.bestHabitStreak}-day streak",
-                                    color = BrutalInk,
+                                    color = BentoInk,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                 )
@@ -200,11 +198,10 @@ fun InsightsScreen(
                     }
                 }
 
-                BrutalCard(
+                BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(24.dp),
-                    shadowOffset = 4.dp,
+                    shape = RoundedCornerShape(28.dp),
                     contentPadding = PaddingValues(16.dp),
                 ) {
                     Column(Modifier.fillMaxWidth()) {
@@ -219,7 +216,7 @@ fun InsightsScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier.weight(1f),
                             )
-                            Sticker(text = "this week", background = BrutalLime, rotation = 3f)
+                            BentoBadge(text = "this week", background = BentoRose, rotation = 3f)
                         }
                         Spacer(Modifier.height(14.dp))
                         WeekBars(week = state.week)
@@ -238,11 +235,10 @@ private fun InsightStat(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    BrutalCard(
+    BentoCard(
         modifier = modifier,
         color = color,
-        shape = RoundedCornerShape(20.dp),
-        shadowOffset = 3.dp,
+        shape = RoundedCornerShape(26.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp),
     ) {
         Column(
@@ -251,15 +247,16 @@ private fun InsightStat(
         ) {
             Text(
                 text = value,
-                fontSize = 34.sp,
+                fontSize = 38.sp,
                 fontWeight = FontWeight.Black,
-                color = BrutalInk,
+                letterSpacing = (-1.5).sp,
+                color = BentoInk,
             )
             Text(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = BrutalInk.copy(alpha = 0.72f),
+                color = BentoInk.copy(alpha = 0.70f),
             )
         }
     }
@@ -301,10 +298,9 @@ private fun WeekBars(week: List<DayInsight>) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height((96 * animatedFraction).coerceAtLeast(8f).dp)
-                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                        .background(if (isToday) BrutalViolet else BrutalSun)
-                        .border(2.dp, BrutalInk, RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomStart = 4.dp, bottomEnd = 4.dp)),
+                        .height((96 * animatedFraction).coerceAtLeast(10f).dp)
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp, bottomStart = 6.dp, bottomEnd = 6.dp))
+                        .background(if (isToday) BentoLilac else BentoButter),
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(

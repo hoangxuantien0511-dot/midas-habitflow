@@ -1,6 +1,5 @@
 package com.midas.habitflow.core.designsystem
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +29,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -47,17 +44,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.midas.habitflow.domain.model.HabitAppearance
 
-val BrandPine = Color(0xFF104638)
-val BrandMint = Color(0xFFBCF5CA)
-val BrandAmber = Color(0xFFFFCB63)
-val BrandInk = Color(0xFF16392E)
-val BrandLeaf = Color(0xFF2BB673)
-val BrandFrontHill = Color(0xFF38AC7C)
-
-val BrandGradient: Brush = Brush.linearGradient(
-    colors = listOf(Color(0xFF0D3F34), Color(0xFF145647), Color(0xFF1E7659)),
-)
-
 fun habitColor(colorKey: String?): Color = when (colorKey) {
     "forest" -> Color(0xFF22C55E)
     "sky" -> Color(0xFF38BDF8)
@@ -67,7 +53,32 @@ fun habitColor(colorKey: String?): Color = when (colorKey) {
     "rose" -> Color(0xFFFF7AB8)
     "teal" -> Color(0xFF14C8B8)
     "indigo" -> Color(0xFF5B7CFA)
-    else -> BrandLeaf
+    else -> Color(0xFF3FA36C)
+}
+
+fun bentoHabitPastel(colorKey: String?): Color = when (colorKey) {
+    "forest", "teal" -> BentoMint
+    "sky" -> BentoSky
+    "amber" -> BentoButter
+    "coral" -> BentoPeach
+    "violet", "indigo" -> BentoLilac
+    "rose" -> BentoRose
+    else -> BentoPeach
+}
+
+fun habitCategoryLabel(iconKey: String?): String = when (iconKey) {
+    "water" -> "Hydration"
+    "walk" -> "Movement"
+    "book" -> "Learning"
+    "stretch" -> "Mobility"
+    "journal" -> "Mindset"
+    "no_phone" -> "Focus"
+    "sun" -> "Morning"
+    "heart" -> "Wellbeing"
+    "bolt" -> "Energy"
+    "leaf" -> "Growth"
+    "bed" -> "Sleep"
+    else -> "Habit"
 }
 
 @Composable
@@ -79,29 +90,20 @@ fun HabitIconBadge(
     backing: Color? = null,
 ) {
     val accent = habitColor(colorKey)
-    val shape = RoundedCornerShape(size * 0.34f)
-    val outline = MaterialTheme.colorScheme.outline
-    val glyphTint = if (accent.luminance() > 0.36f) BrutalInk else Color.White
-    Box(modifier = modifier.size(size)) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .offset(x = 2.dp, y = 2.dp)
-                .clip(shape)
-                .background(outline),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clip(shape)
-                .background(backing ?: accent)
-                .border(2.dp, outline, shape),
-            contentAlignment = Alignment.Center,
-        ) {
+    val shape = RoundedCornerShape(size * 0.32f)
+    val glyphTint = if (accent.luminance() > 0.42f) BentoInk else Color.White
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(shape)
+            .background(backing ?: accent),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (backing != null) {
             Box(
                 modifier = Modifier
-                    .matchParentSize()
-                    .padding(if (backing != null) 3.dp else 0.dp)
+                    .fillMaxSize()
+                    .padding(size * 0.08f)
                     .clip(RoundedCornerShape(size * 0.24f))
                     .background(accent),
                 contentAlignment = Alignment.Center,
@@ -109,9 +111,15 @@ fun HabitIconBadge(
                 HabitGlyph(
                     iconKey = iconKey,
                     tint = glyphTint,
-                    modifier = Modifier.size(size * 0.52f),
+                    modifier = Modifier.size(size * 0.46f),
                 )
             }
+        } else {
+            HabitGlyph(
+                iconKey = iconKey,
+                tint = glyphTint,
+                modifier = Modifier.size(size * 0.54f),
+            )
         }
     }
 }
@@ -303,9 +311,8 @@ fun HabitAppearancePicker(
                 val isSelected = key == iconKey
                 Surface(
                     onClick = { onIconSelected(key) },
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) BrutalLime else scheme.surfaceVariant,
-                    border = BorderStroke(2.dp, if (isSelected) scheme.outline else scheme.outline.copy(alpha = 0.25f)),
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isSelected) BentoButter else scheme.surfaceVariant,
                     modifier = Modifier
                         .size(48.dp)
                         .semantics {
@@ -316,7 +323,7 @@ fun HabitAppearancePicker(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         HabitGlyph(
                             iconKey = key,
-                            tint = if (isSelected) BrutalInk else scheme.onSurfaceVariant,
+                            tint = if (isSelected) BentoInk else scheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -348,14 +355,16 @@ fun HabitAppearancePicker(
                             .size(34.dp)
                             .clip(CircleShape)
                             .background(habitColor(key))
-                            .border(2.dp, scheme.outline, CircleShape),
+                            .then(
+                                if (isSelected) Modifier.border(2.5.dp, scheme.onSurface, CircleShape) else Modifier,
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (isSelected) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                tint = if (habitColor(key).luminance() > 0.36f) BrutalInk else Color.White,
+                                tint = if (habitColor(key).luminance() > 0.42f) BentoInk else Color.White,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

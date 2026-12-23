@@ -9,7 +9,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,15 +53,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.core.designsystem.BrutalButton
-import com.midas.habitflow.core.designsystem.BrutalCard
-import com.midas.habitflow.core.designsystem.BrutalChoiceChip
-import com.midas.habitflow.core.designsystem.BrutalInk
-import com.midas.habitflow.core.designsystem.BrutalLime
-import com.midas.habitflow.core.designsystem.BrutalPink
-import com.midas.habitflow.core.designsystem.BrutalViolet
+import com.midas.habitflow.core.designsystem.BentoButton
+import com.midas.habitflow.core.designsystem.BentoButter
+import com.midas.habitflow.core.designsystem.BentoCard
+import com.midas.habitflow.core.designsystem.BentoChoiceChip
+import com.midas.habitflow.core.designsystem.BentoLilac
+import com.midas.habitflow.core.designsystem.BentoMint
+import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.OnboardingScene
+import com.midas.habitflow.core.designsystem.bentoHabitPastel
 import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 
@@ -90,9 +90,9 @@ fun OnboardingScreen(
                 Text(
                     text = "HABITFLOW",
                     color = MaterialTheme.colorScheme.onBackground,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Black,
-                    letterSpacing = 1.2.sp,
+                    letterSpacing = 1.5.sp,
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = viewModel::skip, enabled = !state.submitting) {
@@ -101,14 +101,14 @@ fun OnboardingScreen(
             }
             ProgressDots(
                 step = state.step,
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = 6.dp),
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(top = 12.dp),
+                    .padding(top = 16.dp),
             ) {
                 AnimatedContent(
                     targetState = state.step,
@@ -121,7 +121,7 @@ fun OnboardingScreen(
                     Column(Modifier.fillMaxWidth()) {
                         OnboardingScene(
                             step = step,
-                            modifier = Modifier.padding(bottom = 18.dp),
+                            modifier = Modifier.padding(bottom = 20.dp),
                         )
                         when (step) {
                             0 -> GoalStep(
@@ -165,31 +165,27 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (state.step > 0) {
-                    BrutalButton(
+                    BentoButton(
                         onClick = viewModel::back,
                         enabled = !state.submitting,
                         modifier = Modifier.weight(1f),
-                        containerColor = MaterialTheme.colorScheme.surface,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
-                        shape = RoundedCornerShape(20.dp),
-                        shadowOffset = 5.dp,
                     ) {
-                        Text("Back", fontSize = 18.sp, fontWeight = FontWeight.Black)
+                        Text("Back", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
-                BrutalButton(
+                BentoButton(
                     onClick = {
                         if (state.step < OnboardingViewModel.LAST_STEP) viewModel.next() else viewModel.finish()
                     },
                     enabled = !state.submitting && (state.step != 1 || state.selected.isNotEmpty()),
                     modifier = Modifier.weight(1.6f).heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    shadowOffset = 5.dp,
                 ) {
                     Text(
                         text = if (state.step < OnboardingViewModel.LAST_STEP) "Continue" else "Start my streak",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Black,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
                     )
                 }
             }
@@ -199,28 +195,27 @@ fun OnboardingScreen(
 
 @Composable
 private fun ProgressDots(step: Int, modifier: Modifier = Modifier) {
-    val outline = MaterialTheme.colorScheme.outline
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         repeat(OnboardingViewModel.LAST_STEP + 1) { index ->
             val width by animateDpAsState(
-                targetValue = if (index == step) 36.dp else 18.dp,
+                targetValue = if (index == step) 32.dp else 10.dp,
                 label = "dot-width",
             )
             val color by animateColorAsState(
                 targetValue = when {
-                    index == step -> BrutalViolet
-                    index < step -> BrutalLime
-                    else -> MaterialTheme.colorScheme.surface
+                    index == step -> scheme.primary
+                    index < step -> BentoLilac
+                    else -> scheme.surfaceVariant
                 },
                 label = "dot-color",
             )
             Box(
                 modifier = Modifier
-                    .height(14.dp)
+                    .height(8.dp)
                     .width(width)
                     .clip(CircleShape)
-                    .background(color)
-                    .border(2.dp, outline, CircleShape),
+                    .background(color),
             )
         }
     }
@@ -248,14 +243,14 @@ private fun GoalStep(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         OnboardingViewModel.GOALS.forEach { (id, label) ->
-            BrutalChoiceChip(
+            BentoChoiceChip(
                 label = label,
                 selected = selectedGoal == id,
                 onClick = { onSelectGoal(id) },
                 accent = when (id) {
-                    "mind" -> BrutalViolet
-                    "money" -> BrutalPink
-                    else -> BrutalLime
+                    "mind" -> BentoLilac
+                    "money" -> BentoMint
+                    else -> BentoButter
                 },
             )
         }
@@ -289,7 +284,7 @@ private fun HabitsStep(
     ) {
         OnboardingViewModel.QUICK_PICKS.forEach { name ->
             val selected = state.selected.any { it.name.equals(name, ignoreCase = true) }
-            BrutalChoiceChip(
+            BentoChoiceChip(
                 label = name,
                 selected = selected,
                 onClick = { onToggleQuickPick(name) },
@@ -310,11 +305,11 @@ private fun HabitsStep(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             customSelected.forEach { habit ->
-                BrutalChoiceChip(
+                BentoChoiceChip(
                     label = habit.name,
                     selected = true,
                     onClick = { onRemove(habit.name) },
-                    accent = BrutalPink,
+                    accent = BentoPeach,
                 )
             }
         }
@@ -340,7 +335,7 @@ private fun HabitsStep(
             enabled = customInput.trim().isNotEmpty() && state.selected.size < state.maxHabits,
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text("Add", fontWeight = FontWeight.ExtraBold, color = BrutalInk)
+            Text("Add", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -367,11 +362,12 @@ private fun ReadyStep(state: OnboardingUiState) {
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.selected.forEach { habit ->
-                BrutalCard(
+                val iconKey = HabitAppearance.suggestIconKey(habit.name)
+                val colorKey = HabitAppearance.suggestColorKey(habit.name)
+                BentoCard(
                     modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    shape = RoundedCornerShape(20.dp),
-                    shadowOffset = 3.dp,
+                    color = bentoHabitPastel(colorKey),
+                    shape = RoundedCornerShape(24.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(
@@ -379,15 +375,15 @@ private fun ReadyStep(state: OnboardingUiState) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HabitIconBadge(
-                            iconKey = HabitAppearance.suggestIconKey(habit.name),
-                            colorKey = HabitAppearance.suggestColorKey(habit.name),
-                            size = 38.dp,
+                            iconKey = iconKey,
+                            colorKey = colorKey,
+                            size = 40.dp,
                         )
                         Spacer(modifier = Modifier.size(12.dp))
                         Text(
                             text = habit.name,
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = com.midas.habitflow.core.designsystem.BentoInk,
                         )
                     }
                 }
