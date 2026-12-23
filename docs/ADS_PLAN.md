@@ -1,0 +1,289 @@
+# Ads Plan — HabitFlow (UMP → Load ads → Remote Config)
+
+Ngày lập: 2026-12-23 · Trạng thái: **ĐỀ XUẤT, chờ Product Owner phê duyệt** (chưa sửa code) · Deadline nộp bài: 12h00 ngày 26/12/2026.
+
+Tài liệu này trả lời yêu cầu của PO: *"đặt vị trí ads, tham khảo Mixora từ khâu UMP → load ads → Remote Config"*. Nguồn tham chiếu là code thật của Mixora (`D:\wavez\Mixora`, package `com.summers.djmusicmixer`) đã đọc ngày 2026-12-23; HabitFlow hiện tại đã đọc cùng ngày. Mọi tên class/file Mixora trong tài liệu là để đối chiếu, **không copy nguyên** — HabitFlow giữ single-module, ít class, đúng phạm vi MVP.
+
+## 1. Tóm tắt điều hành (đề xuất)
+
+| Hạng mục | Đề xuất cho HabitFlow |
+|---|---|
+| Định dạng quảng cáo | **Giai đoạn A (làm ngay):** interstitial cold-launch (đã có) + **adaptive banner trên Home** + **adaptive banner trên Insights**. **Giai đoạn B (P1):** native card cuối Insights. **Giai đoạn C (P2, mặc định tắt):** App Open, interstitial in-app, rewarded "extra habit slot". |
+| UMP | Thêm `com.google.android.ump:user-messaging-platform:4.0.0`; consent là **cổng bắt buộc** cho mọi ad request; theo đúng thứ tự Mixora `Ads.kt`; thêm hàng **"Privacy options"** trong Settings khi UMP yêu cầu; form không chặn app (từ chối consent → app vẫn chạy đủ tính năng, không ads). |
+| Load ads | Tách phần init GMA dùng chung (`AdsInitializer`) thay vì để `GmaInterstitialSource` tự init; thêm `AdWaterfall` (thử lần lượt danh sách ad unit ID như Mixora `WaterfallLoader`); banner có state holder sống theo vòng đời Compose (load khi RESUMED, auto-reload có gap, destroy khi rời màn); **giữ GMA Next-Gen Preloading API** cho interstitial để không mất yêu cầu R6. |
+| Remote Config | Giữ nguyên key cũ (tương thích ngược), thêm key theo placement (`banner_home_enabled`, `banner_insights_enabled`, `native_insights_enabled`, …) + danh sách unit ID dạng CSV; **last-known-good cache** trong DataStore (như Mixora `AppPreferences`); fetch lúc app start; debug override trong Settings (chỉ bản debug) để QA bật/tắt placement mà không build lại. |
+| Mặc định cho demo | **Tất cả placement Giai đoạn A bật mặc định** (`ads_enabled=true`, `banner_home_enabled=true`, `banner_insights_enabled=true`) để người chấm mở app tươi thấy ngay interstitial + banner; tắt từng cái qua RC khi cần. |
+| Không làm | Không đặt ad ở Onboarding, Create Habit dialog, Paywall, Habit detail, cạnh nút check-in/New habit; không overlay che CTA; không rewarded/in-app interstitial/App Open mặc định; không thêm mediation adapter (chưa có tài khoản thật); không Adjust (HabitFlow không dùng Adjust). |
+| Ước lượng | Giai đoạn A: ~0,5–0,75 ngày công (1 phiên làm việc + build/test/manual/APK). Giai đoạn B: ~0,4 ngày. Giai đoạn C: ~1 ngày (chỉ làm nếu còn thời gian và PO muốn). |
+
+## 2. Hiện trạng & khoảng trống
+
+### 2.1 HabitFlow đang có (kiểm chứng từ code, 2026-12-23)
+
+- `ads/LaunchAdCoordinator.kt` — interstitial cold launch 1 lần/process: kiểm tra premium → disabled → first_launch/onboarding → frequency cap (`lastInterstitialShownAt` trong DataStore) → offline → host RESUMED; load budget `LOAD_BUDGET_MS = 8000`; log `network_selected`, `ad_requested`, `ad_loaded(latency_ms)`, `ad_impression`, `ad_clicked`, `ad_dismissed`, `ad_failed`, `ad_skipped(reason)`.
+- `ads/GmaInterstitialSource.kt` — tự gọi `MobileAds.initialize` (background) rồi `InterstitialAdPreloader.start(...)` + `pollAd` + `destroy`; unit ID từ `admob_interstitial_unit_id`, trống → test ID `ca-app-pub-3940256099942544/1033173712`.
+- `ads/AdNetworkRouter.kt` + `UnityInterstitialSource.kt` — router theo `ad_network_priority`, fallback network kế tiếp.
+- `domain/model/AppFlags.kt` + `data/firebase/RemoteConfigFlags.kt` + `res/xml/remote_config_defaults.xml` — 18 key (ads/paywall/onboarding); `LocalFeatureFlagRepository` (dev fallback) / `FirebaseFeatureFlagRepository` (chỉ khi có `google-services.json`).
+- **Chưa có:** UMP/consent, banner, native, app open, rewarded, in-app interstitial, per-placement switch, waterfall nhiều unit ID, last-known-good cache, "Privacy options", debug override flag.
+
+### 2.2 Mixora đang có (đọc từ `D:\wavez\Mixora\app\src\main\java\com\summers\djmusicmixer\core\ads`)
+
+| File Mixora | Vai trò | Điều HabitFlow nên học |
+|---|---|---|
+| `Ads.kt` (178 dòng) | UMP + init + privacy options | `requestConsentInfoUpdate` → `canRequestAds()` → `MediationSdks.applyConsent` + `MobileAds.initialize` (IO thread, callback về main) → `loadAndShowConsentFormIfRequired` → `onConsentGathered`; `showPrivacyOptionsForm`; `isPrivacyOptionsRequired`; debug `ConsentDebugSettings` |
+| `WaterfallLoader.kt` (25 dòng) | Thử lần lượt danh sách unit ID | Rất gọn, có thể port gần nguyên ý tưởng |
+| `AdUnitIds.kt` (104 dòng) | Test ID + slot production | Dùng test ID Google; production để trống chờ tài khoản thật |
+| `RemoteConfig.kt` | Defaults + cache last-known-good + per-placement switch + gap | `setDefaultsAsync` seed từ cache → `fetchAndActivate` → persist; `isReady: StateFlow` |
+| `AdGapGate.kt`, `FullScreenGate.kt`, `FullScreenAdDismissGuard.kt` | Cooldown toàn app, khoá 1 full-screen, fallback dismiss callback | Chỉ cần cho Giai đoạn C (in-app interstitial / app open) |
+| `AppOpenAds.kt` (90 dòng) | App Open TTL 4h, `onReturnToForeground`, `skipNextResume` | Giai đoạn C, mặc định tắt |
+| `InterstitialAds.kt` (156 dòng) | Interstitial in-app có placement state | Giai đoạn C |
+| `BannerAds.kt` + `BannerSlotReloader.kt` | Anchored adaptive `AdView`, shimmer, reload timer | Giai đoạn A (bỏ shimmer phức tạp, chỉ placeholder nhẹ + collapse khi fail) |
+| `NativeAds.kt` (486 dòng) + `NativeCollapseAd.kt` | Pool native nhiều placement, TTL, preload, collapsible | Giai đoạn B: chỉ 1 placement `insights_native`, pool tối giản 1 slot + TTL 30 phút — không port cả pool |
+| `RewardedAds.kt` + `RewardOnce.kt` | Rewarded load khi user bấm, cấp thưởng 1 lần | Giai đoạn C |
+| `AdjustRevenueLogger.kt` | `onAdPaid` → Adjust | **Không áp dụng** (HabitFlow không có Adjust); chỉ log `ad_paid` nội bộ |
+| `MediationSdks.kt` | Consent cho Pangle/Mintegral | **Không áp dụng** giai đoạn này (chưa có adapter/tài khoản) |
+| `DJMusicMixerApp.kt` + `SplashActivity.kt` | Consent-on-resume, splash chờ RC + UMP + preload | HabitFlow không có splash: `MainActivity` chạy nền trong lúc onboarding/Home hiển thị |
+
+## 3. Bản đồ đặt quảng cáo (Placement map)
+
+Nguyên tắc: **không chặn core loop** (tạo habit, check-in, xem streak luôn miễn phí và không bị ad chen ngang); ad chỉ nằm ở "khe" người dùng đã xong việc hoặc đang nghỉ; mọi placement đều có công tắc RC riêng + tôn trọng `ads_enabled`, `premium`, `paywall_enabled=false`, `canRequestAds()`.
+
+### 3.1 Catalog placement
+
+| ID (analytics) | Format | Vị trí cụ thể | Trigger | Tần suất | Mặc định | Giai đoạn |
+|---|---|---|---|---|---|---|
+| `launch` | Interstitial (GMA Next-Gen Preloading) | Cold launch: sau khi onboarding xong (lần đầu) hoặc ngay khi mở app (các lần sau) | 1 lần/process | `interstitial_open_min_interval_sec` (0 = mỗi cold launch đủ điều kiện) | **ON** | Đã có — giữ, chỉ thêm cổng consent |
+| `home_banner` | Anchored adaptive banner | Home: cuối nội dung, **trong scroll**, dưới habit list/empty state, trên bottom bar; full width trừ padding; **không** nổi đè lên `New habit`/habit card | Home RESUMED + flags + consent + ad ready | Load 1 lần khi vào Home; auto-reload sau `banner_refresh_interval_sec` (mặc định 60s) khi vẫn visible; retry tối đa 3 lần (5s/15s/30s) rồi dừng, thử lại khi mở lại màn | **ON** | A |
+| `insights_banner` | Anchored adaptive banner | Insights: cuối scroll, sau "top habits" | Insights RESUMED + flags + consent + ad ready | Như `home_banner` | **ON** (tự ẩn nếu `native_insights_enabled` load thành công) | A |
+| `insights_native` | Native card (media + headline + body + CTA, nhãn "Ad") | Insights: cuối scroll, thay chỗ banner khi native sẵn sàng; cùng padding/bo góc bento | Insights RESUMED + flags + consent + ad ready | 1 ad/lần vào màn; cache tối đa 30 phút | **ON** khi làm xong | B (P1) |
+| `app_open` | App Open (TTL 4h) | Warm resume từ background | Foreground (bỏ qua lần đầu, onboarding, paywall, sau ad click) | `open_ad_gap` mặc định 4h (TTL); `open_ad_inter_ad_gap` | **OFF** | C (P2) |
+| `inapp_interstitial` | Interstitial | Sau khi user đóng paywall bằng `Not now` (không phải sau check-in/undo) | `AdGapGate` toàn app | `inter_ad_gap` 90s; tối đa 1 lần/phiên | **OFF** | C (P2) |
+| `reward_unlock` | Rewarded | Nút "Watch ad for +1 habit slot today" trong paywall/dialog giới hạn | User chủ động bấm | Không prewarm; mỗi lần xem cấp 1 slot dùng trong ngày (DataStore) | **OFF** | C (P2) |
+
+Ghi chú: Giai đoạn A chỉ có **2 placement banner + interstitial launch đã có** → ít rủi ro, dễ kiểm chứng trong 1 ngày.
+
+### 3.2 Nơi **không** đặt quảng cáo (và lý do)
+
+- **Onboarding (3 bước):** bảo vệ activation; interstitial lần đầu chỉ hiện *sau* khi onboarding xong (hiện trạng).
+- **Create/Edit habit dialog & Habit detail:** đang thao tác với dữ liệu người dùng, dễ click nhầm; Habit detail đã có nhiều nội dung + nút Undo.
+- **Paywall:** cạnh nút `Simulate purchase` là click fraud/giảm conversion; AdMob policy cấm đặt ad gần CTA gây nhầm.
+- **Bottom bar / overlay nổi:** không che `New habit`, toggle check-in, tab bar.
+- **Ngay sau check-in/undo:** core loop thiêng liêng, ad sẽ phá "tiny wins" và tăng uninstall.
+- **Sau khi mua Pro (mock) hoặc `paywall_enabled=false`:** `isAdFree = premium || !paywallEnabled` → không init/không load/không compose banner; nếu đang hiển thị thì gỡ ngay.
+- **Khi `canRequestAds()==false` (UMP) hoặc consent lỗi/timeout:** không request ad nào.
+
+## 4. Luồng UMP consent (port từ Mixora `Ads.kt`)
+
+### 4.1 Dependency & cấu hình
+
+- `com.google.android.ump:user-messaging-platform:4.0.0` (cùng version Mixora đang dùng, `gradle/libs.versions.toml` Mixora). Kiểm tra lại trên Maven/official docs trước khi thêm (AGENTS §2.2); ghi link + ngày vào `docs/MONETIZATION.md`.
+- `AndroidManifest.xml` đã có `com.google.android.gms.ads.APPLICATION_ID` = test app ID `ca-app-pub-3940256099942544~3347511713` — UMP đọc App ID này; khi PO có AdMob account thật thì thay cả App ID lẫn unit ID (không commit file secret; App ID/unit ID không phải secret nhưng cần PO cung cấp).
+- Không thêm file cấu hình consent thủ công; form được tạo trên AdMob Console (Privacy & messaging) khi có tài khoản thật. Với test App ID, UMP chạy ở chế độ test của Google.
+
+### 4.2 Trạng thái & thứ tự khởi tạo
+
+`AdsInitializer` (mới, singleton Hilt) giữ `StateFlow<AdConsentStatus>`:
+
+```text
+NotStarted → Updating → (FormRequired → ShowingForm →) Allowed | Denied | Failed
+```
+
+Thứ tự (bám `Mixora Ads.kt` `initialize(activity)`):
+
+1. `UserMessagingPlatform.getConsentInformation(activity)`
+2. `requestConsentInfoUpdate(activity, ConsentRequestParameters, onSuccess, onFailure)`
+   - `onSuccess`: nếu `consentInformation.canRequestAds()` → `initializeSdk()` (MobileAds.initialize trên `Dispatchers.IO`, callback về main); sau đó luôn gọi `loadAndShowConsentFormIfRequired(activity) { onConsentGathered(...) }`
+   - `onFailure`: `onConsentGathered(...)` (không chặn app; coi như chưa được phép request ads nếu `canRequestAds()==false`)
+3. `onConsentGathered`: đánh dấu `consentGathered=true`; nếu `canRequestAds()` → `initializeSdk()` (nếu chưa) → `Allowed`; ngược lại → `Denied` (user từ chối hoặc chưa có consent)
+4. `initializeSdk()` chỉ chạy **một lần** (guard `MobileAds.isInitialized` + mutex), callback xong mới cho phép preload interstitial (đúng ràng buộc GMA Next-Gen với mediation).
+5. `showPrivacyOptions(activity)`: gọi `UserMessagingPlatform.showPrivacyOptionsForm(activity, ...)`; `isPrivacyOptionsRequired` = `privacyOptionsRequirementStatus == REQUIRED` → hiện hàng "Privacy options" trong Settings.
+
+Cổng chặn: `LaunchAdCoordinator`, `BannerAdSlot`, `NativeAdSlot` đều phải chờ `AdsInitializer.status == Allowed` (hoặc `awaitAllowed(budgetMs)`) trước khi request ad; nếu `Denied`/`Failed` → log `ad_skipped(reason="consent")` (một lần/process) và không request.
+
+Debug: trong `BuildConfig.DEBUG` thêm `ConsentDebugSettings.Builder(activity)` với `setDebugGeography(DEBUG_GEOGRAPHY_EEA)` bật qua hằng/`BuildConfig` hoặc adb prop để QA thấy form ở Việt Nam; **không bật ở release**. (Mixora để sẵn builder nhưng comment dòng debug geography — HabitFlow làm tương tự, có công tắc debug rõ ràng.)
+
+### 4.3 Ảnh hưởng tới launch interstitial (giữ "ad hiện ngay khi mở app")
+
+- Ngân sách mới: `CONSENT_BUDGET_MS = 4000` (chờ `requestConsentInfoUpdate` + form nếu có) rồi `LOAD_BUDGET_MS = 8000` (init + preload như hiện tại).
+- Ngoài EEA (đa số user Mỹ/Việt Nam, test trên emulator): `canRequestAds()` true ngay sau bước 2, không có form → tổng thời gian thêm ~0,5–1,5s so với hiện tại; các lần mở sau đó UMP trả kết quả nhanh.
+- Trong EEA lần đầu: form hiện trước, user chọn xong mới preload → interstitial hiện sau đó; nếu user từ chối → không có ad, app vào Home bình thường.
+- Trong lúc chờ consent, UI Home/Onboarding đã render (không splash, không overlay); coordinator chạy nền như hiện tại.
+- Report `ad_skipped(reason)` thêm giá trị `consent`; `reason=timeout` vẫn giữ.
+
+## 5. Kiến trúc load ads (đề xuất file/class)
+
+```text
+app/src/main/java/com/midas/habitflow/ads/
+  AdsInitializer.kt        # MỚI: UMP + MobileAds.initialize dùng chung + StateFlow<AdConsentStatus> + showPrivacyOptions
+  AdConsentStatus.kt       # MỚI: enum NotStarted/Updating/FormRequired/Allowed/Denied/Failed
+  AdUnitCatalog.kt         # MỚI: test IDs + parse danh sách unit ID CSV từ AppFlags (bỏ phần tử rỗng)
+  AdWaterfall.kt           # MỚI: thử lần lượt unit ID (port ý tưởng WaterfallLoader Mixora, ~30 dòng)
+  BannerAdSlot.kt          # MỚI: state holder cho 1 banner (load/reload/destroy/lifecycle) + factory cho GMA
+  GmaBannerSource.kt       # MỚI: AdView + anchored adaptive size (BannerAdRequest), callback loaded/failed/clicked
+  NativeAdSlot.kt          # MỚI (Giai đoạn B): 1 native ad + TTL
+  GmaNativeSource.kt       # MỚI (Giai đoạn B): NativeAdLoader/NativeAdView
+  LaunchAdCoordinator.kt   # SỬA: chờ AdsInitializer Allowed, log placement="launch", giữ nguyên hành vi còn lại
+  GmaInterstitialSource.kt # SỬA: dùng AdsInitializer (bỏ tự init), giữ Preloading API
+  AdNetworkRouter.kt / InterstitialAdSource.kt / UnityInterstitialSource.kt / AdEnvironment.kt  # giữ nguyên
+feature/home/BannerSlot.kt (Compose)     # MỚI: composable bọc AndroidView<AdView>, collapse khi fail
+feature/insights/NativeAdCard.kt         # MỚI (Giai đoạn B)
+di/AdModule.kt                            # MỚI/SỬA: cung cấp AdsInitializer, AdUnitCatalog, factory banner
+```
+
+Quyết định & trade-off:
+- **Gộp init vào `AdsInitializer`** thay vì để từng source tự `MobileAds.initialize`: Mixora đã gặp/bịt rủi ro init trùng và consent phải áp trước khi init; HabitFlow hiện chỉ có `GmaInterstitialSource` tự init nên khi thêm banner sẽ có 2 nơi init → gộp 1 chỗ, chờ callback rồi mới preload/load (đúng GMA Next-Gen).
+- **`AdWaterfall` đơn giản:** chỉ cho banner/native (interstitial giữ router admob/unity + `admob_interstitial_unit_id` hiện tại để không phá test/behavior đã kiểm chứng). Danh sách unit ID đọc từ RC dạng CSV (`admob_banner_unit_ids`, `admob_native_unit_ids`); trống → test ID. Không thêm "high floor" phức tạp ở MVP.
+- **Banner trong Compose:** dùng `AndroidView` bọc `AdView` của GMA Next-Gen, load khi `Lifecycle.State.RESUMED`, destroy trong `DisposableEffect.onDispose`, auto-reload bằng coroutine trong slot (không dùng timer toàn cục). Nếu load fail/timeout 5s lần đầu → slot trả `height = 0` để không để khoảng trống xấu; khi có ad → hiện với chiều cao cố định theo `AdSize` để tránh layout shift lớn.
+- **Không dùng shimmer/placeholder phức tạp** như Mixora `BannerAds.kt`: habit tracker UI bento cần sạch; nếu muốn có thể thêm khung giữ chỗ mờ tối giản (tùy chọn).
+- **Không giữ tham chiếu ad preload** của interstitial (đúng ràng buộc GMA Next-Gen); banner/native giữ trong slot có lifecycle rõ ràng.
+- **Không thêm AdLoadingOverlay, FullScreenGate, FullScreenAdDismissGuard** ở Giai đoạn A (chỉ áp dụng cho full-screen in-app ở Giai đoạn C).
+- **Không đụng domain/timezone/paywall logic.** Banner chỉ đọc `FeatureFlagRepository` + trạng thái premium/entitlement hiện có (`PaywallRepository`/entitlement flow).
+
+## 6. Remote Config & feature flags
+
+### 6.1 Key mới (giữ toàn bộ key cũ)
+
+| Key | Kiểu | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `banner_home_enabled` | bool | `true` | Banner adaptive trên Home |
+| `banner_insights_enabled` | bool | `true` | Banner adaptive trên Insights (ẩn khi native Insights đang hiện) |
+| `native_insights_enabled` | bool | `true` (Giai đoạn B; trước đó bỏ qua an toàn) | Native card cuối Insights |
+| `banner_refresh_interval_sec` | long | `60` | Chu kỳ auto-reload banner khi vẫn visible (clamp 30–600) |
+| `banner_fail_timeout_ms` | long | `5000` | Thời gian chờ trước khi collapse banner lần load đầu |
+| `admob_banner_unit_ids` | string | `""` | Danh sách unit ID banner (CSV, thử lần lượt); trống → test ID |
+| `admob_native_unit_ids` | string | `""` | Danh sách unit ID native (CSV); trống → test ID |
+| `app_open_enabled` | bool | `false` | App Open (Giai đoạn C — chưa làm, key dành sẵn) |
+| `interstitial_inapp_enabled` | bool | `false` | Interstitial sau khi đóng paywall (Giai đoạn C — chưa làm) |
+| `inter_ad_gap_sec` | long | `90` | Cooldown interstitial in-app (Giai đoạn C) |
+| `open_ad_gap_sec` | long | `14400` | TTL App Open 4h (Giai đoạn C) |
+| `reward_unlock_enabled` | bool | `false` | Rewarded extra habit slot (Giai đoạn C — chưa làm) |
+
+Quy ước đặt tên theo phong cách HabitFlow hiện có (`*_enabled`, `*_sec`, `*_ms`, `*_ids`), không theo `*_on_off` của Mixora. Key Giai đoạn C không cần thêm vào `AppFlags` cho tới khi làm; ghi trước trong catalog để PO biết hướng.
+
+Key cũ giữ nguyên: `ads_enabled`, `interstitial_open_enabled`, `interstitial_on_first_launch`, `interstitial_open_min_interval_sec`, `interstitial_preload_buffer_size`, `ad_network_priority`, `admob_interstitial_unit_id`, `unity_game_id`, `unity_interstitial_placement_id` + nhóm paywall/onboarding.
+
+### 6.2 Last-known-good cache (học từ `RemoteConfig.kt` Mixora)
+
+- Hiện tại: `FirebaseFeatureFlagRepository` chỉ `setDefaultsAsync(static)` → `fetchAndActivate` → đọc `getString`; nếu offline/khởi động nhanh, flag rơi về static default và mất giá trị RC đã fetch trước đó (Firebase có cache nội bộ nhưng không phải mọi key/giá trị đều đọc được ngay trước fetch).
+- Đề xuất: thêm `RemoteConfigCacheStore` (DataStore preferences, key `rc_last_good` = JSON `key→value` của bản fetch thành công gần nhất):
+  1. App start (`initialize()`): đọc cache → merge lên static defaults → `setDefaultsAsync(merged)` → state = `RemoteConfigFlags.fromLookup(merged)` (UI/banner có flag ngay).
+  2. `fetchAndActivate()`: nếu thành công → cập nhật state + ghi cache; nếu fail → giữ state từ cache/defaults, log như hiện tại.
+  3. `isReady: StateFlow<Boolean>` sau lần fetch đầu (hoặc sau cache load cho dev fallback).
+- Dev fallback (không có `google-services.json`): vẫn dùng `AppFlags.defaults` + debug override (dưới đây); log `rc_source=local`.
+- `onboarding_steps_enabled`, `paywall_*` không đổi hành vi.
+
+### 6.3 Debug override (chỉ `BuildConfig.DEBUG`)
+
+Thêm dialog **"Ads debug"** trong Settings (chỉ debug build): bật/tắt `ads_enabled`, `banner_home_enabled`, `banner_insights_enabled`, `native_insights_enabled`, và chọn banner/native "test ID / tắt"; lưu vào DataStore `debug_ad_overrides` và merge sau `FeatureFlagRepository` (ưu tiên override). Mục đích: QA bật/tắt placement, thấy `ad_skipped(reason=disabled)` mà không build lại — hiện tại dev fallback chưa có cách đổi flag nào trên UI nên rất khó manual test. Không ảnh hưởng release.
+
+## 7. Analytics (bổ sung vào `docs/ANALYTICS.md`)
+
+Event cũ đã có: `network_selected`, `ad_requested`, `ad_loaded`, `ad_impression`, `ad_clicked`, `ad_dismissed`, `ad_failed`, `ad_skipped`.
+
+Thêm/siết params:
+- Tất cả event ad: `placement` (`launch` | `home_banner` | `insights_banner` | `insights_native` | …), `ad_format` (`interstitial` | `banner` | `native`), `network` (`admob` | `unity`).
+- `ad_loaded`: `latency_ms`, `unit_index` (vị trí trong waterfall, 0-based), `unit_source` (`test` | `rc`).
+- `ad_failed`: `stage` (`consent` | `init` | `load` | `timeout` | `show`), `error_code`, `unit_index`.
+- `ad_impression` banner: `placement`, `ad_format=banner`; native: `placement`, `ad_format=native`.
+- `ad_paid` (mới, tùy chọn): `placement`, `ad_format`, `value_micros`, `currency` (`USD`), `network` — từ `OnPaidEventListener` nếu GMA Next-Gen API có; **không** thay thế Adjust/mediation revenue; log nội bộ + Firebase.
+- `ad_skipped` thêm `reason=consent` (ngoài các reason hiện có).
+- Consent events (mới): `consent_info_updated` (`status`: `obtained`/`required`/`unknown`/`failed`, `can_request_ads`), `consent_form_shown`, `consent_form_result` (`obtained`/`dismissed`/`failed`), `privacy_options_opened`.
+- `remote_config_fetched` giữ; thêm `source` (`firebase` | `cache` | `defaults`).
+- Không thêm PII; không log tên habit/email; tên unit ID đầy đủ không log (chỉ index/source).
+
+## 8. Settings & privacy UI
+
+- Thêm hàng **"Privacy options"** trong mục About/Privacy (cạnh `Privacy policy`), chỉ hiện khi `AdsInitializer.isPrivacyOptionsRequired == true`; bấm → `showPrivacyOptionsForm(activity)`.
+- Debug info (mục Developer/Debug hiện có) thêm: `Consent` (`Allowed`/`Denied`/`Not required`/`Failed`), `Banner Home`, `Banner Insights`, `Native Insights`, `Ad units` (`test`/`rc`).
+- Nội dung dialog `Privacy policy` (đang là placeholder) bổ sung 1 câu: app dùng quảng cáo (Google AdMob) và có thể hiển thị quảng cáo cá nhân hóa theo consent; có thể đổi trong Privacy options. (Giữ ngắn gọn; bản đầy đủ là việc của production.)
+
+## 9. Kế hoạch triển khai theo giai đoạn
+
+### Giai đoạn A — Consent + Banner + RC (khuyến nghị làm ngay sau khi PO duyệt)
+
+Thứ tự công việc:
+1. **A1 — Dependency & UMP:** thêm UMP 4.0.0; `AdConsentStatus`, `AdsInitializer` (UMP flow + init dùng chung + privacy options + debug geography); `GmaInterstitialSource` bỏ tự init; `LaunchAdCoordinator` chờ consent (budget consent 4s + load 8s), log placement `launch`, thêm `reason=consent`; unit tests cho coordinator (consent denied → skip; consent allowed → chạy như cũ).
+2. **A2 — Flags & RC:** mở rộng `AppFlags` (+6 key Giai đoạn A), `RemoteConfigFlags.defaultsMap/fromLookup`, `remote_config_defaults.xml`; `RemoteConfigCacheStore` + merge cache trong `FirebaseFeatureFlagRepository` + `LocalFeatureFlagRepository` debug override; unit tests (`RemoteConfigFlagsTest` mở rộng, `RemoteConfigCacheTest`).
+3. **A3 — Ad units & waterfall:** `AdUnitCatalog` (test banner `ca-app-pub-3940256099942544/6300978111`, interstitial `.../1033173712`; production trống), `AdWaterfall` + test.
+4. **A4 — Banner:** `GmaBannerSource` + `BannerAdSlot` + composable `BannerSlot`; gắn `home_banner` cuối Home và `insights_banner` cuối Insights; điều kiện hiện: `ads_enabled && banner_*_enabled && !isAdFree && consent Allowed`; auto-reload theo `banner_refresh_interval_sec`; collapse khi fail; destroy khi rời màn; unit test `BannerVisibility` (logic thuần) + manual emulator.
+5. **A5 — Settings/Analytics:** hàng Privacy options + debug info; event consent + ad params; dialog Ads debug (debug only).
+6. **A6 — Kiểm chứng:** `testDebugUnitTest`, `connectedDebugAndroidTest`, `lintDebug`, `assembleDebug`; manual emulator (danh sách §10); cập nhật tài liệu (`MONETIZATION.md`, `ANALYTICS.md`, `TEST_PLAN.md`, `PROGRESS.md`, `README.md`, `PRODUCT_NOTES.md`, `AGENTS.md` §10); cập nhật `dist/habitflow-debug.apk` + `.sha256`; Conventional Commits nhỏ.
+
+Ước lượng: 0,5–0,75 ngày công; không đổi schema Room, không đổi domain.
+
+### Giai đoạn B — Native Insights (P1, nếu còn thời gian trước deadline)
+
+- `GmaNativeSource` + `NativeAdSlot` (1 slot, TTL 30 phút, không pool) + `NativeAdCard` Compose (media/headline/body/CTA + nhãn "Ad"); ưu tiên hiển thị native thay banner Insights khi `native_insights_enabled && native loaded`; fail → quay về `insights_banner`.
+- Test ID native `ca-app-pub-3940256099942544/2247696110`; key `admob_native_unit_ids`; manual kiểm chứng + unit test slot logic.
+- Ước lượng: ~0,4 ngày. Rủi ro cao hơn banner (NativeAdView trong Compose, asset media) → chỉ nhận nếu Giai đoạn A xong sạch và còn buffer.
+
+### Giai đoạn C — App Open / in-app interstitial / rewarded (P2, sau khi nộp hoặc nếu PO yêu cầu)
+
+- App Open: port ý tưởng `AppOpenAds` (TTL 4h, `onReturnToForeground`, skip lần đầu/onboarding/paywall/sau ad click), `AdGapGate` toàn app, mặc định **tắt**.
+- In-app interstitial: chỉ sau khi đóng paywall bằng `Not now` (không sau check-in), `AdLoadingOverlay`/`FullScreenGate`/`FullScreenAdDismissGuard` theo Mixora, mặc định **tắt**.
+- Rewarded "Watch ad for +1 habit slot today": cần thêm state vào DataStore + logic free limit theo ngày + analytics; làm sau khi chốt với PO (có thể ảnh hưởng logic paywall/free limit).
+- Chỉ port `AdGapGate`/`FullScreenGate`/`FullScreenAdDismissGuard` khi thực sự có full-screen thứ hai; không thêm trước.
+
+## 10. Test plan bổ sung
+
+### 10.1 Unit tests (JUnit, fakes)
+
+| ID | Nội dung | Kỳ vọng |
+|---|---|---|
+| AD-13 | `LaunchAdCoordinator` + consent `Denied`/`Failed` | Không request ad; log `ad_skipped(reason=consent)`; vào app bình thường |
+| AD-14 | `LaunchAdCoordinator` + consent `Allowed` (hết budget 4s) | Chạy đúng luồng hiện tại (premium/disabled/first_launch/frequency/offline/not_resumed) |
+| AD-15 | `BannerVisibility` logic: `ads_enabled=false`, `banner_home_enabled=false`, premium, `paywall_enabled=false`, consent chưa Allowed, offline | Banner không load/không compose; log lý do đúng |
+| AD-16 | `AdUnitCatalog` + `AdWaterfall` | CSV rỗng → test ID; CSV nhiều ID → thử lần lượt; bỏ phần tử rỗng; hết danh sách → fail có `unit_index` |
+| AD-17 | `RemoteConfigFlags` key mới | Default đúng (`banner_*_enabled=true`, `banner_refresh_interval_sec=60`, clamp); parse bool/long/CSV |
+| AD-18 | `RemoteConfigCacheStore` | Fetch fail → giữ last-known-good; fetch ok → ghi cache; cache rỗng → defaults |
+| AD-19 | Banner slot lifecycle (fake source) | Load khi RESUMED; reload sau interval; dừng khi dispose; fail lần đầu → collapse; retry tối đa 3 |
+
+### 10.2 Manual trên emulator `Pixel_4` (sau khi implement)
+
+1. Fresh data (`pm clear`), online, dev fallback (không `google-services.json`): onboarding → launch interstitial hiện như hiện tại → Home có banner test AdMob ở cuối scroll (không che `New habit`/habit card) → Insights có banner.
+2. Điều hướng qua lại Home ↔ Insights: banner load lại đúng, không nhấp nháy, không leak (logcat không có `ActivityLeaked`).
+3. `Ads debug` (debug build): tắt `banner_home_enabled` → banner Home biến mất, log `ad_skipped(reason=disabled, placement=home_banner)`; bật lại.
+4. `Simulate purchase` → Pro: banner + launch interstitial biến mất; Settings debug `Ads`/banner `Disabled` do Pro.
+5. UMP debug geography EEA (debug build): lần đầu hiện form consent → từ chối → không có interstitial/banner, app vẫn dùng đủ; vào Settings → Privacy options mở lại form → đồng ý → ads hoạt động trở lại sau lần mở kế tiếp (hoặc refresh).
+6. Airplane mode: không treo, banner collapse, interstitial skip `offline`; bật mạng lại → banner load ở lần vào màn kế tiếp.
+7. Dark mode + font 200%: banner không vỡ layout, CTA vẫn bấm được.
+8. Cold launch ×5: interstitial vẫn hiện trong ngân sách (ghi `latency_ms`), banner không làm chậm khởi động.
+9. Xoay màn hình khi banner đang hiện: không crash, banner reload đúng kích thước adaptive mới.
+10. `adb logcat` kiểm tra chuỗi `consent_info_updated` → `ad_requested(placement=home_banner)` → `ad_loaded` → `ad_impression`; không log secret/PII.
+11. (Giai đoạn B) Native Insights hiện với nhãn "Ad"; tắt `native_insights_enabled` → banner Insights quay lại; native fail → banner thay thế.
+
+Test IDs dùng cho debug: app `ca-app-pub-3940256099942544~3347511713`; interstitial `ca-app-pub-3940256099942544/1033173712`; banner `ca-app-pub-3940256099942544/6300978111`; native (B) `ca-app-pub-3940256099942544/2247696110`. (Đối chiếu `docs/REQUIREMENTS`/GMA Next-Gen test-ads trước khi dùng — đã thấy trong Mixora `AdUnitIds.kt`; HabitFlow interstitial đã dùng đúng ID này từ Phase 3.)
+
+**Giới hạn kiểm chứng trước khi làm:** UMP với test App ID có thể luôn trả `FORM_NOT_REQUIRED`/`canRequestAds=true` → form thật chỉ thấy khi có AdMob account/consent form thật hoặc dùng debug geography EEA/test device hash; kiểm chứng được đến đâu sẽ ghi rõ trong báo cáo.
+
+## 11. Rủi ro, policy, việc cần PO
+
+| Rủi ro | Giảm thiểu |
+|---|---|
+| UMP làm chậm/không hiện interstitial cold launch | Consent budget 4s + load budget 8s; ngoài EEA không form; log `ad_skipped(reason=consent/timeout)`; giữ mặc định bật |
+| Banner gây khó chịu/giảm retention | Chỉ 2 vị trí cuối scroll (Home/Insights), không overlay, không cạnh CTA; tắt tức thời bằng RC `banner_*_enabled=false` |
+| Init GMA trùng/race giữa interstitial và banner | Gộp vào `AdsInitializer` (mutex, callback), chỉ load sau khi init xong + consent Allowed |
+| Banner leak Activity khi đổi màn | Slot dùng `DisposableEffect` destroy `AdView`; kiểm tra logcat + xoay màn hình |
+| Policy AdMob (click nhầm, ad giả, tự click) | Không test click; ad cách CTA ≥ 8dp + padding bento; nhãn "Ad" cho native; không đặt trong dialog/paywall |
+| Thiếu `google-services.json` | Dev fallback + defaults + debug override; RC thật chỉ kiểm chứng khi PO cấp file (không commit) |
+| Chưa có AdMob account/unit thật | Test ID; production unit để trống trong catalog/RC; không commit ID thật (đề nghị PO cung cấp khi có) |
+| Không có Adjust/mediation | Không thêm; `ad_paid` chỉ log nội bộ; mediation để Giai đoạn C khi có tài khoản |
+| Thời gian (deadline 26/12 12h) | Giai đoạn A nhỏ, độc lập domain; B/C chỉ làm khi A xong sạch; không đánh đổi test/QA |
+
+**Cần PO quyết định trước khi code:**
+1. Phê duyệt **Giai đoạn A** (UMP + banner Home/Insights + RC cache + debug override) làm ngay.
+2. Có làm **Giai đoạn B (native Insights)** không, hay chỉ dừng ở banner?
+3. Mặc định banner **ON** cho cả fresh install (để người chấm thấy ngay) — xác nhận; hay muốn OFF cho lần đầu và bật sau N ngày (giảm khó chịu nhưng khó demo).
+4. Có cung cấp AdMob App ID/unit ID thật không (hiện chỉ có test ID); nếu chưa, tiếp tục test ID và ghi rõ trong product notes.
+5. P5.4 (push GitHub/Firebase View/email) vẫn chờ duyệt riêng — không tự làm.
+
+## 12. Definition of Done (Giai đoạn A)
+
+- [ ] UMP dependency + `AdsInitializer`; mọi ad request đi qua cổng consent; `showPrivacyOptions` hoạt động; Settings có hàng "Privacy options" khi cần.
+- [ ] Banner adaptive trên Home + Insights, chỉ hiện khi đủ điều kiện (ads/paywall/premium/consent/flags), auto-reload theo gap, collapse khi fail, destroy đúng lifecycle.
+- [ ] Key RC mới + defaults XML + `AppFlags` + last-known-good cache + debug override (debug only).
+- [ ] Analytics event/params mới (consent, placement, ad_format, unit_index) — không PII.
+- [ ] `testDebugUnitTest` (số pass mới ghi rõ), `connectedDebugAndroidTest`, `lintDebug` 0 error, `assembleDebug` OK — chạy thật trong phiên.
+- [ ] Manual emulator theo §10.2 (ghi rõ mục nào pass/chưa kiểm chứng được, đặc biệt UMP EEA với test App ID).
+- [ ] Cập nhật `docs/MONETIZATION.md`, `docs/ANALYTICS.md`, `docs/TEST_PLAN.md`, `docs/PROGRESS.md`, `README.md`, `docs/PRODUCT_NOTES.md`, `AGENTS.md` §10, `docs/IMPLEMENTATION_PLAN.md`; refresh `dist/habitflow-debug.apk` + `.sha256` + `sha256sum -c`.
+- [ ] Không commit secret; không push GitHub; không gửi email.
