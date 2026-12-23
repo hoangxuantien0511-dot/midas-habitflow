@@ -1,0 +1,211 @@
+package com.midas.habitflow.testing
+
+import com.midas.habitflow.domain.model.AppFlags
+import com.midas.habitflow.domain.model.BridgeDay
+import com.midas.habitflow.domain.model.CheckIn
+import com.midas.habitflow.domain.model.Habit
+import com.midas.habitflow.domain.model.ZoneObservation
+import com.midas.habitflow.domain.repository.AnalyticsEvent
+import com.midas.habitflow.domain.repository.AnalyticsTracker
+import com.midas.habitflow.domain.repository.BridgeRepository
+import com.midas.habitflow.domain.repository.CheckInRepository
+import com.midas.habitflow.domain.repository.ClockStateRepository
+import com.midas.habitflow.domain.repository.FeatureFlagRepository
+import com.midas.habitflow.domain.repository.HabitRepository
+import com.midas.habitflow.domain.repository.PaywallRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.LocalDate
+
+class FakeHabitRepository : HabitRepository {
+    private val state = MutableStateFlow<List<Habit>>(emptyList())
+    private var nextId = 1L
+    var failInserts: Boolean = false
+
+    override fun observeAll(): Flow<List<Habit>> = state
+
+    override fun observeActive(): Flow<List<Habit>> =
+        state.map { habits -> habits.filter { it.archivedAt == null } }
+
+    override suspend fun getById(id: Long): Habit? = state.value.find { it.id == id }
+
+    override suspend fun insert(habit: Habit): Long {
+        if (failInserts) error("insert failed")
+        val id = nextId++
+        state.value = state.value + habit.copy(id = id)
+        return id
+    }
+
+    override suspend fun update(habit: Habit) {
+        state.value = state.value.map { if (it.id == habit.id) habit else it }
+    }
+
+    override suspend fun archive(id: Long, archivedAt: Instant) {
+        state.value = state.value.map {
+            if (it.id == id) it.copy(archivedAt = archivedAt.toEpochMilli()) else it
+        }
+    }
+
+    override suspend fun delete(id: Long) {
+        state.value = state.value.filterNot { it.id == id }
+    }
+
+    fun seed(habit: Habit): Habit {
+        val id = if (habit.id == 0L) nextId++ else habit.id
+        val stored = habit.copy(id = id)
+        state.value = state.value + stored
+        return stored
+    }
+
+    fun all(): List<Habit> = state.value
+}
+
+class FakeCheckInRepository : CheckInRepository {
+    private val state = MutableStateFlow<List<CheckIn>>(emptyList())
+    private var nextId = 1L
+    var failOnRead: Boolean = false
+
+    override fun observeAll(): Flow<List<CheckIn>> = state
+
+    override fun observeForHabit(habitId: Long): Flow<List<CheckIn>> =
+        state.map { items -> items.filter { it.habitId == habitId } }
+
+    override suspend fun getForDate(habitId: Long, date: LocalDate): CheckIn? {
+        if (failOnRead) error("read failed")
+        return state.value.find { it.habitId == habitId && it.localDate == date }
+    }
+
+    override suspend fun getDatesForHabit(habitId: Long): Set<LocalDate> =
+        state.value.filter { it.habitId == habitId }.map { it.localDate }.toSet()
+
+    override suspend fun insert(checkIn: CheckIn): Long {
+        val duplicate = state.value.any {
+            it.habitId == checkIn.habitId && it.localDate == checkIn.localDate
+        }
+        if (duplicate) return -1L
+        val id = nextId++
+        state.value = state.value + checkIn.copy(id = id)
+        return id
+    }
+
+    override suspend fun delete(habitId: Long, date: LocalDate): Int {
+        val before = state.value.size
+        state.value = state.value.filterNot { it.habitId == habitId && it.localDate == date }
+        return before - state.value.size
+    }
+
+    fun seed(vararg checkIns: CheckIn) {
+        checkIns.forEach { item ->
+            if (state.value.none { it.habitId == item.habitId && it.localDate == item.localDate }) {
+                state.value = state.value + item.copy(id = if (item.id == 0L) nextId++ else item.id)
+            }
+        }
+    }
+
+    fun all(): List<CheckIn> = state.value
+}
+
+class FakeBridgeRepository : BridgeRepository {
+    private val state = MutableStateFlow<List<BridgeDay>>(emptyList())
+    private var nextId = 1L
+
+    override fun observeAll(): Flow<List<BridgeDay>> = state
+
+    override suspend fun getDates(): Set<LocalDate> = state.value.map { it.localDate }.toSet()
+
+    override suspend fun insertIfAbsent(
+        localDate: LocalDate,
+        reason: String,
+        createdAt: Instant,
+    ): Boolean {
+        if (state.value.any { it.localDate == localDate && it.reason == reason }) return false
+        state.value = state.value + BridgeDay(
+            id = nextId++,
+            localDate = localDate,
+            reason = reason,
+            createdAt = createdAt,
+        )
+        return true
+    }
+
+    fun seed(vararg dates: LocalDate) {
+        dates.forEach { date ->
+            if (state.value.none { it.localDate == date }) {
+                state.value = state.value + BridgeDay(
+                    id = nextId++,
+                    localDate = date,
+                    reason = BridgeDay.REASON_TRAVEL_SKIP,
+                    createdAt = Instant.EPOCH,
+                )
+            }
+        }
+    }
+
+    fun all(): List<BridgeDay> = state.value
+}
+
+class FakeClockStateRepository(
+    var observation: ZoneObservation? = null,
+) : ClockStateRepository {
+    override suspend fun getObservation(): ZoneObservation? = observation
+
+    override suspend fun saveObservation(observation: ZoneObservation) {
+        this.observation = observation
+    }
+}
+
+class FakePaywallRepository(
+    initialPremium: Boolean = false,
+    initialPlanId: String? = null,
+) : PaywallRepository {
+    val premiumState = MutableStateFlow(initialPremium)
+    val planState = MutableStateFlow(initialPlanId)
+
+    override val premium: Flow<Boolean> = premiumState
+    override val planId: Flow<String?> = planState
+
+    override suspend fun isPremium(): Boolean = premium.first()
+
+    override suspend fun activateMock(planId: String, activatedAt: Instant) {
+        premiumState.value = true
+        planState.value = planId
+    }
+
+    override suspend fun reset() {
+        premiumState.value = false
+        planState.value = null
+    }
+}
+
+class FakeFeatureFlagRepository(
+    initial: AppFlags = AppFlags.defaults,
+) : FeatureFlagRepository {
+    val state = MutableStateFlow(initial)
+    override val flags: Flow<AppFlags> = state
+
+    override suspend fun initialize() = Unit
+
+    override suspend fun refresh(): Result<Unit> = Result.success(Unit)
+
+    fun set(flags: AppFlags) {
+        state.value = flags
+    }
+}
+
+class RecordingAnalyticsTracker : AnalyticsTracker {
+    val events = mutableListOf<AnalyticsEvent>()
+    val userProperties = mutableMapOf<String, String>()
+
+    override fun track(event: AnalyticsEvent) {
+        events += event
+    }
+
+    override fun setUserProperty(name: String, value: String) {
+        userProperties[name] = value
+    }
+
+    fun eventsNamed(name: String): List<AnalyticsEvent> = events.filter { it.name == name }
+}
