@@ -9,6 +9,7 @@ import com.midas.habitflow.data.firebase.LocalFeatureFlagRepository
 import com.midas.habitflow.data.firebase.LogcatAnalyticsTracker
 import com.midas.habitflow.data.prefs.userPreferencesDataStore
 import com.midas.habitflow.data.repository.DataStorePaywallRepository
+import com.midas.habitflow.data.repository.DataStoreUserPreferencesRepository
 import com.midas.habitflow.data.repository.RoomBridgeRepository
 import com.midas.habitflow.data.repository.RoomCheckInRepository
 import com.midas.habitflow.data.repository.RoomClockStateRepository
@@ -20,6 +21,7 @@ import com.midas.habitflow.domain.repository.ClockStateRepository
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
+import com.midas.habitflow.domain.repository.UserPreferencesRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -58,6 +60,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindFeatureFlagRepository(impl: LocalFeatureFlagRepository): FeatureFlagRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindUserPreferencesRepository(impl: DataStoreUserPreferencesRepository): UserPreferencesRepository
 
     @Binds
     @Singleton
