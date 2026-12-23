@@ -65,7 +65,7 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 |---|---|---|---|
 | `ads_enabled` | Boolean | `true` | Bật/tắt toàn bộ ads |
 | `interstitial_open_enabled` | Boolean | `true` | Bật/tắt interstitial khi cold launch |
-| `interstitial_on_first_launch` | Boolean | `false` | Cho phép interstitial trước khi hoàn tất onboarding lần đầu |
+| `interstitial_on_first_launch` | Boolean | `true` | Cho phép interstitial ở lần mở đầu tiên: chờ onboarding hoàn tất rồi hiện trên Home; `false` để skip lần đầu |
 | `interstitial_open_min_interval_sec` | Long | `0` | Khoảng cách tối thiểu giữa 2 lần show launch ad (giây) |
 | `interstitial_preload_buffer_size` | Long | `2` | Buffer preload GMA Next-Gen (khuyến nghị 2) |
 | `ad_network_priority` | String | `"admob"` | Thứ tự network, ví dụ `"admob,unity"` |

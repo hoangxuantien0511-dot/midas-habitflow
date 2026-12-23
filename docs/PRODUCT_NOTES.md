@@ -26,7 +26,7 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 | Insights | Completion 7 ngày (bar animate), tổng check-in, top habit có icon/màu, empty state minh họa | Manual |
 | Settings | Plan hiện tại, `Go Pro`, `Refresh remote config`, `Reset onboarding`, `Reset demo entitlement`, debug status (Firebase dev fallback/real, flags) | Unit test + manual |
 | Mock paywall | `HabitFlow Pro`: hero gradient, Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá) & Weekly `$4.99/week`, gói đang chọn được highlight; `Simulate purchase` có processing 350ms, cancel, restore; disclaimer "Demo only. No payment or subscription." | Unit test (ViewModel/use case/pricing) + manual + UI test |
-| Launch interstitial | GMA Next-Gen preloading, AdMob test ID, hiện khi cold launch; skip có lý do: `first_launch`, `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`; timeout 4500ms | Unit test router/coordinator + manual trên emulator |
+| Launch interstitial | GMA Next-Gen preloading, AdMob test ID, hiện khi cold launch kể cả lần đầu (sau khi hoàn tất onboarding); skip có lý do: `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` (nếu tắt flag); ngân sách load 8000ms | Unit test router/coordinator + manual trên emulator |
 | Remote Config & Analytics | Bật/tắt ads/paywall/limit/experiment qua flags; event taxonomy đầy đủ; dev fallback khi thiếu `google-services.json` | Unit test + manual (logcat) |
 | Accessibility & theme | Material 3 light/dark, touch target ≥48dp, content-desc cho toggle/options/7-day strip, chịu font scale 200% | Manual (dump UI + ảnh) |
 
@@ -45,8 +45,8 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 - **SDK:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0` + Preloading API (`InterstitialAdPreloader.start`/`pollAd` → gán `adEventCallback` → `show`).
 - **Init:** `MobileAds.initialize` trên background thread; chỉ load ad sau khi init xong.
 - **Placement:** interstitial khi **cold launch** (app mở từ đầu, không phải warm resume), phủ ngay đầu funnel theo yêu cầu đề.
-- **Skip rules (đều log `ad_skipped` kèm `reason`):** `first_launch` (mặc định không show ở lần mở đầu tiên), `premium` (Pro hoặc `paywall_enabled=false`), `offline`, `not_resumed` (user rời app trước khi ad load xong), `disabled` (`ads_enabled=false`), `frequency_cap` (`interstitial_open_min_interval_sec`).
-- **Timeout 4500ms:** hết hạn thì bỏ qua launch ad để không treo trải nghiệm; ad preload có thể hoàn tất nền cho lần sau.
+- **Skip rules (đều log `ad_skipped` kèm `reason`):** `first_launch` (chỉ khi `interstitial_on_first_launch=false`), `premium` (Pro hoặc `paywall_enabled=false`), `offline`, `not_resumed` (user rời app trước khi ad load xong), `disabled` (`ads_enabled=false`), `frequency_cap` (`interstitial_open_min_interval_sec`).
+- **Ngân sách load 8000ms:** hết hạn thì bỏ qua launch ad để không treo trải nghiệm; ad preload có thể hoàn tất nền cho lần sau. Trên emulator mạng chậm, GMA init+load mất 4–6s nên ngân sách 8s giúp test ad hiện ổn định.
 - **Đa mạng:** `AdNetworkRouter` chọn network theo `ad_network_priority` (ví dụ `admob,unity`), fallback network kế tiếp khi lỗi/no-fill; `GmaInterstitialSource` + `UnityInterstitialSource` (direct, chỉ bật khi có `unity_game_id`/`unity_interstitial_placement_id`; mặc định trống → bỏ qua an toàn). Không thêm mediation adapter vì cần tài khoản/mediation group thật; kiến trúc cho phép bổ sung sau qua Remote Config.
 - **Test IDs:** app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`. Đây là ID công khai của Google, không phải secret.
 
@@ -69,7 +69,7 @@ Ngày: 2026-12-23 · Bài test: MIDAS Studio Android Engineer Test · Package: `
 |---|---|---|
 | `ads_enabled` | `true` | Bật/tắt toàn bộ ads |
 | `interstitial_open_enabled` | `true` | Bật/tắt interstitial khi cold launch |
-| `interstitial_on_first_launch` | `false` | Cho phép interstitial ở lần mở đầu tiên |
+| `interstitial_on_first_launch` | `true` | Cho phép interstitial ở lần mở đầu tiên (chờ onboarding hoàn tất rồi hiện trên Home); `false` để skip lần đầu |
 | `interstitial_open_min_interval_sec` | `0` | Khoảng cách tối thiểu giữa 2 launch ad (frequency cap) |
 | `interstitial_preload_buffer_size` | `2` | Buffer preload (1–5) |
 | `ad_network_priority` | `admob` | Thứ tự network, ví dụ `admob,unity` |

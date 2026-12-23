@@ -17,7 +17,7 @@ Mục tiêu: biến các quyết định sản phẩm (paywall, onboarding, ads)
   - `paywall_experiment_variant`: `control` (annual-first) / `weekly_first` (weekly-first) / `trial_first` (nếu thêm).
   - `paywall_soft_prompt_after_checkins`: `0` (tắt) / `3` / `7`.
   - `onboarding_steps_enabled`: 3 bước đầy đủ vs rút gọn (nếu thử).
-  - `interstitial_on_first_launch`: `false` vs `true` (chỉ thử nếu có lưu lượng).
+  - `interstitial_on_first_launch`: mặc định `true`; có thể thử `false` để bảo vệ activation onboarding (chỉ thử nếu có lưu lượng).
 - **Assignment:**
   - Với Firebase A/B Testing (nếu dùng gói/Console hỗ trợ): chọn Remote Config parameter + variant trong Console; SDK tự gán.
   - Nếu không dùng Firebase A/B Testing UI: dùng Remote Config `percent` conditions hoặc gán variant phía client bằng hash ổn định (`sha256(install_id + experiment)` mod 100) lưu DataStore, log `experiment_exposure` một lần; đơn giản và deterministic, nhưng không có giao diện phân tích sẵn của Firebase.

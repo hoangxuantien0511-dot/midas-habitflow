@@ -5,7 +5,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 - **Package:** `com.midas.habitflow`
 - **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng, đã cộng thêm **UI Polish Pass (Option A)**. **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
 - **Deadline nộp bài:** 12h00 ngày 26/12/2026.
-- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,644,913 bytes (~18.7 MiB), SHA-256 `12d899a0928f73e79c16090579721225a9bba97e111e601f32bf20c8bf0868e6` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
+- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 19,644,913 bytes (~18.7 MiB), SHA-256 `9e18adf54c878ed90d6fd638a5416f5f8d7e9200bcf4233588e6584169f57f46` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
 - **Product notes:** [`docs/PRODUCT_NOTES.md`](docs/PRODUCT_NOTES.md) — ý tưởng, tính năng, monetization, A/B testing & monitoring.
 
 ## Tính năng
@@ -18,7 +18,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 | Cá nhân hóa | 8 màu × 12 icon (Canvas tự vẽ, không thêm dependency `material-icons-extended`), gợi ý icon/màu theo tên habit, lưu trong cột nullable `iconKey`/`colorKey` sẵn có (không cần migration) |
 | Khác | Insights (completion 7 ngày, tổng check-in, top habit, biểu đồ bar animate, empty state có minh họa); Settings (plan, refresh remote config, reset onboarding, reset demo entitlement, debug status) |
 | Paywall mock | `HabitFlow Pro` với hero gradient, Weekly `$4.99/week` và Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá), gói đang chọn được highlight; placements `habit_limit`, `home_banner`, `settings`, `soft_prompt`, `onboarding_offer`; "Simulate purchase" (mock, không dùng Play Billing), mô phỏng processing, cancel, restore; disclaimer "Demo only. No payment or subscription." |
-| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, AdMob **test** IDs, interstitial khi cold launch (skip `first_launch`, `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`), timeout 4500ms, router đa mạng (`admob`, `unity`) |
+| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, AdMob **test** IDs, interstitial khi cold launch (kể cả lần đầu: hiện sau khi hoàn tất onboarding; skip `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` nếu tắt flag), timeout 8000ms, router đa mạng (`admob`, `unity`) |
 | Firebase | Remote Config bật/tắt ads/paywall/limit/experiment + Analytics event taxonomy; **dev fallback** tự động khi thiếu `google-services.json` |
 
 ## Kiến trúc & công nghệ
@@ -76,6 +76,7 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 | `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
 | `./gradlew lintDebug` | **0 error, 32 warning** (29 gợi ý version, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26) |
 | `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 19,644,913 bytes |
+| Ads sau khi sửa timeout/first-launch | Fresh data (`pm clear`) → Skip onboarding → interstitial AdMob test hiện sau ~4.2s (`ad_requested`→`ad_loaded` 4171ms→`ad_impression`); cold launch lại → load 4246ms → hiện; ảnh chụp "This is an interstitial test ad." |
 | Smoke + manual UI (sau UI Polish Pass) | `adb install -r` bản debug → Success; onboarding 3 bước (minh họa + dots) → Home hero gradient; check-in "Drink water" thấy confetti, check bounce, "1-day streak", pill "Longest active: 1d"; tạo "Practice guitar" với icon heart + màu violet, preview cập nhật; Habit detail đổi icon leaf + màu teal và lưu đúng; paywall hiện "Best value · Save 88%"; Insights/Settings; dark mode; font 200%; empty state Home/Insights; cold relaunch hiện AdMob test interstitial rồi đóng bình thường |
 | Manual matrix (Phase 4) | Timezone bay Honolulu ↔ Kiritimati, offline/airplane, dark/light, font 200%, cold launch ×10 (1689–1886ms), process death, rotation, 20 habit, accessibility ≥48dp, reset demo — chi tiết `docs/PROGRESS.md` §14 |
 
@@ -85,7 +86,7 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 2. `New habit` → nhập tên → chọn icon/màu (hoặc để hệ thống gợi ý theo tên) → `Create habit` → toggle check-in trên Home (confetti + check bounce) → streak hiển thị; toggle lại để undo.
 3. Tạo tới habit thứ 4 khi đang Free → mock paywall `HabitFlow Pro` mở với placement `habit_limit`.
 4. `Simulate purchase` → `Pro demo`; mở habit detail để đổi icon & màu, rename/archive/delete; xem Insights và Settings.
-5. Cold launch (force-stop rồi mở lại) khi online + Free + không phải first launch → AdMob test interstitial hiện sau khi load; đóng ad → vào Home.
+5. Cold launch (force-stop rồi mở lại) khi online + Free → AdMob test interstitial hiện sau khi load; đóng ad → vào Home. Ở lần mở đầu tiên sau cài, ad cũng hiện ngay sau khi hoàn tất onboarding.
 6. Settings → `Reset demo entitlement` để quay lại Free; `Refresh remote config` để xem trạng thái dev fallback.
 7. (Tùy chọn) đổi timezone thiết bị sang `Pacific/Kiritimati` rồi quay lại → "Today" và streak cập nhật theo timezone mới.
 

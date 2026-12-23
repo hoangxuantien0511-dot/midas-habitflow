@@ -67,9 +67,9 @@ Dùng test IDs:
 
 | ID | Kịch bản | Kỳ vọng |
 |---|---|---|
-| AD-01 | Cold launch online, flags bật, free | Splash/launch → preload → interstitial hiện trong timeout (≤ 4.5s) → đóng → Home |
-| AD-02 | Cold launch lần đầu (chưa onboarding) | Không có interstitial chen giữa onboarding (mặc định `interstitial_on_first_launch=false`) |
-| AD-03 | Cold launch sau onboarding (flags bật, free) | Interstitial hiện ngay khi mở app |
+| AD-01 | Cold launch online, flags bật, free | Splash/launch → preload → interstitial hiện trong ngân sách (≤ 8s) → đóng → Home |
+| AD-02 | Cold launch lần đầu (chưa onboarding) | Không chen interstitial giữa onboarding; sau khi hoàn tất onboarding (mặc định `interstitial_on_first_launch=true`) thì ad load và hiện trên Home; nếu đặt flag `false` thì log `ad_skipped(reason=first_launch)` |
+| AD-03 | Cold launch sau onboarding (flags bật, free) | Interstitial hiện ngay khi mở app (sau khi load xong, trong ngân sách 8s) |
 | AD-04 | Premium mock | Không có interstitial dù flags bật |
 | AD-05 | `ads_enabled=false` | Không init/show ad; không log ad_requested (hoặc log `ad_skipped` reason disabled) |
 | AD-06 | `interstitial_open_enabled=false` | Không show dù `ads_enabled=true` |

@@ -401,3 +401,33 @@ PO đánh giá UI/UX bản Phase 5 "phèn phèn" sau khi so sánh với app th�
 - Chưa đo lại cold launch time sau UI Polish (trước đó 1689–1886ms ở Phase 4, 2304ms lần đầu sau cài ở §15).
 - Confetti/check bounce chưa quay video so sánh từng frame; chỉ kiểm tra bằng ảnh chụp ngay sau check-in và quan sát trên emulator.
 - Ảnh chụp màn hình không lưu trong repo (PO có thể yêu cầu bổ sung vào `docs/` nếu muốn).
+
+## 17. Sửa lỗi không thấy quảng cáo (2026-12-23)
+
+PO báo mở app nhưng không thấy quảng cáo nào. Điều tra trên emulator `emulator-5554` (`com.midas.habitflow`, bản build UI Polish Pass) bằng `adb logcat`:
+
+- **Hiện tượng 1 — skip `first_launch`:** session mở app lúc 17:20 (sau khi data bị xóa/reset) log `ad_skipped {reason=first_launch}` vì `interstitial_on_first_launch=false` và chưa onboard. PO hoàn tất onboarding lúc 17:23 trong **cùng process**; `LaunchAdCoordinator` chỉ chạy một lần mỗi process (`triggerOnce`) nên không có ad nào cho tới khi cold launch lại.
+- **Hiện tượng 2 — timeout 4500ms quá sát:** cold launch lúc 17:24 (đã onboard, online, free) log `ad_requested` 17:24:01.315 → GMA chỉ bắt đầu request tới `googleads.g.doubleclick.net` lúc 17:24:05.392 → hết ngân sách 4500ms lúc 17:24:05.817 → `ad_failed {stage=timeout}` + `ad_skipped {reason=timeout}`. Trước đó lần 17:11 chỉ vừa kịp: `ad_loaded latency_ms=4036`. Nguyên nhân: GMA Next-Gen init + preload lần đầu trên emulator mạng chậm mất 4–6s.
+
+### 17.1 Thay đổi
+
+- `LaunchAdCoordinator.LOAD_BUDGET_MS`: `4500L` → `8000L` (đủ chỗ cho GMA init + request trên mạng chậm, vẫn có trần để không treo trải nghiệm; không chặn UI).
+- `AppFlags.interstitialOnFirstLaunch`: `false` → `true` (và `remote_config_defaults.xml` tương ứng): lần mở đầu tiên không chen ad giữa onboarding; coordinator chờ tối đa 120s cho onboarding hoàn tất rồi load và hiện interstitial ngay khi vào Home. Đặt lại `false` để bỏ qua lần đầu như cũ.
+- Test cập nhật: `LaunchAdCoordinatorTest` (`skips first launch when flag disabled...`, `shows after onboarding completes on first launch by default`), `LocalFeatureFlagRepositoryTest` (default `true`). Số lượng test giữ nguyên 127.
+- Tài liệu cập nhật: `README.md`, `docs/MONETIZATION.md`, `docs/ANALYTICS.md`, `docs/PRODUCT_NOTES.md`, `docs/TEST_PLAN.md`, `docs/AB_TESTING.md`.
+
+### 17.2 Bằng chứng kiểm chứng (2026-12-23)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew testDebugUnitTest assembleDebug` | BUILD SUCCESSFUL — **127 pass, 0 failed** |
+| `./gradlew lintDebug connectedDebugAndroidTest` | BUILD SUCCESSFUL — lint **0 error, 32 warning**; connected **9 pass, 0 failed** trên Pixel_4 |
+| Cold launch (đã onboard, free, online) sau khi cài bản mới | `network_selected`→`ad_requested` 17:25:49.316 → `ad_loaded latency_ms=4246` 17:25:53.563 → `ad_impression` 17:25:53.834; `topResumedActivity=...AdActivity`; ảnh chụp hiện "This is an interstitial test ad." (AdMob) |
+| Fresh data (`pm clear`) → mở lần đầu → `Skip` onboarding | `ad_requested` 17:26:13.615 (ngay sau onboarding) → `ad_loaded latency_ms=4171` 17:26:17.786 → `ad_impression` 17:26:18.003; ảnh chụp hiện AdMob test interstitial |
+| APK & checksum | `dist/habitflow-debug.apk` 19,644,913 bytes, SHA-256 `9e18adf54c878ed90d6fd638a5416f5f8d7e9200bcf4233588e6584169f57f46`; `cd dist && sha256sum -c` → OK (thay cho hash ở §16.3) |
+
+### 17.3 Giới hạn
+
+- Ad hiển thị là **AdMob test ad** trên emulator; fill thật/mediation ngoài Google vẫn chưa kiểm chứng (như §14.5).
+- Trên thiết bị/mạng nhanh, thời gian load sẽ ngắn hơn; nếu mạng chậm > 8s thì vẫn skip `timeout` theo thiết kế.
+- Nút đóng ad test trên emulator không đóng bằng phím Back trong lần kiểm tra (Android 17/AdActivity); ad tự đóng/hết session khi connected test gỡ app — không ảnh hưởng luồng show.
