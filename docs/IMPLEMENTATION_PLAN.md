@@ -90,7 +90,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [x] P5.1 Product notes (`docs/PRODUCT_NOTES.md`: ý tưởng, tính năng, monetization, A/B testing & monitoring, giới hạn) + README hoàn chỉnh (trạng thái, tính năng, kiến trúc, build/test, demo walkthrough, bảo mật).
 - [x] P5.2 Build sạch từ `clean` (`./gradlew --stop` do lock lint-cache trên Windows → `clean` → `assembleDebug testDebugUnitTest lintDebug connectedDebugAndroidTest` BUILD SUCCESSFUL); APK `dist/habitflow-debug.apk` (19,562,993 bytes, SHA-256 `cbf19cb1f5ab39eef45284071c1e528f6a09720fb7e16be1f262378c1663f94c`) + `dist/habitflow-debug.apk.sha256`; smoke cài đặt + cold launch 2304ms OK; đã loại `Home.kt`/`LaunchAds.kt` khỏi source set (lưu `archive/phase0-drafts/`) và xoá `HabitCompatibility.kt`.
 - [x] P5.3 Secret scan cuối (không có secret; chỉ AdMob test ID công khai), `git status` sạch sau commit (trừ `factory/` untracked có sẵn), commit cuối.
-- [ ] P5.4 (Sau duyệt PO — **chưa làm**) push GitHub, cấp quyền Firebase View, gửi email nộp bài.
+- [ ] P5.4 (Sau duyệt PO — **chưa làm**) push GitHub, cấp quyền Firebase View, gửi email nộp bài. Đã chuẩn bị sẵn checklist + email draft tại `docs/SUBMISSION.md` (placeholder cho họ tên/repo URL/Firebase).
 - **Kiểm chứng (2026-12-23):** 113 unit pass, 9 connected pass trên Pixel_4, lint 0 error/32 warning, APK checksum khớp, cài đặt + onboarding OK. Chi tiết `docs/PROGRESS.md` §15. Chờ PO duyệt P5.4.
 
 ## 4. Critical path & rủi ro tiến độ

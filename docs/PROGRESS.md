@@ -331,6 +331,7 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - **Smoke APK bản nộp:** `adb install -r dist/habitflow-debug.apk` → Success; cold launch đầu tiên sau cài (data sạch, sau connected test đã gỡ app) TotalTime 2304ms; onboarding hiển thị đúng ("Small habits, big momentum.", các bước/Continue/Skip); crash buffer trống, không ANR.
 - **README hoàn chỉnh:** trạng thái, tính năng, kiến trúc, timezone streak, monetization/ads/Firebase, build & test, kết quả kiểm chứng, demo walkthrough, cấu trúc repo, tài liệu, giới hạn, bảo mật, nguồn chính thức (bỏ các ghi chú "Phase 0", cập nhật SDK 37).
 - **`docs/PRODUCT_NOTES.md`:** ý tưởng & định vị, tính năng, kiến trúc, monetization (IAA + mock IAP), A/B testing & monitoring (bảng 18 Remote Config keys, E1–E4, KPI/alert thresholds), kiểm chứng chất lượng, giới hạn + việc cần làm cho production, demo script.
+- **`docs/SUBMISSION.md`:** chuẩn bị sẵn checklist trước push (secret scan, checksum, `git status`), lệnh `gh repo create`/attest clone sạch, các bước PO cấp quyền Firebase Viewer + Remote Config params, email draft (VN + EN) tới `hr@midasstudio.app` subject `[Android Engineer Test - Họ và tên]` với placeholder cho họ tên/số điện thoại/repo URL, và checklist sau khi gửi. Chưa thực hiện push/cấp quyền/gửi email.
 - **Secret scan lần cuối** (xem 15.2).
 
 ### 15.2 Bằng chứng kiểm chứng (2026-12-23, build sạch từ `clean` trên cây code cuối)

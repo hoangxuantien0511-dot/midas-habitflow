@@ -113,6 +113,7 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 | [AGENTS.md](AGENTS.md) | Hướng dẫn cho AI agent: vai trò, phase gate, quy tắc bất biến, build |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Yêu cầu đề bài, acceptance criteria, quality gates |
 | [docs/PRODUCT_NOTES.md](docs/PRODUCT_NOTES.md) | Product notes nộp bài: ý tưởng, tính năng, monetization, A/B testing & monitoring |
+| [docs/SUBMISSION.md](docs/SUBMISSION.md) | Checklist push GitHub, cấp quyền Firebase View, email nộp bài (chờ PO duyệt) |
 | [docs/PRODUCT_STRATEGY.md](docs/PRODUCT_STRATEGY.md) | Định vị, người dùng mục tiêu, chiến lược MVP |
 | [docs/MARKET_RESEARCH.md](docs/MARKET_RESEARCH.md) | Phân tích thị trường/đối thủ, giả định cần kiểm chứng |
 | [docs/PRD.md](docs/PRD.md) | Persona, user stories, đặc tả tính năng |
