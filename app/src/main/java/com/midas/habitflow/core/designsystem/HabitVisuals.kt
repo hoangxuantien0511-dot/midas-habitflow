@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -56,13 +59,13 @@ val BrandGradient: Brush = Brush.linearGradient(
 )
 
 fun habitColor(colorKey: String?): Color = when (colorKey) {
-    "forest" -> Color(0xFF1FA36F)
-    "sky" -> Color(0xFF2E9BD6)
-    "amber" -> Color(0xFFE0A030)
-    "coral" -> Color(0xFFEE7358)
-    "violet" -> Color(0xFF8A6FE8)
-    "rose" -> Color(0xFFE56B9C)
-    "teal" -> Color(0xFF1FA9A2)
+    "forest" -> Color(0xFF22C55E)
+    "sky" -> Color(0xFF38BDF8)
+    "amber" -> Color(0xFFFFC233)
+    "coral" -> Color(0xFFFF6B4A)
+    "violet" -> Color(0xFF8B5CF6)
+    "rose" -> Color(0xFFFF7AB8)
+    "teal" -> Color(0xFF14C8B8)
     "indigo" -> Color(0xFF5B7CFA)
     else -> BrandLeaf
 }
@@ -73,21 +76,43 @@ fun HabitIconBadge(
     colorKey: String?,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
-    filled: Boolean = false,
+    backing: Color? = null,
 ) {
     val accent = habitColor(colorKey)
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 0.32f))
-            .background(if (filled) accent else accent.copy(alpha = 0.16f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        HabitGlyph(
-            iconKey = iconKey,
-            tint = if (filled) Color.White else accent,
-            modifier = Modifier.size(size * 0.56f),
+    val shape = RoundedCornerShape(size * 0.34f)
+    val outline = MaterialTheme.colorScheme.outline
+    val glyphTint = if (accent.luminance() > 0.36f) BrutalInk else Color.White
+    Box(modifier = modifier.size(size)) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .offset(x = 2.dp, y = 2.dp)
+                .clip(shape)
+                .background(outline),
         )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(shape)
+                .background(backing ?: accent)
+                .border(2.dp, outline, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .padding(if (backing != null) 3.dp else 0.dp)
+                    .clip(RoundedCornerShape(size * 0.24f))
+                    .background(accent),
+                contentAlignment = Alignment.Center,
+            ) {
+                HabitGlyph(
+                    iconKey = iconKey,
+                    tint = glyphTint,
+                    modifier = Modifier.size(size * 0.52f),
+                )
+            }
+        }
     }
 }
 
@@ -267,7 +292,6 @@ fun HabitAppearancePicker(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val accent = habitColor(colorKey)
     Column(modifier) {
         Text("Icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
@@ -280,8 +304,8 @@ fun HabitAppearancePicker(
                 Surface(
                     onClick = { onIconSelected(key) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) accent.copy(alpha = 0.2f) else scheme.surfaceVariant.copy(alpha = 0.55f),
-                    border = if (isSelected) BorderStroke(2.dp, accent) else null,
+                    color = if (isSelected) BrutalLime else scheme.surfaceVariant,
+                    border = BorderStroke(2.dp, if (isSelected) scheme.outline else scheme.outline.copy(alpha = 0.25f)),
                     modifier = Modifier
                         .size(48.dp)
                         .semantics {
@@ -292,7 +316,7 @@ fun HabitAppearancePicker(
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         HabitGlyph(
                             iconKey = key,
-                            tint = if (isSelected) accent else scheme.onSurfaceVariant,
+                            tint = if (isSelected) BrutalInk else scheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp),
                         )
                     }
@@ -321,19 +345,17 @@ fun HabitAppearancePicker(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(32.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .background(habitColor(key))
-                            .then(
-                                if (isSelected) Modifier.border(2.dp, scheme.onSurface, CircleShape) else Modifier,
-                            ),
+                            .border(2.dp, scheme.outline, CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
                         if (isSelected) {
                             Icon(
                                 Icons.Default.Check,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = if (habitColor(key).luminance() > 0.36f) BrutalInk else Color.White,
                                 modifier = Modifier.size(18.dp),
                             )
                         }

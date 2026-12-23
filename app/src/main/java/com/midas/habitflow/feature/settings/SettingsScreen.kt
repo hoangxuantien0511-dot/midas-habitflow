@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +19,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,8 +38,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.core.designsystem.BrutalButton
+import com.midas.habitflow.core.designsystem.BrutalCard
+import com.midas.habitflow.core.designsystem.BrutalInk
+import com.midas.habitflow.core.designsystem.BrutalLime
+import com.midas.habitflow.core.designsystem.BrutalOutlineButton
+import com.midas.habitflow.core.designsystem.BrutalSun
+import com.midas.habitflow.core.designsystem.Sticker
 
 @Composable
 fun SettingsScreen(
@@ -78,11 +84,18 @@ fun SettingsScreen(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Text(
-                    text = "Settings",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Settings",
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Sticker(text = "Tune up", background = BrutalSun, rotation = 4f)
+                }
 
                 PlanCard(
                     state = state,
@@ -90,29 +103,39 @@ fun SettingsScreen(
                 )
 
                 SectionTitle("About")
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                BrutalCard(
                     modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(22.dp),
+                    shadowOffset = 4.dp,
+                    contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
-                    Column(Modifier.padding(vertical = 4.dp)) {
+                    Column(Modifier.fillMaxWidth()) {
                         SettingRow("Privacy policy", onClick = { dialog = "privacy" })
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        )
                         SettingRow("Terms of use", onClick = { dialog = "terms" })
-                        HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        )
                         SettingRow("Version", value = state.versionName)
                     }
                 }
 
                 if (state.debugBuild) {
                     SectionTitle("Developer (debug build)")
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surface,
+                    BrutalCard(
                         modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surface,
+                        shape = RoundedCornerShape(22.dp),
+                        shadowOffset = 4.dp,
+                        contentPadding = PaddingValues(16.dp),
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             InfoRow("Firebase", if (state.firebaseEnabled) "Configured" else "Dev fallback (local flags)")
@@ -127,20 +150,20 @@ fun SettingsScreen(
 
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                OutlinedButton(
+                                BrutalOutlineButton(
                                     onClick = viewModel::refreshFlags,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) { Text("Refresh remote config") }
-                                OutlinedButton(
+                                ) { Text("Refresh remote config", fontWeight = FontWeight.ExtraBold) }
+                                BrutalOutlineButton(
                                     onClick = viewModel::resetOnboarding,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) { Text("Reset onboarding") }
-                                OutlinedButton(
+                                ) { Text("Reset onboarding", fontWeight = FontWeight.ExtraBold) }
+                                BrutalOutlineButton(
                                     onClick = viewModel::resetDemo,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                ) { Text("Reset demo entitlement") }
+                                ) { Text("Reset demo entitlement", fontWeight = FontWeight.ExtraBold) }
                             }
                         }
                     }
@@ -166,22 +189,25 @@ fun SettingsScreen(
 
 @Composable
 private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = if (state.premium) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surface,
+    val cardColor = if (state.premium) BrutalLime else MaterialTheme.colorScheme.surface
+    val titleColor = if (state.premium) BrutalInk else MaterialTheme.colorScheme.onSurface
+    val bodyColor = if (state.premium) BrutalInk.copy(alpha = 0.78f) else MaterialTheme.colorScheme.onSurfaceVariant
+    BrutalCard(
         modifier = Modifier.fillMaxWidth(),
+        color = cardColor,
+        shape = RoundedCornerShape(24.dp),
+        shadowOffset = 5.dp,
+        contentPadding = PaddingValues(18.dp),
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 text = if (state.premium) "HabitFlow Pro (demo)" else "Free plan",
                 style = MaterialTheme.typography.titleLarge,
-                color = if (state.premium) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.ExtraBold,
+                color = titleColor,
+                fontWeight = FontWeight.Black,
             )
             Text(
                 text = when {
@@ -191,23 +217,26 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
                     else -> "Pro is unavailable right now. Enjoy every core feature for free."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (state.premium) MaterialTheme.colorScheme.onPrimaryContainer
-                else MaterialTheme.colorScheme.onSurfaceVariant,
+                fontWeight = FontWeight.SemiBold,
+                color = bodyColor,
             )
             if (state.premium) {
                 TextButton(
                     onClick = onGoPro,
                     enabled = state.paywallEnabled,
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("Manage plan") }
+                ) {
+                    Text("Manage plan", fontWeight = FontWeight.Black, color = BrutalInk)
+                }
             } else {
-                Button(
+                BrutalButton(
                     onClick = onGoPro,
                     enabled = state.paywallEnabled,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     shape = RoundedCornerShape(18.dp),
+                    shadowOffset = 4.dp,
                 ) {
-                    Text("Go Pro", fontWeight = FontWeight.Bold)
+                    Text("Go Pro", fontWeight = FontWeight.Black, fontSize = 17.sp)
                 }
             }
         }
@@ -218,7 +247,9 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
 private fun SectionTitle(text: String) {
     Text(
         text = text.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Black,
+        letterSpacing = 1.2.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 4.dp),
     )
@@ -237,6 +268,7 @@ private fun SettingRow(label: String, value: String? = null, onClick: (() -> Uni
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
@@ -244,6 +276,7 @@ private fun SettingRow(label: String, value: String? = null, onClick: (() -> Uni
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -251,7 +284,7 @@ private fun SettingRow(label: String, value: String? = null, onClick: (() -> Uni
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = "Open $label",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -272,7 +305,7 @@ private fun InfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
         )
     }
@@ -282,8 +315,14 @@ private fun InfoRow(label: String, value: String) {
 private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(title, fontWeight = FontWeight.ExtraBold) },
         text = { Text(body) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", fontWeight = FontWeight.ExtraBold)
+            }
+        },
     )
 }

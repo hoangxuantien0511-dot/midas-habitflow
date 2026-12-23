@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,11 +18,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,12 +43,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -54,7 +53,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -85,16 +82,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.midas.habitflow.core.designsystem.BrandAmber
-import com.midas.habitflow.core.designsystem.BrandGradient
-import com.midas.habitflow.core.designsystem.BrandInk
-import com.midas.habitflow.core.designsystem.BrandMint
+import com.midas.habitflow.core.designsystem.BrutalButton
+import com.midas.habitflow.core.designsystem.BrutalCard
+import com.midas.habitflow.core.designsystem.BrutalChoiceChip
+import com.midas.habitflow.core.designsystem.BrutalCoral
+import com.midas.habitflow.core.designsystem.BrutalInk
+import com.midas.habitflow.core.designsystem.BrutalLime
+import com.midas.habitflow.core.designsystem.BrutalPink
+import com.midas.habitflow.core.designsystem.BrutalSun
+import com.midas.habitflow.core.designsystem.BrutalViolet
 import com.midas.habitflow.core.designsystem.ConfettiBurst
 import com.midas.habitflow.core.designsystem.EmptyStateScene
 import com.midas.habitflow.core.designsystem.GlobeGlyph
 import com.midas.habitflow.core.designsystem.HabitAppearancePicker
 import com.midas.habitflow.core.designsystem.HabitIconBadge
-import com.midas.habitflow.core.designsystem.drawBrandLandscape
+import com.midas.habitflow.core.designsystem.Sparkle
+import com.midas.habitflow.core.designsystem.StarburstBadge
+import com.midas.habitflow.core.designsystem.Sticker
 import com.midas.habitflow.core.designsystem.habitColor
 import com.midas.habitflow.domain.model.DayStatus
 import com.midas.habitflow.domain.model.HabitAppearance
@@ -159,21 +163,24 @@ fun HomeScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             bottomBar = {
                 Box(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Button(
+                    BrutalButton(
                         onClick = viewModel::openCreateDialog,
                         modifier = Modifier
                             .widthIn(max = 620.dp)
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 12.dp)
-                            .heightIn(min = 56.dp),
-                        shape = RoundedCornerShape(18.dp),
+                            .heightIn(min = 58.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        shadowOffset = 4.dp,
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("New habit", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text("New habit", fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
                 }
             },
@@ -188,13 +195,17 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Column(Modifier.weight(1f)) {
-                                Text(
+                                Sticker(
                                     text = state.today.format(DateLabel),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelLarge,
+                                    background = BrutalSun,
+                                    rotation = -2f,
                                 )
+                                Spacer(Modifier.height(8.dp))
                                 Text(
                                     text = "Today",
                                     style = MaterialTheme.typography.headlineLarge,
@@ -202,31 +213,41 @@ fun HomeScreen(
                                 )
                             }
                             when {
-                                state.premium -> FilledTonalButton(
+                                state.premium -> BrutalButton(
                                     onClick = onOpenSettings,
-                                    colors = ButtonDefaults.filledTonalButtonColors(Color(0xFFFFE6AC), BrandInk),
+                                    containerColor = BrutalViolet,
+                                    contentColor = Color.White,
+                                    shape = CircleShape,
+                                    shadowOffset = 3.dp,
+                                    horizontalPadding = 14.dp,
+                                    verticalPadding = 9.dp,
                                 ) {
                                     Icon(
                                         Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = BrandInk,
+                                        tint = BrutalSun,
                                         modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Pro demo", fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Pro demo", fontWeight = FontWeight.Black, fontSize = 13.sp)
                                 }
-                                state.paywallEnabled -> FilledTonalButton(
+                                state.paywallEnabled -> BrutalButton(
                                     onClick = { onOpenPaywall("home_banner") },
-                                    colors = ButtonDefaults.filledTonalButtonColors(Color(0xFFFFE6AC), BrandInk),
+                                    containerColor = BrutalViolet,
+                                    contentColor = Color.White,
+                                    shape = CircleShape,
+                                    shadowOffset = 3.dp,
+                                    horizontalPadding = 14.dp,
+                                    verticalPadding = 9.dp,
                                 ) {
                                     Icon(
                                         Icons.Default.Star,
                                         contentDescription = null,
-                                        tint = BrandInk,
+                                        tint = BrutalSun,
                                         modifier = Modifier.size(16.dp),
                                     )
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Try Pro", fontWeight = FontWeight.Bold)
+                                    Spacer(Modifier.width(5.dp))
+                                    Text("Try Pro", fontWeight = FontWeight.Black, fontSize = 13.sp)
                                 }
                             }
                         }
@@ -242,7 +263,7 @@ fun HomeScreen(
                     }
                     item {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -252,30 +273,24 @@ fun HomeScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             if (state.habits.isNotEmpty()) {
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.surfaceVariant,
-                                ) {
-                                    Text(
-                                        text = "${state.habits.size}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    )
-                                }
+                                Sticker(
+                                    text = if (state.habits.size == 1) "1 habit" else "${state.habits.size} habits",
+                                    background = BrutalLime,
+                                    rotation = 3f,
+                                )
                             }
                         }
                     }
                     if (state.habits.isEmpty()) {
                         item {
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                shadowElevation = 1.dp,
+                            BrutalCard(
                                 modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(26.dp),
+                                shadowOffset = 4.dp,
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 22.dp),
                             ) {
                                 Column(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                                    modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     EmptyStateScene(Modifier.size(width = 150.dp, height = 112.dp))
@@ -326,7 +341,9 @@ fun HomeScreen(
     state.habits.firstOrNull { it.habit.id == deletingId }?.let { item ->
         AlertDialog(
             onDismissRequest = { deletingId = null },
-            title = { Text("Delete habit?") },
+            containerColor = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Delete habit?", fontWeight = FontWeight.ExtraBold) },
             text = { Text("“${item.habit.name}” and its check-in history will be permanently deleted.") },
             confirmButton = {
                 TextButton(
@@ -358,87 +375,114 @@ private fun ProgressScene(done: Int, total: Int, bestStreak: Int) {
         animationSpec = tween(durationMillis = 550),
         label = "daily-goal-progress",
     )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
-            .background(BrandGradient),
-    ) {
-        Canvas(Modifier.matchParentSize()) {
-            drawBrandLandscape(
-                sunCenter = Offset(size.width * .80f, size.height * .40f),
-                sunRadius = minOf(size.height * .22f, size.width * .095f),
-            )
-        }
-        Column(
-            modifier = Modifier
+    val shape = RoundedCornerShape(28.dp)
+    val outline = MaterialTheme.colorScheme.outline
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .offset(x = 6.dp, y = 6.dp)
+                .clip(shape)
+                .background(outline),
+        )
+        Box(
+            Modifier
                 .fillMaxWidth()
-                .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 18.dp),
+                .clip(shape)
+                .background(BrutalLime)
+                .border(2.5.dp, outline, shape),
         ) {
-            Text(
-                text = "DAILY GOAL",
-                color = BrandMint,
-                style = MaterialTheme.typography.labelMedium,
-                letterSpacing = 1.4.sp,
-            )
-            Text(
-                text = if (total == 0) "Day one" else "$done / $total",
+            Sparkle(
                 color = Color.White,
-                fontSize = 34.sp,
-                lineHeight = 40.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = pop.value
-                    scaleY = pop.value
-                    transformOrigin = TransformOrigin(0f, 1f)
-                },
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 62.dp, end = 92.dp)
+                    .size(20.dp),
             )
-            Text(
-                text = when {
-                    total == 0 -> "Start small."
-                    done == total -> "All done!"
-                    done == 0 -> "You've got this."
-                    else -> "Keep going!"
-                },
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            if (total > 0) {
-                Spacer(Modifier.height(10.dp))
-                Box(
-                    modifier = Modifier
-                        .width(132.dp)
-                        .height(6.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress)
-                            .height(6.dp)
-                            .clip(CircleShape)
-                            .background(BrandAmber),
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 18.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "DAILY GOAL",
+                            color = BrutalInk,
+                            style = MaterialTheme.typography.labelMedium,
+                            letterSpacing = 1.6.sp,
+                        )
+                        Text(
+                            text = if (total == 0) "Day one" else "$done / $total",
+                            color = BrutalInk,
+                            fontSize = 54.sp,
+                            lineHeight = 56.sp,
+                            fontWeight = FontWeight.Black,
+                            letterSpacing = (-2).sp,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = pop.value
+                                scaleY = pop.value
+                                transformOrigin = TransformOrigin(0f, 1f)
+                            },
+                        )
+                    }
+                    StarburstBadge(
+                        text = if (total > 0 && done == total) "Yay!" else "GO",
+                        color = BrutalSun,
+                        size = 64.dp,
+                        rotation = 10f,
                     )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            FlowRow(
-                modifier = Modifier.fillMaxWidth(0.78f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                HeroPill(text = "Timezone-safe streak") {
-                    GlobeGlyph(tint = BrandMint, modifier = Modifier.size(12.dp))
+                Text(
+                    text = when {
+                        total == 0 -> "Start small."
+                        done == total -> "All done!"
+                        done == 0 -> "You've got this."
+                        else -> "Keep going!"
+                    },
+                    color = BrutalInk,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                if (total > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(16.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .border(2.dp, BrutalInk, CircleShape),
+                    ) {
+                        if (progress > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progress)
+                                    .fillMaxHeight()
+                                    .padding(2.dp)
+                                    .clip(CircleShape)
+                                    .background(BrutalViolet),
+                            )
+                        }
+                    }
                 }
-                if (bestStreak > 0) {
-                    HeroPill(text = "Longest active: ${bestStreak}d") {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
-                            tint = BrandAmber,
-                            modifier = Modifier.size(12.dp),
-                        )
+                Spacer(Modifier.height(12.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    HeroPill(text = "Timezone-safe streak") {
+                        GlobeGlyph(tint = BrutalInk, modifier = Modifier.size(12.dp))
+                    }
+                    if (bestStreak > 0) {
+                        HeroPill(text = "Longest active: ${bestStreak}d") {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = BrutalInk,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -451,13 +495,14 @@ private fun HeroPill(text: String, leading: @Composable () -> Unit) {
     Row(
         modifier = Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.14f))
+            .background(Color.White)
+            .border(1.5.dp, BrutalInk, CircleShape)
             .padding(horizontal = 9.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         leading()
-        Text(text = text, color = BrandMint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = text, color = BrutalInk, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
@@ -467,34 +512,40 @@ private fun Last7DaysCard(
     habits: List<HabitWithProgress>,
 ) {
     val dates = remember(today) { (6L downTo 0L).map { today.minusDays(it) } }
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 1.dp,
+    val scheme = MaterialTheme.colorScheme
+    BrutalCard(
         modifier = Modifier.fillMaxWidth(),
+        color = scheme.surface,
+        shape = RoundedCornerShape(24.dp),
+        shadowOffset = 4.dp,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 14.dp)) {
-            Text(
-                text = "Last 7 days",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Last 7 days",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface,
+                    modifier = Modifier.weight(1f),
+                )
+                Sticker(text = "this week", background = BrutalPink, rotation = 3f)
+            }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 dates.forEach { date ->
                     val count = habits.count { it.habit.checkedOn(date) }
                     val label = date.format(DateLabel)
                     val isToday = date == today
+                    val tileShape = RoundedCornerShape(12.dp)
+                    val tint = if (isToday) Color.White else scheme.onSurface
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(horizontal = 2.dp)
-                            .background(
-                                if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                RoundedCornerShape(16.dp),
-                            )
+                            .clip(tileShape)
+                            .background(if (isToday) BrutalViolet else scheme.surfaceVariant)
+                            .border(2.dp, scheme.outline, tileShape)
                             .padding(vertical = 8.dp)
                             .clearAndSetSemantics {
                                 contentDescription = "$label, $count check-ins" +
@@ -502,21 +553,22 @@ private fun Last7DaysCard(
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        val tint = if (isToday) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurface
-                        Text(date.dayOfWeek.name.take(1), color = tint, fontSize = 12.sp)
-                        Text(date.dayOfMonth.toString(), color = tint, fontWeight = FontWeight.Bold)
+                        Text(date.dayOfWeek.name.take(1), color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(date.dayOfMonth.toString(), color = tint, fontWeight = FontWeight.Black, fontSize = 15.sp)
                         Spacer(Modifier.height(5.dp))
                         Box(
                             Modifier
-                                .size(7.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
                                 .background(
-                                    color = when {
-                                        count == 0 -> tint.copy(alpha = .18f)
-                                        isToday -> MaterialTheme.colorScheme.onPrimary
-                                        else -> MaterialTheme.colorScheme.primary
+                                    when {
+                                        count == 0 -> tint.copy(alpha = .22f)
+                                        isToday -> BrutalLime
+                                        else -> BrutalCoral
                                     },
-                                    shape = CircleShape,
+                                )
+                                .then(
+                                    if (count > 0) Modifier.border(1.5.dp, BrutalInk, CircleShape) else Modifier,
                                 ),
                         )
                     }
@@ -540,9 +592,11 @@ private fun HabitRow(
     val accent = habitColor(habit.colorKey)
     val haptics = LocalHapticFeedback.current
     val background by animateColorAsState(
-        targetValue = if (checked) scheme.surfaceVariant else scheme.surface,
+        targetValue = if (checked) BrutalLime else scheme.surface,
         label = "check-in-bg",
     )
+    val contentColor = if (checked) BrutalInk else scheme.onSurface
+    val subtleColor = if (checked) BrutalInk.copy(alpha = 0.72f) else scheme.onSurfaceVariant
     val checkScale = remember { Animatable(1f) }
     LaunchedEffect(checked) {
         if (checked) {
@@ -553,15 +607,23 @@ private fun HabitRow(
             checkScale.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium))
         }
     }
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = background,
-        contentColor = scheme.onSurface,
-        shadowElevation = if (checked) 0.dp else 1.dp,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
+    val shape = RoundedCornerShape(22.dp)
+    val outline = scheme.outline
+    Box(Modifier.fillMaxWidth()) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .offset(x = if (checked) 2.dp else 4.dp, y = if (checked) 2.dp else 4.dp)
+                .clip(shape)
+                .background(outline),
+        )
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(background)
+                .border(2.5.dp, outline, shape)
+                .padding(horizontal = 4.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconToggleButton(
@@ -577,7 +639,7 @@ private fun HabitRow(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(34.dp)
                         .graphicsLayer {
                             scaleX = checkScale.value
                             scaleY = checkScale.value
@@ -586,14 +648,20 @@ private fun HabitRow(
                 ) {
                     if (checked) {
                         Box(
-                            modifier = Modifier.matchParentSize().background(accent, CircleShape),
+                            modifier = Modifier
+                                .matchParentSize()
+                                .clip(CircleShape)
+                                .background(BrutalViolet)
+                                .border(2.dp, BrutalInk, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, tint = Color.White)
                         }
                     } else {
                         Canvas(Modifier.matchParentSize()) {
-                            drawCircle(accent, style = Stroke(2.2.dp.toPx()))
+                            val r = size.minDimension / 2f - 1.5.dp.toPx()
+                            drawCircle(Color.White, radius = r)
+                            drawCircle(outline, radius = r, style = Stroke(2.5.dp.toPx()))
                         }
                     }
                 }
@@ -601,7 +669,7 @@ private fun HabitRow(
             HabitIconBadge(
                 iconKey = habit.iconKey,
                 colorKey = habit.colorKey,
-                size = 38.dp,
+                size = 42.dp,
             )
             Column(
                 modifier = Modifier
@@ -609,27 +677,42 @@ private fun HabitRow(
                     .clickable(onClick = onOpenDetail)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
-                Text(habit.name, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(habit.name, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = contentColor)
                 Row(
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     if (item.streak.current > 0) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = null,
-                            tint = habitColor("amber"),
-                            modifier = Modifier.size(13.dp),
-                        )
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(BrutalSun)
+                                .border(1.5.dp, BrutalInk, CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                Icons.Default.Star,
+                                contentDescription = null,
+                                tint = BrutalInk,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Text(
+                                text = "${item.streak.current}-day streak",
+                                color = BrutalInk,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            )
+                        }
+                    } else {
                         Text(
-                            text = "${item.streak.current}-day streak",
-                            color = scheme.onSurfaceVariant,
+                            "Start a streak today",
+                            color = subtleColor,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
-                    } else {
-                        Text("Start a streak today", color = scheme.onSurfaceVariant, fontSize = 13.sp)
                     }
                 }
                 val history = item.last7Days.joinToString { day ->
@@ -649,10 +732,22 @@ private fun HabitRow(
                     item.last7Days.forEach { day ->
                         val color = when (day.status) {
                             DayStatus.DONE -> accent
-                            DayStatus.BRIDGE -> scheme.secondary
-                            else -> scheme.onSurface.copy(alpha = .12f)
+                            DayStatus.BRIDGE -> BrutalSun
+                            else -> contentColor.copy(alpha = .14f)
                         }
-                        Box(Modifier.size(14.dp, 6.dp).background(color, CircleShape))
+                        Box(
+                            Modifier
+                                .size(15.dp, 7.dp)
+                                .clip(CircleShape)
+                                .background(color)
+                                .then(
+                                    if (day.status == DayStatus.DONE || day.status == DayStatus.BRIDGE) {
+                                        Modifier.border(1.dp, BrutalInk, CircleShape)
+                                    } else {
+                                        Modifier
+                                    },
+                                ),
+                        )
                     }
                 }
             }
@@ -662,7 +757,7 @@ private fun HabitRow(
                     onClick = { menu = true },
                     modifier = Modifier.semantics { contentDescription = "Options for ${habit.name}" },
                 ) {
-                    Icon(Icons.Default.MoreVert, contentDescription = null)
+                    Icon(Icons.Default.MoreVert, contentDescription = null, tint = contentColor)
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
@@ -716,11 +811,19 @@ private fun CreateHabitDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New daily habit", fontWeight = FontWeight.Bold) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("New daily habit", fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(BrutalSun)
+                        .border(2.dp, BrutalInk, RoundedCornerShape(18.dp))
+                        .padding(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -729,12 +832,12 @@ private fun CreateHabitDialog(
                         Text(
                             text = "Preview",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = BrutalInk.copy(alpha = 0.7f),
                         )
                         Text(
                             text = trimmed.ifEmpty { "Your new habit" },
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = BrutalInk,
                             maxLines = 1,
                         )
                     }
@@ -782,22 +885,23 @@ private fun CreateHabitDialog(
                 )
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QUICK_PICKS.forEach { idea ->
-                        AssistChip(
+                        BrutalChoiceChip(
+                            label = idea,
+                            selected = name == idea,
                             onClick = {
                                 name = idea
                                 fromQuickPick = true
                             },
-                            label = { Text(idea) },
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            Button(
+            BrutalButton(
                 onClick = {
                     onCreate(
                         trimmed,
@@ -808,8 +912,9 @@ private fun CreateHabitDialog(
                     )
                 },
                 enabled = valid,
+                shadowOffset = 3.dp,
             ) {
-                Text("Create habit")
+                Text("Create habit", fontWeight = FontWeight.Black)
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

@@ -9,11 +9,13 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,11 +34,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -50,12 +47,20 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.core.designsystem.BrutalButton
+import com.midas.habitflow.core.designsystem.BrutalCard
+import com.midas.habitflow.core.designsystem.BrutalChoiceChip
+import com.midas.habitflow.core.designsystem.BrutalInk
+import com.midas.habitflow.core.designsystem.BrutalLime
+import com.midas.habitflow.core.designsystem.BrutalPink
+import com.midas.habitflow.core.designsystem.BrutalViolet
 import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.OnboardingScene
 import com.midas.habitflow.domain.model.HabitAppearance
@@ -82,11 +87,22 @@ fun OnboardingScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ProgressDots(step = state.step, modifier = Modifier.weight(1f))
+                Text(
+                    text = "HABITFLOW",
+                    color = MaterialTheme.colorScheme.onBackground,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = 1.2.sp,
+                )
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = viewModel::skip, enabled = !state.submitting) {
-                    Text("Skip")
+                    Text("Skip", fontWeight = FontWeight.ExtraBold)
                 }
             }
+            ProgressDots(
+                step = state.step,
+                modifier = Modifier.padding(top = 10.dp),
+            )
 
             Column(
                 modifier = Modifier
@@ -149,26 +165,31 @@ fun OnboardingScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (state.step > 0) {
-                    TextButton(
+                    BrutalButton(
                         onClick = viewModel::back,
                         enabled = !state.submitting,
-                        modifier = Modifier.heightIn(min = 56.dp),
+                        modifier = Modifier.weight(1f),
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shape = RoundedCornerShape(20.dp),
+                        shadowOffset = 5.dp,
                     ) {
-                        Text("Back")
+                        Text("Back", fontSize = 18.sp, fontWeight = FontWeight.Black)
                     }
                 }
-                Button(
+                BrutalButton(
                     onClick = {
                         if (state.step < OnboardingViewModel.LAST_STEP) viewModel.next() else viewModel.finish()
                     },
                     enabled = !state.submitting && (state.step != 1 || state.selected.isNotEmpty()),
-                    modifier = Modifier.weight(1f).heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.weight(1.6f).heightIn(min = 56.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowOffset = 5.dp,
                 ) {
                     Text(
                         text = if (state.step < OnboardingViewModel.LAST_STEP) "Continue" else "Start my streak",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Black,
                     )
                 }
             }
@@ -178,22 +199,28 @@ fun OnboardingScreen(
 
 @Composable
 private fun ProgressDots(step: Int, modifier: Modifier = Modifier) {
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    val outline = MaterialTheme.colorScheme.outline
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         repeat(OnboardingViewModel.LAST_STEP + 1) { index ->
             val width by animateDpAsState(
-                targetValue = if (index == step) 28.dp else 8.dp,
+                targetValue = if (index == step) 36.dp else 18.dp,
                 label = "dot-width",
             )
             val color by animateColorAsState(
-                targetValue = if (index <= step) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.surfaceVariant,
+                targetValue = when {
+                    index == step -> BrutalViolet
+                    index < step -> BrutalLime
+                    else -> MaterialTheme.colorScheme.surface
+                },
                 label = "dot-color",
             )
             Box(
                 modifier = Modifier
-                    .height(8.dp)
+                    .height(14.dp)
                     .width(width)
-                    .background(color = color, shape = CircleShape),
+                    .clip(CircleShape)
+                    .background(color)
+                    .border(2.dp, outline, CircleShape),
             )
         }
     }
@@ -221,16 +248,15 @@ private fun GoalStep(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         OnboardingViewModel.GOALS.forEach { (id, label) ->
-            FilterChip(
+            BrutalChoiceChip(
+                label = label,
                 selected = selectedGoal == id,
                 onClick = { onSelectGoal(id) },
-                label = { Text(label, fontSize = 15.sp) },
-                leadingIcon = if (selectedGoal == id) {
-                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
+                accent = when (id) {
+                    "mind" -> BrutalViolet
+                    "money" -> BrutalPink
+                    else -> BrutalLime
                 },
-                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
     }
@@ -263,16 +289,10 @@ private fun HabitsStep(
     ) {
         OnboardingViewModel.QUICK_PICKS.forEach { name ->
             val selected = state.selected.any { it.name.equals(name, ignoreCase = true) }
-            FilterChip(
+            BrutalChoiceChip(
+                label = name,
                 selected = selected,
                 onClick = { onToggleQuickPick(name) },
-                label = { Text(name) },
-                leadingIcon = if (selected) {
-                    { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
-                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
     }
@@ -290,14 +310,11 @@ private fun HabitsStep(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             customSelected.forEach { habit ->
-                FilterChip(
+                BrutalChoiceChip(
+                    label = habit.name,
                     selected = true,
                     onClick = { onRemove(habit.name) },
-                    label = { Text(habit.name) },
-                    leadingIcon = {
-                        Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    accent = BrutalPink,
                 )
             }
         }
@@ -323,7 +340,7 @@ private fun HabitsStep(
             enabled = customInput.trim().isNotEmpty() && state.selected.size < state.maxHabits,
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text("Add")
+            Text("Add", fontWeight = FontWeight.ExtraBold, color = BrutalInk)
         }
     }
 }
@@ -348,21 +365,23 @@ private fun ReadyStep(state: OnboardingUiState) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             state.selected.forEach { habit ->
-                Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface,
+                BrutalCard(
                     modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(20.dp),
+                    shadowOffset = 3.dp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         HabitIconBadge(
                             iconKey = HabitAppearance.suggestIconKey(habit.name),
                             colorKey = HabitAppearance.suggestColorKey(habit.name),
-                            size = 36.dp,
+                            size = 38.dp,
                         )
                         Spacer(modifier = Modifier.size(12.dp))
                         Text(

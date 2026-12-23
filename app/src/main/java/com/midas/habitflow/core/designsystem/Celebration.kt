@@ -15,12 +15,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 
 private val ConfettiPalette = listOf(
-    BrandAmber,
-    BrandMint,
-    BrandLeaf,
-    Color(0xFFEE7358),
-    Color(0xFF5B7CFA),
-    Color(0xFFE56B9C),
+    BrutalLime,
+    BrutalViolet,
+    BrutalCoral,
+    BrutalSun,
+    BrutalSky,
+    BrutalPink,
 )
 
 @Composable
