@@ -3,6 +3,7 @@ package com.midas.habitflow.ads
 import android.app.Activity
 import com.midas.habitflow.domain.model.AppFlags
 import com.midas.habitflow.domain.repository.AnalyticsEvent
+import com.midas.habitflow.testing.FakeAdConsentGate
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakePaywallRepository
 import com.midas.habitflow.testing.FakeTimeProvider
@@ -97,6 +98,7 @@ class LaunchAdCoordinatorTest {
         lastShownAt: Long? = null,
         online: Boolean = true,
         sources: List<InterstitialAdSource> = listOf(FakeSource("admob")),
+        consentGate: FakeAdConsentGate = FakeAdConsentGate(),
         baseEpochMs: Long = 1_700_000_000_000L,
     ): Harness {
         val analytics = RecordingAnalyticsTracker()
@@ -121,6 +123,7 @@ class LaunchAdCoordinatorTest {
             networkStatus = object : NetworkStatus {
                 override fun isOnline(): Boolean = online
             },
+            consentGate = consentGate,
         )
         return Harness(coordinator, analytics, preferences, featureFlags, paywall)
     }
@@ -362,6 +365,62 @@ class LaunchAdCoordinatorTest {
         assertEquals(0, selected[0].params["fallback_attempt"])
         assertEquals(0, unity.loadCalls)
         assertEquals(listOf("admob"), host.shownNetworks)
+    }
+
+    @Test
+    fun `skips when consent is denied without touching ad networks`() = runTest {
+        val source = FakeSource("admob")
+        val h = createHarness(
+            sources = listOf(source),
+            consentGate = FakeAdConsentGate(initialStatus = AdConsentStatus.DENIED),
+        )
+        val host = FakeHost()
+        h.coordinator.runLaunch(host)
+
+        assertEquals("consent", h.analytics.only("ad_skipped").params["reason"])
+        assertEquals(0, source.loadCalls)
+        assertEquals(0, host.shown)
+        assertTrue(h.analytics.eventsNamed("network_selected").isEmpty())
+    }
+
+    @Test
+    fun `skips when consent is not allowed after waiting`() = runTest {
+        val source = FakeSource("admob")
+        val h = createHarness(
+            sources = listOf(source),
+            consentGate = FakeAdConsentGate(
+                initialStatus = AdConsentStatus.UPDATING,
+                awaitDelayMs = 10_000L,
+            ),
+        )
+        val host = FakeHost()
+        h.coordinator.runLaunch(host)
+
+        assertEquals("consent", h.analytics.only("ad_skipped").params["reason"])
+        assertEquals(0, source.loadCalls)
+        assertEquals(0, host.shown)
+    }
+
+    @Test
+    fun `waits for consent before selecting a network`() = runTest {
+        val source = FakeSource("admob")
+        val consentGate = FakeAdConsentGate(
+            initialStatus = AdConsentStatus.UPDATING,
+            awaitDelayMs = 1_000L,
+        )
+        val h = createHarness(sources = listOf(source), consentGate = consentGate)
+        val host = FakeHost()
+        val job = launch { h.coordinator.runLaunch(host) }
+        runCurrent()
+        assertEquals(0, source.loadCalls)
+        assertEquals(0, host.shown)
+
+        consentGate.statusState.value = AdConsentStatus.ALLOWED
+        advanceUntilIdle()
+        job.join()
+
+        assertEquals(1, host.shown)
+        assertTrue(h.analytics.eventsNamed("ad_impression").isNotEmpty())
     }
 
     @Test

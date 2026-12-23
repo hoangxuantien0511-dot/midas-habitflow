@@ -32,7 +32,11 @@ class HabitFlowUiTest {
 
     @Test
     fun onboarding_createHabit_checkInUndo_paywall_and_recreate() {
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        val intent = android.content.Intent(
+            InstrumentationRegistry.getInstrumentation().targetContext,
+            MainActivity::class.java,
+        ).putExtra(MainActivity.EXTRA_DISABLE_ADS, true)
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
             composeRule.waitForText("Skip", timeoutMillis = 30_000)
             composeRule.onNodeWithText("Skip").performClick()
 

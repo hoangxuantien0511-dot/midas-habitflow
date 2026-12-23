@@ -11,7 +11,7 @@ class RemoteConfigFlagsTest {
     @Test
     fun `defaults map covers every documented remote config key`() {
         val map = RemoteConfigFlags.defaultsMap()
-        assertEquals(18, map.size)
+        assertEquals(25, map.size)
         val expectedKeys = setOf(
             "ads_enabled",
             "interstitial_open_enabled",
@@ -22,6 +22,13 @@ class RemoteConfigFlagsTest {
             "admob_interstitial_unit_id",
             "unity_game_id",
             "unity_interstitial_placement_id",
+            "admob_banner_unit_ids",
+            "admob_native_unit_ids",
+            "banner_home_enabled",
+            "banner_insights_enabled",
+            "native_insights_enabled",
+            "banner_refresh_interval_sec",
+            "banner_fail_timeout_ms",
             "paywall_enabled",
             "free_habit_limit",
             "paywall_show_onboarding_offer",
@@ -36,6 +43,10 @@ class RemoteConfigFlagsTest {
         assertEquals(AppFlags.defaults.adsEnabled, map["ads_enabled"])
         assertEquals(AppFlags.defaults.adNetworkPriority, map["ad_network_priority"])
         assertEquals(AppFlags.defaults.paywallAnnualPrice, map["paywall_annual_price"])
+        assertEquals(true, map["banner_home_enabled"])
+        assertEquals(true, map["banner_insights_enabled"])
+        assertEquals(60L, map["banner_refresh_interval_sec"])
+        assertEquals(5000L, map["banner_fail_timeout_ms"])
     }
 
     @Test
@@ -55,6 +66,13 @@ class RemoteConfigFlagsTest {
             "admob_interstitial_unit_id" to "unit-1",
             "unity_game_id" to "game-1",
             "unity_interstitial_placement_id" to "placement-1",
+            "admob_banner_unit_ids" to "banner-1,banner-2",
+            "admob_native_unit_ids" to "native-1",
+            "banner_home_enabled" to "false",
+            "banner_insights_enabled" to "false",
+            "native_insights_enabled" to "false",
+            "banner_refresh_interval_sec" to "120",
+            "banner_fail_timeout_ms" to "3500",
             "paywall_enabled" to "false",
             "free_habit_limit" to "5",
             "paywall_show_onboarding_offer" to "true",
@@ -75,6 +93,13 @@ class RemoteConfigFlagsTest {
         assertEquals("unit-1", flags.admobInterstitialUnitId)
         assertEquals("game-1", flags.unityGameId)
         assertEquals("placement-1", flags.unityInterstitialPlacementId)
+        assertEquals("banner-1,banner-2", flags.admobBannerUnitIds)
+        assertEquals("native-1", flags.admobNativeUnitIds)
+        assertFalse(flags.bannerHomeEnabled)
+        assertFalse(flags.bannerInsightsEnabled)
+        assertFalse(flags.nativeInsightsEnabled)
+        assertEquals(120L, flags.bannerRefreshIntervalSec)
+        assertEquals(3500L, flags.bannerFailTimeoutMs)
         assertFalse(flags.paywallEnabled)
         assertEquals(5L, flags.freeHabitLimit)
         assertTrue(flags.paywallShowOnboardingOffer)
@@ -95,6 +120,9 @@ class RemoteConfigFlagsTest {
             "free_habit_limit" to "0",
             "paywall_soft_prompt_after_checkins" to "abc",
             "paywall_experiment_variant" to "  ",
+            "banner_home_enabled" to "maybe",
+            "banner_refresh_interval_sec" to "5",
+            "banner_fail_timeout_ms" to "99999",
         )
         val flags = RemoteConfigFlags.fromLookup { values[it] }
         assertTrue(flags.adsEnabled)
@@ -103,5 +131,30 @@ class RemoteConfigFlagsTest {
         assertEquals(1L, flags.freeHabitLimit)
         assertEquals(0L, flags.paywallSoftPromptAfterCheckins)
         assertEquals("control", flags.paywallExperimentVariant)
+        assertTrue(flags.bannerHomeEnabled)
+        assertEquals(30L, flags.bannerRefreshIntervalSec)
+        assertEquals(15_000L, flags.bannerFailTimeoutMs)
+    }
+
+    @Test
+    fun `merge defaults prefers valid cached values over static defaults`() {
+        val merged = RemoteConfigFlags.mergeDefaults(
+            mapOf(
+                "ads_enabled" to "false",
+                "banner_home_enabled" to "not-a-bool",
+                "banner_refresh_interval_sec" to "180",
+                "ad_network_priority" to "admob,unity",
+                "paywall_annual_price" to "   ",
+                "unknown_key" to "ignored",
+            )
+        )
+        assertEquals(25, merged.size)
+        assertEquals(false, merged["ads_enabled"])
+        assertEquals(true, merged["banner_home_enabled"])
+        assertEquals(180L, merged["banner_refresh_interval_sec"])
+        assertEquals("admob,unity", merged["ad_network_priority"])
+        assertEquals(AppFlags.defaults.paywallAnnualPrice, merged["paywall_annual_price"])
+        assertFalse(merged.containsKey("unknown_key"))
+        assertEquals(RemoteConfigFlags.defaultsMap(), RemoteConfigFlags.mergeDefaults(emptyMap()))
     }
 }

@@ -1,5 +1,10 @@
 package com.midas.habitflow.testing
 
+import android.app.Activity
+import com.midas.habitflow.ads.AdConsentGate
+import com.midas.habitflow.ads.AdConsentStatus
+import com.midas.habitflow.data.prefs.DebugAdOverrides
+import com.midas.habitflow.data.prefs.DebugOverrideState
 import com.midas.habitflow.domain.model.AppFlags
 import com.midas.habitflow.domain.model.BridgeDay
 import com.midas.habitflow.domain.model.CheckIn
@@ -14,8 +19,10 @@ import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
 import com.midas.habitflow.domain.repository.UserPreferencesRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -221,6 +228,60 @@ class FakeUserPreferencesRepository(
 
     override suspend fun setLastInterstitialShownAt(epochMillis: Long) {
         lastInterstitial.value = epochMillis
+    }
+}
+
+class FakeAdConsentGate(
+    initialStatus: AdConsentStatus = AdConsentStatus.ALLOWED,
+    initialPrivacyRequired: Boolean = false,
+    var awaitDelayMs: Long = 0L,
+) : AdConsentGate {
+    val statusState = MutableStateFlow(initialStatus)
+    val privacyRequiredState = MutableStateFlow(initialPrivacyRequired)
+    var ensureStartedCalls = 0
+    var showPrivacyOptionsCalls = 0
+
+    override val status: StateFlow<AdConsentStatus> = statusState
+    override val privacyOptionsRequired: StateFlow<Boolean> = privacyRequiredState
+
+    override fun ensureStarted(activity: Activity) {
+        ensureStartedCalls++
+    }
+
+    override suspend fun awaitAllowed(timeoutMs: Long): Boolean {
+        if (awaitDelayMs > 0) delay(awaitDelayMs)
+        return statusState.value == AdConsentStatus.ALLOWED
+    }
+
+    override fun showPrivacyOptions(activity: Activity) {
+        showPrivacyOptionsCalls++
+    }
+}
+
+class FakeDebugAdOverrides(
+    initial: DebugOverrideState = DebugOverrideState(),
+) : DebugAdOverrides {
+    val state = MutableStateFlow(initial)
+    override val overrides: Flow<DebugOverrideState> = state
+
+    override suspend fun setAdsEnabled(value: Boolean?) {
+        state.value = state.value.copy(adsEnabled = value)
+    }
+
+    override suspend fun setBannerHomeEnabled(value: Boolean?) {
+        state.value = state.value.copy(bannerHomeEnabled = value)
+    }
+
+    override suspend fun setBannerInsightsEnabled(value: Boolean?) {
+        state.value = state.value.copy(bannerInsightsEnabled = value)
+    }
+
+    override suspend fun setNativeInsightsEnabled(value: Boolean?) {
+        state.value = state.value.copy(nativeInsightsEnabled = value)
+    }
+
+    override suspend fun clear() {
+        state.value = DebugOverrideState()
     }
 }
 

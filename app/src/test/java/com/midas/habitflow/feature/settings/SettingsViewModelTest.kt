@@ -1,8 +1,13 @@
 package com.midas.habitflow.feature.settings
 
 import com.midas.habitflow.BuildConfig
+import com.midas.habitflow.ads.AdConsentStatus
+import com.midas.habitflow.data.prefs.DebugOverrideState
+import com.midas.habitflow.data.firebase.DebugOverriddenFeatureFlagRepository
 import com.midas.habitflow.domain.model.AppFlags
 import com.midas.habitflow.domain.usecase.ResetDemoUseCase
+import com.midas.habitflow.testing.FakeAdConsentGate
+import com.midas.habitflow.testing.FakeDebugAdOverrides
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakePaywallRepository
 import com.midas.habitflow.testing.FakeUserPreferencesRepository
@@ -32,6 +37,8 @@ class SettingsViewModelTest {
         val flags: FakeFeatureFlagRepository,
         val preferences: FakeUserPreferencesRepository,
         val analytics: RecordingAnalyticsTracker,
+        val consentGate: FakeAdConsentGate,
+        val debugOverrides: FakeDebugAdOverrides,
     )
 
     private fun fixture(
@@ -39,6 +46,8 @@ class SettingsViewModelTest {
         premium: Boolean = true,
         planId: String? = "annual",
         onboarded: Boolean = true,
+        consentGate: FakeAdConsentGate = FakeAdConsentGate(),
+        debugOverrides: FakeDebugAdOverrides = FakeDebugAdOverrides(),
     ): Fixture {
         val paywall = FakePaywallRepository(initialPremium = premium, initialPlanId = planId)
         val flagRepository = FakeFeatureFlagRepository(flags)
@@ -46,11 +55,13 @@ class SettingsViewModelTest {
         val analytics = RecordingAnalyticsTracker()
         val viewModel = SettingsViewModel(
             paywallRepository = paywall,
-            featureFlagRepository = flagRepository,
+            featureFlagRepository = DebugOverriddenFeatureFlagRepository(flagRepository, debugOverrides),
             userPreferencesRepository = preferences,
             resetDemoUseCase = ResetDemoUseCase(paywall, analytics),
+            consentGate = consentGate,
+            debugAdOverrides = debugOverrides,
         )
-        return Fixture(viewModel, paywall, flagRepository, preferences, analytics)
+        return Fixture(viewModel, paywall, flagRepository, preferences, analytics, consentGate, debugOverrides)
     }
 
     @Test
@@ -131,6 +142,57 @@ class SettingsViewModelTest {
                 message,
             )
         }
+        job.cancel()
+    }
+
+    @Test
+    fun `state exposes ad toggles consent and debug overrides`() = runTest {
+        val consentGate = FakeAdConsentGate(
+            initialStatus = AdConsentStatus.DENIED,
+            initialPrivacyRequired = true,
+        )
+        val debugOverrides = FakeDebugAdOverrides(
+            DebugOverrideState(adsEnabled = false, bannerHomeEnabled = false),
+        )
+        val f = fixture(
+            flags = AppFlags(
+                bannerHomeEnabled = true,
+                bannerInsightsEnabled = false,
+                nativeInsightsEnabled = false,
+            ),
+            consentGate = consentGate,
+            debugOverrides = debugOverrides,
+        )
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.viewModel.uiState.collect { } }
+        val state = f.viewModel.uiState.first { it.planId != null }
+
+        assertEquals(AdConsentStatus.DENIED, state.consentStatus)
+        assertTrue(state.privacyOptionsRequired)
+        assertFalse(state.bannerHomeEnabled)
+        assertFalse(state.bannerInsightsEnabled)
+        assertFalse(state.nativeInsightsEnabled)
+        assertEquals("test", state.adUnitSource)
+        assertTrue(state.debugOverrides.isActive)
+
+        f.viewModel.setAdsOverride(true)
+        f.viewModel.clearAdOverrides()
+        val cleared = f.viewModel.uiState.first { !it.debugOverrides.isActive }
+        assertTrue(cleared.adsEnabled)
+
+        f.viewModel.clearAdOverrides()
+        f.viewModel.setBannerInsightsOverride(true)
+        val toggled = f.viewModel.uiState.first { it.bannerInsightsEnabled }
+        assertTrue(toggled.bannerInsightsEnabled)
+        job.cancel()
+    }
+
+    @Test
+    fun `ad unit source reports rc when any unit id is configured`() = runTest {
+        val f = fixture(flags = AppFlags(admobBannerUnitIds = "ca-app-pub-1/2"))
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.viewModel.uiState.collect { } }
+
+        val state = f.viewModel.uiState.first { it.planId != null }
+        assertEquals("rc", state.adUnitSource)
         job.cancel()
     }
 }
