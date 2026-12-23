@@ -23,6 +23,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -36,11 +37,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.ads.AdConsentStatus
 import com.midas.habitflow.core.designsystem.BentoBadge
 import com.midas.habitflow.core.designsystem.BentoButton
 import com.midas.habitflow.core.designsystem.BentoCard
@@ -48,6 +51,7 @@ import com.midas.habitflow.core.designsystem.BentoInk
 import com.midas.habitflow.core.designsystem.BentoLilac
 import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.BentoSoftButton
+import com.midas.habitflow.core.findActivity
 
 @Composable
 fun SettingsScreen(
@@ -57,7 +61,9 @@ fun SettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
+    var adsDebugOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(state.message) {
         val message = state.message
@@ -115,6 +121,16 @@ fun SettingsScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                         )
+                        if (state.privacyOptionsRequired) {
+                            SettingRow(
+                                "Privacy options",
+                                onClick = { context.findActivity()?.let(viewModel::showPrivacyOptions) },
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                            )
+                        }
                         SettingRow("Terms of use", onClick = { dialog = "terms" })
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -138,6 +154,11 @@ fun SettingsScreen(
                         ) {
                             InfoRow("Firebase", if (state.firebaseEnabled) "Configured" else "Dev fallback (local flags)")
                             InfoRow("Ads", if (state.adsEnabled) "Enabled" else "Disabled")
+                            InfoRow("Consent", consentLabel(state.consentStatus))
+                            InfoRow("Banner Home", if (state.bannerHomeEnabled) "Enabled" else "Disabled")
+                            InfoRow("Banner Insights", if (state.bannerInsightsEnabled) "Enabled" else "Disabled")
+                            InfoRow("Native Insights", if (state.nativeInsightsEnabled) "Enabled" else "Disabled")
+                            InfoRow("Ad units", state.adUnitSource)
                             InfoRow("Paywall", if (state.paywallEnabled) "Enabled" else "Disabled")
                             InfoRow("Free habit limit", state.freeHabitLimit.toString())
                             InfoRow("Ad network priority", state.adNetworkPriority)
@@ -150,6 +171,10 @@ fun SettingsScreen(
                                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
+                                BentoSoftButton(
+                                    onClick = { adsDebugOpen = true },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                ) { Text("Ads debug", fontWeight = FontWeight.ExtraBold) }
                                 BentoSoftButton(
                                     onClick = viewModel::refreshFlags,
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -174,7 +199,7 @@ fun SettingsScreen(
     when (dialog) {
         "privacy" -> InfoDialog(
             title = "Privacy policy",
-            body = "HabitFlow keeps your habits and check-ins on this device. This demo build doesn't collect personal information or send your habit names anywhere.",
+            body = "HabitFlow keeps your habits and check-ins on this device. This demo build shows ads through Google AdMob (test ads) and sends anonymous usage events to Firebase Analytics — never your habit names. Where required, you can change your ad consent choices with Privacy options.",
             onDismiss = { dialog = null },
         )
         "terms" -> InfoDialog(
@@ -182,6 +207,86 @@ fun SettingsScreen(
             body = "This demo build is for evaluation only. Purchases are simulated and no real charges are made. Use your own judgment when building lasting habits.",
             onDismiss = { dialog = null },
         )
+    }
+
+    if (adsDebugOpen) {
+        AdsDebugDialog(
+            state = state,
+            onAdsEnabled = viewModel::setAdsOverride,
+            onBannerHome = viewModel::setBannerHomeOverride,
+            onBannerInsights = viewModel::setBannerInsightsOverride,
+            onNativeInsights = viewModel::setNativeInsightsOverride,
+            onReset = viewModel::clearAdOverrides,
+            onDismiss = { adsDebugOpen = false },
+        )
+    }
+}
+
+private fun consentLabel(status: AdConsentStatus): String = when (status) {
+    AdConsentStatus.NOT_STARTED -> "Not started"
+    AdConsentStatus.UPDATING -> "Updating"
+    AdConsentStatus.ALLOWED -> "Allowed"
+    AdConsentStatus.DENIED -> "Denied"
+    AdConsentStatus.FAILED -> "Failed"
+}
+
+@Composable
+private fun AdsDebugDialog(
+    state: SettingsUiState,
+    onAdsEnabled: (Boolean) -> Unit,
+    onBannerHome: (Boolean) -> Unit,
+    onBannerInsights: (Boolean) -> Unit,
+    onNativeInsights: (Boolean) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(30.dp),
+        title = { Text("Ads debug", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Debug builds only. Toggles override Remote Config on this device.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OverrideToggleRow("Ads enabled", state.adsEnabled, onAdsEnabled)
+                OverrideToggleRow("Banner on Home", state.bannerHomeEnabled, onBannerHome)
+                OverrideToggleRow("Banner on Insights", state.bannerInsightsEnabled, onBannerInsights)
+                OverrideToggleRow("Native on Insights", state.nativeInsightsEnabled, onNativeInsights)
+                TextButton(
+                    onClick = onReset,
+                    enabled = state.debugOverrides.isActive,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text("Use Remote Config values", fontWeight = FontWeight.ExtraBold)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Done", fontWeight = FontWeight.ExtraBold)
+            }
+        },
+    )
+}
+
+@Composable
+private fun OverrideToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
