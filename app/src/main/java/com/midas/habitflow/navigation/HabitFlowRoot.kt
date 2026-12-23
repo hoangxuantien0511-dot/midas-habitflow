@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,22 +52,35 @@ private val TopLevelTabs = listOf(
 @Composable
 fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
     val onboardingCompleted by appViewModel.onboardingCompleted.collectAsStateWithLifecycle()
+    val pendingPaywallPlacement by appViewModel.pendingPaywallPlacement.collectAsStateWithLifecycle()
     when (onboardingCompleted) {
         null -> Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {}
         false -> OnboardingScreen()
-        true -> MainScaffold()
+        true -> MainScaffold(
+            pendingPaywallPlacement = pendingPaywallPlacement,
+            onPendingPaywallConsumed = appViewModel::consumePendingPaywall,
+        )
     }
 }
 
 @Composable
-private fun MainScaffold() {
+private fun MainScaffold(
+    pendingPaywallPlacement: String?,
+    onPendingPaywallConsumed: () -> Unit,
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = currentRoute in TopLevelTabs.map { it.route }
+
+    LaunchedEffect(pendingPaywallPlacement) {
+        val placement = pendingPaywallPlacement ?: return@LaunchedEffect
+        navController.navigate("paywall/$placement")
+        onPendingPaywallConsumed()
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

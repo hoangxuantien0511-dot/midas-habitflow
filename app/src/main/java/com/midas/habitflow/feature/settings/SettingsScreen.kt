@@ -115,6 +115,7 @@ fun SettingsScreen(
                             modifier = Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
+                            InfoRow("Firebase", if (state.firebaseEnabled) "Configured" else "Dev fallback (local flags)")
                             InfoRow("Ads", if (state.adsEnabled) "Enabled" else "Disabled")
                             InfoRow("Paywall", if (state.paywallEnabled) "Enabled" else "Disabled")
                             InfoRow("Free habit limit", state.freeHabitLimit.toString())

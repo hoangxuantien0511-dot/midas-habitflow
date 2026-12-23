@@ -31,6 +31,7 @@ data class SettingsUiState(
     val message: String? = null,
     val versionName: String = BuildConfig.VERSION_NAME,
     val debugBuild: Boolean = BuildConfig.DEBUG,
+    val firebaseEnabled: Boolean = BuildConfig.FIREBASE_ENABLED,
 )
 
 @HiltViewModel
@@ -83,10 +84,12 @@ class SettingsViewModel @Inject constructor(
     fun refreshFlags() {
         viewModelScope.launch {
             val result = featureFlagRepository.refresh()
-            message.value = if (result.isSuccess) {
-                "Config refreshed. Using local defaults (Firebase not configured in dev)."
-            } else {
-                "Couldn't refresh config. Using local defaults."
+            message.value = when {
+                result.isSuccess && BuildConfig.FIREBASE_ENABLED ->
+                    "Remote config refreshed from Firebase."
+                result.isSuccess ->
+                    "Config refreshed. Using local defaults (Firebase not configured in this build)."
+                else -> "Couldn't refresh remote config. Keeping current values."
             }
         }
     }

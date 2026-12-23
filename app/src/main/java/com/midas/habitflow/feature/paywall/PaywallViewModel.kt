@@ -10,6 +10,7 @@ import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
 import com.midas.habitflow.domain.usecase.PurchaseMockUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,6 +52,7 @@ class PaywallViewModel @Inject constructor(
     private val placement: String = savedStateHandle.get<String>("placement") ?: "settings"
     private val local = MutableStateFlow(PaywallLocal())
     private var currentFlags: AppFlags = AppFlags.defaults
+    private var purchaseJob: Job? = null
 
     val uiState: StateFlow<PaywallUiState> = combine(
         featureFlagRepository.flags,
@@ -61,7 +63,7 @@ class PaywallViewModel @Inject constructor(
         PaywallUiState(
             placement = placement,
             premium = premium,
-            selectedPlan = state.selectedPlan ?: flags.paywallDefaultPlan.ifBlank { "annual" },
+            selectedPlan = state.selectedPlan ?: defaultPlanFor(flags),
             annualPrice = flags.paywallAnnualPrice,
             weeklyPrice = flags.paywallWeeklyPrice,
             experimentVariant = flags.paywallExperimentVariant,
@@ -85,6 +87,16 @@ class PaywallViewModel @Inject constructor(
                     params = mapOf(
                         "placement" to placement,
                         "experiment_variant" to flags.paywallExperimentVariant,
+                    ),
+                )
+            )
+            analyticsTracker.track(
+                AnalyticsEvent(
+                    name = "experiment_exposure",
+                    params = mapOf(
+                        "experiment" to "paywall_plans",
+                        "variant" to flags.paywallExperimentVariant,
+                        "placement" to placement,
                     ),
                 )
             )
@@ -121,11 +133,12 @@ class PaywallViewModel @Inject constructor(
                 ),
             )
         )
-        viewModelScope.launch {
+        purchaseJob = viewModelScope.launch {
             local.update { it.copy(processing = true, message = null) }
             delay(350)
             purchaseMockUseCase(planId, price, placement, variant)
             local.update { it.copy(processing = false, finished = true) }
+            purchaseJob = null
         }
     }
 
@@ -143,6 +156,18 @@ class PaywallViewModel @Inject constructor(
     }
 
     fun dismiss(dismissMethod: String = "close") {
+        val state = uiState.value
+        if (state.processing) {
+            purchaseJob?.cancel()
+            purchaseJob = null
+            analyticsTracker.track(
+                AnalyticsEvent(
+                    name = "purchase_mock_cancelled",
+                    params = mapOf("plan_id" to state.selectedPlan, "placement" to placement),
+                )
+            )
+            local.update { it.copy(processing = false) }
+        }
         analyticsTracker.track(
             AnalyticsEvent(
                 name = "paywall_dismissed",
@@ -151,6 +176,10 @@ class PaywallViewModel @Inject constructor(
         )
         local.update { it.copy(finished = true) }
     }
+
+    private fun defaultPlanFor(flags: AppFlags): String =
+        if (flags.paywallExperimentVariant == "weekly_first") "weekly"
+        else flags.paywallDefaultPlan.ifBlank { "annual" }
 
     private fun priceFor(planId: String): String =
         if (planId == "weekly") currentFlags.paywallWeeklyPrice else currentFlags.paywallAnnualPrice

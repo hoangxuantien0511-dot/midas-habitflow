@@ -11,6 +11,7 @@ import com.midas.habitflow.domain.usecase.CreateHabitError
 import com.midas.habitflow.domain.usecase.CreateHabitResult
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 import com.midas.habitflow.domain.usecase.DeleteHabitUseCase
+import com.midas.habitflow.domain.usecase.EvaluateSoftPromptUseCase
 import com.midas.habitflow.domain.usecase.ObserveTodayHabitsUseCase
 import com.midas.habitflow.domain.usecase.ToggleCheckInResult
 import com.midas.habitflow.domain.usecase.ToggleCheckInUseCase
@@ -51,6 +52,7 @@ class HomeViewModel @Inject constructor(
     private val toggleCheckInUseCase: ToggleCheckInUseCase,
     private val archiveHabitUseCase: ArchiveHabitUseCase,
     private val deleteHabitUseCase: DeleteHabitUseCase,
+    private val evaluateSoftPromptUseCase: EvaluateSoftPromptUseCase,
     paywallRepository: PaywallRepository,
     featureFlagRepository: FeatureFlagRepository,
     timeProvider: TimeProvider,
@@ -114,8 +116,12 @@ class HomeViewModel @Inject constructor(
 
     fun toggle(habitId: Long) {
         viewModelScope.launch {
-            when (toggleCheckInUseCase.toggle(habitId)) {
-                is ToggleCheckInResult.Success -> Unit
+            when (val result = toggleCheckInUseCase.toggle(habitId)) {
+                is ToggleCheckInResult.Success -> {
+                    if (result.checkedIn && result.changed && evaluateSoftPromptUseCase()) {
+                        overlay.update { it.copy(paywallPlacement = "soft_prompt") }
+                    }
+                }
                 is ToggleCheckInResult.Failure -> overlay.update {
                     it.copy(message = "Couldn't save your check-in. Try again.")
                 }
