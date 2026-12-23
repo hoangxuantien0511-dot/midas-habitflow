@@ -9,11 +9,11 @@ Nguồn chính thức:
 - Analytics Android: https://firebase.google.com/docs/analytics/android/get-started
 - Release notes: https://firebase.google.com/support/release-notes/android
 
-**Phiên bản:** Firebase BoM `35.3.0` (phát hành 2026-12-09) → `firebase-analytics 24.0.0`, `firebase-config 24.0.2`, google-services plugin `4.6.0`. Bootstrap hiện dùng BoM `34.5.0`; Phase 3 xem xét nâng lên `35.3.0` sau khi xác nhận tương thích build/test (Remote Config 24.0.2 sửa lỗi backoff của realtime listener). `minSdk` cho Analytics/Remote Config là 24+ (app dùng 26).
+**Phiên bản (chốt Phase 3, 2026-12-23):** Firebase BoM `34.5.0` + google-services plugin `4.6.0`. Đã thử nâng lên BoM `35.3.0` (Analytics `24.0.0`, Remote Config `24.0.2`, xem 2026-12-23) nhưng `:app:kspDebugKotlin` fail vì `play-services-measurement-api/impl-24.0.0` được compile bằng Kotlin metadata `2.4.0`, không tương thích Kotlin `2.1.0` của project (`Module was compiled with an incompatible version of Kotlin`). Trade-off: giữ `34.5.0` (Remote Config `23.x`) để build xanh với Kotlin 2.1.0; chỉ nâng lại khi nâng Kotlin ≥ 2.4 hoặc BoM mới tương thích. API dùng trong code (`Firebase.remoteConfig`, `Firebase.analytics`, `setDefaultsAsync`, `fetchAndActivate`, `logEvent`, `setUserProperty`) giống nhau ở cả hai bản. `minSdk` cho Analytics/Remote Config là 24+ (app dùng 26).
 
 ```kotlin
 // app/build.gradle (khi bật Firebase)
-implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+implementation(platform("com.google.firebase:firebase-bom:34.5.0"))
 implementation("com.google.firebase:firebase-config")
 implementation("com.google.firebase:firebase-analytics")
 ```
@@ -129,7 +129,7 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `ad_clicked` | Click ad | `ad_format`, `placement`, `network` | |
 | `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`), `error_code` (nếu có) | Không log thông điệp lỗi dài |
 | `ad_dismissed` | Đóng ad | `ad_format`, `placement`, `network`, `shown_duration_ms` (nếu đo được) | |
-| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`) | Giúp debug vì sao không có ad |
+| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`) | Giúp debug vì sao không có ad. `paywall_enabled=false` cũng log `premium` vì Pro được mở khóa toàn bộ (demo mode) |
 | `network_selected` | Router chọn network | `network`, `priority_list`, `fallback_attempt` (int) | |
 | `remote_config_fetched` | `fetchAndActivate` hoàn tất | `success` (bool), `updated` (bool), `error_code` (nếu fail) | |
 | `remote_config_fetch_failed` | Fetch/activate lỗi (có thể gộp vào trên) | `error_code` | |

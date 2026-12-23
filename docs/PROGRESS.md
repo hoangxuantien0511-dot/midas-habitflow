@@ -216,3 +216,46 @@ Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead O
 - **Đưa mock paywall UI cơ bản vào Phase 2** thay vì placeholder: cần cho free limit (US-08) và nút Go Pro ở Settings; Phase 3 sẽ hoàn thiện entry points, ads, Remote Config/Analytics thật.
 - **Không đụng `Home.kt`, `LaunchAds.kt`, `factory/`:** vẫn giữ nguyên untracked; UI mới nằm trong `feature/home/HomeScreen.kt` (kế thừa tinh thần bản nháp). Cần PO chốt xử lý các file này.
 - **`habit_limit`:** khi `CreateHabitUseCase` trả `FREE_LIMIT`, dialog đóng và điều hướng `paywall/habit_limit`; `consumePaywallPlacement()` đảm bảo chỉ mở một lần.
+
+## 13. Phase 3 — Monetization & Firebase (DONE 2026-12-23, chờ PO phê duyệt trước Phase 4)
+
+### 13.1 Đã làm
+
+- **Preferences (`UserPreferencesDataStore`, `UserPreferencesRepository`):** thêm `paywall_soft_prompt_shown` (bool) và `last_interstitial_shown_at` (long epoch ms) + setter tương ứng; fake test cập nhật theo.
+- **Remote Config (`data/firebase/RemoteConfigFlags.kt`, `FirebaseFeatureFlagRepository.kt`, `res/xml/remote_config_defaults.xml`):** parse đủ 18 key trong `docs/ANALYTICS.md` với clamp an toàn (`interstitial_open_min_interval_sec >= 0`, `interstitial_preload_buffer_size` 1..5, `free_habit_limit >= 1`, `paywall_soft_prompt_after_checkins >= 0`); giá trị thiếu/sai fallback về `AppFlags.defaults`. `FirebaseFeatureFlagRepository`: `setDefaultsAsync`, `fetchAndActivate`, cập nhật `flags` StateFlow khi thành công, log `remote_config_fetched` / `remote_config_fetch_failed`; fetch interval 60s (debug) / 3600s (release).
+- **Analytics (`FirebaseAnalyticsTracker`, `CompositeAnalyticsTracker`, `LogcatAnalyticsTracker`):** khi có Firebase → ghi cả Logcat + Firebase; không có → chỉ Logcat (dev fallback). `di/AppModule` chọn implementation theo `BuildConfig.FIREBASE_ENABLED` + `FirebaseApp.getApps()`; không giả lập Firebase.
+- **App lifecycle analytics (`AppViewModel`):** log `app_open(cold_start=true, premium_status, experiment_variant)` và set user properties `premium_status`, `onboarding_completed`, `experiment_variant` (cập nhật theo flow).
+- **Onboarding offer + A/B paywall (`AppViewModel`, `HabitFlowRoot`, `PaywallViewModel`):** khi `onboardingCompleted` chuyển false→true và `paywall_enabled && paywall_show_onboarding_offer && !premium` → log `experiment_exposure(experiment=onboarding_offer, variant=enabled, placement=onboarding_offer)` và mở `paywall/onboarding_offer`. Paywall init log `paywall_viewed` + `experiment_exposure(experiment=paywall_plans, variant, placement)`; `paywall_experiment_variant=weekly_first` → chọn Weekly mặc định; đóng paywall lúc đang `processing` → cancel job + log `purchase_mock_cancelled(plan_id, placement)`.
+- **Soft prompt (`EvaluateSoftPromptUseCase`, `HomeViewModel`):** sau check-in thành công, nếu `paywall_soft_prompt_after_checkins > 0`, `paywall_enabled`, không premium, chưa từng hiện, tổng check-in ≥ ngưỡng → lưu `paywall_soft_prompt_shown=true`, log `experiment_exposure(experiment=soft_prompt_after_checkins, variant=<ngưỡng>, placement=soft_prompt)`, mở paywall placement `soft_prompt`.
+- **Ads (`ads/AdEnvironment.kt`, `InterstitialAdSource.kt`, `GmaInterstitialSource.kt`, `UnityInterstitialSource.kt`, `AdNetworkRouter.kt`, `LaunchAdCoordinator.kt`; `MainActivity`):**
+  - `MainActivity.onCreate` gọi `launchAdCoordinator.triggerOnce(this, lifecycleScope)` — một lần mỗi process, không chặn UI.
+  - `LaunchAdCoordinator` kiểm tra lần lượt: premium/`paywall_enabled=false`, `ads_enabled`/`interstitial_open_enabled`, first launch, frequency cap, offline, Activity RESUMED; router chọn network theo `ad_network_priority` (bỏ qua network chưa cấu hình); ngân sách 4500ms cho toàn bộ init+preload+fallback; fallback khi load fail/timeout/show fail; lưu `last_interstitial_shown_at` khi `Dismissed`; log đủ `network_selected`, `ad_requested`, `ad_loaded`, `ad_impression`, `ad_clicked`, `ad_failed`, `ad_dismissed`, `ad_skipped`.
+  - `GmaInterstitialSource`: `MobileAds.initialize` background thread + chờ callback; `InterstitialAdPreloader.start/pollAd/destroy`; không gọi preloader API trong `PreloadCallback` (post main handler); test ID AdMob; `unitId` lấy từ flag, trống → test ID.
+  - `UnityInterstitialSource`: direct Unity Ads 4.16.2, chỉ `isConfigured` khi có `unity_game_id` (hoặc Gradle property `unityGameId`, mặc định trống); placement `Interstitial_Android`; test mode debug.
+- **Settings:** debug section thêm dòng Firebase (`Configured` / `Dev fallback (local flags)`); thông báo refresh phân biệt Firebase/local/fail.
+- **Build (`app/build.gradle`):** google-services plugin `4.6.0`; `BuildConfig.FIREBASE_ENABLED = file('google-services.json').exists()`; BoM giữ `34.5.0` (35.3.0 fail do Kotlin metadata 2.4.0 ≠ Kotlin 2.1.0); thêm `kotlinx-coroutines-test:1.9.0` (test).
+
+### 13.2 Bằng chứng kiểm chứng (2026-12-23, chạy trong phiên)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| `./gradlew testDebugUnitTest` | 88 tests, 0 failed (62 cũ + `RemoteConfigFlagsTest` 4, `AdNetworkRouterTest` 4, `LaunchAdCoordinatorTest` 13, `EvaluateSoftPromptUseCaseTest` 5) |
+| `./gradlew connectedDebugAndroidTest` | 8 tests on Pixel_4 (API 37), 0 failed (7 cũ + `DataStoreUserPreferencesRepositoryTest` round-trip prefs mới) |
+| `./gradlew lintDebug` | 0 errors, 31 warnings |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL — `app/build/outputs/apk/debug/app-debug.apk` |
+| Manual `emulator-5554` (fresh data) | Launch đầu: `ad_skipped(reason=first_launch)` + `app_open`, onboarding, Home không có ad. Cold launch lần 2: `network_selected(admob, fallback_attempt=0)` → `ad_requested` → `ad_loaded(latency_ms=3585)` → `ad_impression` → hiển thị AdMob test interstitial ("This is an interstitial test ad.") → đóng → `ad_dismissed(shown_duration_ms=17546)`. Warm resume (Home → về app): không có ad/không log thêm. Paywall từ "Try Pro": `paywall_viewed` + `experiment_exposure(paywall_plans, control)`; Simulate purchase rồi Back ngay: `purchase_mock_started` + `purchase_mock_cancelled` + `paywall_dismissed(back)`; Simulate purchase hoàn tất: `purchase_mock_completed`, Home "Pro demo", cold launch → `ad_skipped(premium)`, `app_open(premium_status=pro_mock)`. Reset demo entitlement → Free; airplane mode → cold launch `ad_skipped(offline)` không crash. Settings debug: Firebase "Dev fallback (local flags)", Refresh remote config → "Config refreshed. Using local defaults (Firebase not configured in this build)." |
+
+### 13.3 Quan sát / lỗi / quyết định
+
+- **BoM 35.3.0 fail build:** `play-services-measurement-api/impl-24.0.0` compiled with Kotlin metadata 2.4.0 vs Kotlin 2.1.0 → giữ BoM 34.5.0 + plugin 4.6.0; ghi rõ trade-off ở `docs/ANALYTICS.md`.
+- **First cold launch on slow emulator timed out ở 4500ms:** init GMA + preload mất ~6s nên `ad_failed(timeout)` + `ad_skipped(timeout)`, app vẫn vào bình thường; cold launch kế tiếp load 3585ms và show OK. Giữ ngân sách 4.5s theo `docs/MONETIZATION.md`; đây là hành vi đúng thiết kế (fail-open), không phải crash.
+- **Skip reasons mở rộng:** thêm `first_launch`, `frequency_cap` vào `ad_skipped` (đã cập nhật `docs/ANALYTICS.md`); `paywall_enabled=false` log reason `premium` vì Pro mở khóa toàn bộ.
+- **Không đụng `Home.kt`, `LaunchAds.kt`, `factory/`** — vẫn untracked, không commit.
+
+### 13.4 Chưa kiểm chứng / giới hạn
+
+- **Firebase thật** (Remote Config fetch/activate, Analytics trên GA4/Firebase Console) chưa chạy được vì repo không có `app/google-services.json`; code compile và fallback được kiểm chứng, nhưng luồng Firebase thật chưa chạy trong phiên.
+- **Soft prompt** (`paywall_soft_prompt_after_checkins` mặc định 0), **onboarding offer** (`paywall_show_onboarding_offer` mặc định false), **A/B weekly_first** (`paywall_experiment_variant` mặc định control), **frequency cap** (`interstitial_open_min_interval_sec` mặc định 0) chưa bật trên UI vì local defaults tắt; logic đã có unit test nhưng chưa verify end-to-end qua UI (chưa có dev override flag trên UI).
+- **Unity Ads fill** chưa kiểm chứng thật: chưa có game ID; `isConfigured=false` nên router bỏ qua; fallback Admob→Unity chỉ được chứng minh bằng unit test với fake source.
+- **Mediation adapter ngoài Google** chưa thêm (cần account/ad unit/mediation group thật).
+- **Compose UI test tự động** cho ads/paywall vẫn để Phase 4 (hiện kiểm chứng thủ công qua adb + dump UI + screenshot).

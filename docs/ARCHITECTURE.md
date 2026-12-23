@@ -259,14 +259,14 @@ MainActivity.onCreate
 ## 10. Dependency versions
 
 ### Đã chốt và build/test thực tế (2026-12-23, Phase 1)
-- Build: Android Gradle Plugin `8.13.2` + Gradle `8.14` (nâng từ AGP `8.7.3`/Gradle `8.11.1` để hỗ trợ SDK 37 dạng minor platform `android-37.0`); Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.4.4` (chỉ apply khi có `app/google-services.json`); compileSdk/targetSdk `37`; minSdk `26`; Java/JVM target `17`. Lint `lintDebug` 0 error, 30 warning (chủ yếu newer-version/thiếu app icon).
+- Build: Android Gradle Plugin `8.13.2` + Gradle `8.14` (nâng từ AGP `8.7.3`/Gradle `8.11.1` để hỗ trợ SDK 37 dạng minor platform `android-37.0`); Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.6.0` (luôn apply; Firebase chỉ bật khi có `app/google-services.json` qua `BuildConfig.FIREBASE_ENABLED`); compileSdk/targetSdk `37`; minSdk `26`; Java/JVM target `17`. Lint `lintDebug` 0 error, 31 warning (chủ yếu newer-version/thiếu app icon) — cập nhật Phase 3.
 - UI: Compose BOM `2024.12.01` (`material3`, `material-icons-core`), `activity-compose:1.9.3`, `lifecycle-runtime-ktx/runtime-compose/viewmodel-ktx/viewmodel-compose/process:2.8.7`, `navigation-compose:2.8.5`.
 - Coroutines: `kotlinx-coroutines-android:1.9.0`.
 - DI: `hilt-android:2.54`, KSP `hilt-compiler:2.54`, `hilt-navigation-compose:1.2.0`.
 - Lưu trữ: Room `2.6.1` (`room-runtime`, `room-ktx`, KSP `room-compiler`, export schema tại `app/schemas/`); DataStore Preferences `1.1.1`.
 - Ads: GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`; Unity Ads `com.unity3d.ads:unity-ads:4.16.2` (giữ từ bootstrap, thực tế tích hợp/kiểm chứng ở Phase 3).
-- Firebase: BoM `34.5.0` (`firebase-config`, `firebase-analytics`) — giữ từ bootstrap ở Phase 1; **xem xét nâng `35.3.0`** (`Remote Config 24.0.2`, `Analytics 24.0.0`, plugin `4.6.0`) khi triển khai Phase 3 sau khi xác nhận build/test.
-- Test: JUnit `4.13.2`; androidTest `androidx.test.ext:junit:1.3.0`, `runner:1.7.0`, `core:1.7.0`, `espresso-core:3.7.0`, `room-ktx:2.6.1`, `coroutines-android:1.9.0`, `datastore-preferences:1.1.1`. Không thêm `kotlinx-coroutines-test`/Mockito ở Phase 1: unit test dùng `runBlocking` + fake repository + `Flow.first()` để giảm dependency và tránh tải mạng.
+- Firebase (chốt Phase 3): BoM `34.5.0` (`firebase-config`, `firebase-analytics`) + plugin `4.6.0`; đã thử `35.3.0` nhưng không tương thích Kotlin `2.1.0` (xem `docs/ANALYTICS.md`). App chỉ dùng Firebase khi `app/google-services.json` tồn tại (`BuildConfig.FIREBASE_ENABLED`); thiếu file → `LocalFeatureFlagRepository` + `LogcatAnalyticsTracker` (dev fallback, không giả lập Firebase).
+- Test: JUnit `4.13.2`; androidTest `androidx.test.ext:junit:1.3.0`, `runner:1.7.0`, `core:1.7.0`, `espresso-core:3.7.0`, `room-ktx:2.6.1`, `coroutines-android:1.9.0`, `datastore-preferences:1.1.1`; Phase 3 thêm `kotlinx-coroutines-test:1.9.0` (testImplementation) cho `LaunchAdCoordinatorTest` (virtual time, timeout 4.5s) — không thêm Mockito, vẫn dùng fake repository.
 
 > Không đưa version cụ thể chưa kiểm tra vào code. Khi thêm, ghi lại version + lý do vào commit và tài liệu này. Lint `lintDebug` báo 27 warning dạng "newer version available" và thiếu app icon (0 error); không nâng version chỉ vì lint gợi ý trong Phase 1 để giữ tổ hợp đã build xanh, sẽ rà soát khi cần ở Phase 3/5.
 

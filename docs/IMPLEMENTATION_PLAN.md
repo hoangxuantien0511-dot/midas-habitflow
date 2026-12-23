@@ -9,7 +9,7 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 | **Phase 0** | Khởi tạo: đọc đề, kiểm tra môi trường, Git, AI workflow, tài liệu nền | Repo + AGENTS.md + 10 skills + 15 docs; báo cáo môi trường/rủi ro | **PO duyệt trước Phase 1** |
 | **Phase 1** | Foundation & Domain: Gradle/Hilt/Room/DataStore, theme, domain model, streak engine + test | Build skeleton chạy; `testDebugUnitTest` pass cho TZ-01…TZ-20 và use case | Báo cáo + PO duyệt (có thể gộp với Phase 2 nếu PO đồng ý) |
 | **Phase 2** | Core UX: onboarding, home, tạo/xem/xóa/archive habit, check-in/undo, chi tiết habit, insights, settings | App chạy trên emulator: tạo habit → check-in → streak; UI test flow chính | **PO duyệt trước Phase 3** |
-| **Phase 3** | Monetization & Firebase: mock paywall, GMA Next-Gen init/preload/interstitial, multi-network router, Remote Config + Analytics + dev fallback | Ads test ID hiện khi cold launch; paywall mock hoạt động; flags bật/tắt; event log đúng | PO duyệt trước Phase 4 |
+| **Phase 3** | Monetization & Firebase: mock paywall, GMA Next-Gen init/preload/interstitial, multi-network router, Remote Config + Analytics + dev fallback | Ads test ID hiện khi cold launch; paywall mock hoạt động; flags bật/tắt; event log đúng | **DONE 2026-12-23 — PO duyệt trước Phase 4** |
 | **Phase 4** | QA & Hardening: full unit/integration/UI tests, manual matrix, timezone/bay, offline, accessibility, security review, bug fix | Test evidence; không còn blocker; APK debug ổn định | PO duyệt trước Phase 5 |
 | **Phase 5** | Release & Submission: APK vào `dist/`, README hoàn chỉnh, product notes, secret scan, GitHub, quyền View Firebase, email nộp | Link repo, APK, product notes, xác nhận đã gửi | PO duyệt trước khi push/gửi |
 
@@ -70,14 +70,14 @@ Ngày lập: 2026-12-23 · Deadline nộp bài: **12h00 ngày 26/12/2026** · Ng
 - [ ] P2.7 Compose UI tests tự động cho flow chính — dời sang Phase 4 (hiện kiểm chứng thủ công qua adb + dump UI).
 - **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 62 pass; `connectedDebugAndroidTest` 7 pass trên Pixel_4; `lintDebug` 0 error/30 warning; `assembleDebug` OK; manual flow trên emulator (onboarding, check-in, create, free limit → paywall → mock purchase, detail/rename/archive/delete, insights, settings, reset onboarding/demo, dark mode). Chi tiết `docs/PROGRESS.md` §12.
 
-### Phase 3 — Monetization & Firebase
-- [ ] P3.1 Mock paywall UI + plans + persistence + reset demo + entry points; unit/UI tests.
-- [ ] P3.2 GMA Next-Gen init + `GmaInterstitialSource` + `LaunchAdCoordinator`; test ID; timeout/fallback; events.
-- [ ] P3.3 Multi-network router + Unity direct source (optional IDs) hoặc mediation adapter (nếu account); test fallback.
-- [ ] P3.4 `FeatureFlagRepository` (Local/Firebase) + defaults XML/code; conditional Firebase binding; fetch/activate; dev override (debug).
-- [ ] P3.5 `AnalyticsTracker` (Logcat/Firebase) + toàn bộ event taxonomy; wire vào use case/ViewModel/ads.
-- [ ] P3.6 Test bật/tắt ads/paywall; cold launch ad; offline/no-fill; event log.
-- **Kiểm chứng:** log + mô tả; lưu ý phần Firebase thật cần `google-services.json`.
+### Phase 3 — Monetization & Firebase (DONE 2026-12-23 — chờ PO phê duyệt trước Phase 4)
+- [x] P3.1 Mock paywall UI + plans + persistence + reset demo + entry points; unit tests (entry points `soft_prompt`/`onboarding_offer`/`weekly_first`/`purchase_mock_cancelled` có unit test tại use case/coordinator; UI test tự động dời Phase 4).
+- [x] P3.2 GMA Next-Gen init + `GmaInterstitialSource` + `LaunchAdCoordinator`; test ID; timeout 4500ms/fallback; events.
+- [x] P3.3 Multi-network router + Unity direct source (optional IDs, bỏ qua nếu chưa cấu hình); không thêm mediation adapter (cần account thật); test fallback.
+- [x] P3.4 `FeatureFlagRepository` (Local/Firebase) + defaults XML/code; conditional Firebase binding (`BuildConfig.FIREBASE_ENABLED`); fetch/activate; dev fallback khi thiếu `google-services.json`. Chưa làm dev override flag trên UI (ngoài phạm vi; dùng unit test).
+- [x] P3.5 `AnalyticsTracker` (Logcat/Firebase composite) + event taxonomy mới (`app_open`, `ad_*`, `network_selected`, `remote_config_*`, `experiment_exposure`, `purchase_mock_cancelled`) wired vào use case/ViewModel/ads.
+- [x] P3.6 Test bật/tắt ads/paywall qua unit test; cold launch ad/offline/premium/refresh dev fallback kiểm chứng trên emulator; event log qua logcat; Firebase thật + Unity fill chưa kiểm chứng (thiếu `google-services.json`/game ID).
+- **Kiểm chứng (2026-12-23):** `testDebugUnitTest` 88 pass (62 cũ + 26 mới: `RemoteConfigFlagsTest` 4, `AdNetworkRouterTest` 4, `LaunchAdCoordinatorTest` 13, `EvaluateSoftPromptUseCaseTest` 5); `connectedDebugAndroidTest` 8 pass trên Pixel_4; `lintDebug` 0 error/31 warning; `assembleDebug` OK. Chi tiết `docs/PROGRESS.md` §13.
 
 ### Phase 4 — QA & Hardening
 - [ ] P4.1 Hoàn thiện unit/integration/UI tests + chạy thực tế.
