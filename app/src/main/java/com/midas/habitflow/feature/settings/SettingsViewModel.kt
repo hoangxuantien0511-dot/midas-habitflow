@@ -26,6 +26,13 @@ data class SettingsUiState(
     val planId: String? = null,
     val paywallEnabled: Boolean = true,
     val adsEnabled: Boolean = true,
+    val interstitialOpenEnabled: Boolean = true,
+    val interstitialInAppEnabled: Boolean = true,
+    val appOpenEnabled: Boolean = true,
+    val rewardedEnabled: Boolean = true,
+    val interAdGapSec: Long = 30,
+    val openAdGapSec: Long = 7,
+    val openAdInterAdGapSec: Long = 7,
     val freeHabitLimit: Long = 3,
     val adNetworkPriority: String = "admob",
     val paywallExperimentVariant: String = "control",
@@ -80,6 +87,13 @@ class SettingsViewModel @Inject constructor(
             planId = planId,
             paywallEnabled = flags.paywallEnabled,
             adsEnabled = flags.adsEnabled,
+            interstitialOpenEnabled = flags.interstitialOpenEnabled,
+            interstitialInAppEnabled = flags.interstitialInAppEnabled,
+            appOpenEnabled = flags.appOpenEnabled,
+            rewardedEnabled = flags.rewardedEnabled,
+            interAdGapSec = flags.interAdGapSec,
+            openAdGapSec = flags.openAdGapSec,
+            openAdInterAdGapSec = flags.openAdInterAdGapSec,
             freeHabitLimit = flags.freeHabitLimit,
             adNetworkPriority = flags.adNetworkPriority,
             paywallExperimentVariant = flags.paywallExperimentVariant,
@@ -87,7 +101,13 @@ class SettingsViewModel @Inject constructor(
             annualPrice = flags.paywallAnnualPrice,
             weeklyPrice = flags.paywallWeeklyPrice,
             nativeHomeEnabled = flags.nativeHomeEnabled,
-            adUnitSource = if (flags.admobInterstitialUnitId.isBlank() && flags.admobNativeUnitIds.isBlank()) {
+            adUnitSource = if (listOf(
+                    flags.admobInterstitialUnitId,
+                    flags.admobAppOpenUnitId,
+                    flags.admobRewardedUnitId,
+                    flags.admobNativeUnitIds,
+                ).all { it.isBlank() }
+            ) {
                 "test"
             } else {
                 "rc"
@@ -135,6 +155,22 @@ class SettingsViewModel @Inject constructor(
 
     fun setAdsOverride(value: Boolean) {
         viewModelScope.launch { debugAdOverrides.setAdsEnabled(value) }
+    }
+
+    fun setInterstitialOpenOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setInterstitialOpenEnabled(value) }
+    }
+
+    fun setInterstitialInAppOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setInterstitialInAppEnabled(value) }
+    }
+
+    fun setAppOpenOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setAppOpenEnabled(value) }
+    }
+
+    fun setRewardedOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setRewardedEnabled(value) }
     }
 
     fun setNativeHomeOverride(value: Boolean) {

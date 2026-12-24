@@ -8,6 +8,7 @@ import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
+import com.midas.habitflow.domain.repository.RewardSlotRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -29,6 +30,7 @@ class CreateHabitUseCase @Inject constructor(
     private val paywallRepository: PaywallRepository,
     private val timeProvider: TimeProvider,
     private val analyticsTracker: AnalyticsTracker,
+    private val rewardSlotRepository: RewardSlotRepository,
 ) {
     private val mutex = Mutex()
 
@@ -53,7 +55,8 @@ class CreateHabitUseCase @Inject constructor(
 
             val flags = featureFlagRepository.flags.first()
             val hasUnlimitedAccess = paywallRepository.isPremium() || !flags.paywallEnabled
-            if (flags.paywallEnabled && !hasUnlimitedAccess && activeHabits.size >= flags.freeHabitLimit) {
+            val bonusSlots = rewardSlotRepository.bonusSlotsFor(timeProvider.today())
+            if (flags.paywallEnabled && !hasUnlimitedAccess && activeHabits.size >= flags.freeHabitLimit + bonusSlots) {
                 return@withLock reject(CreateHabitError.FREE_LIMIT, "free_limit")
             }
 

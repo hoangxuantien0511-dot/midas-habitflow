@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +49,7 @@ import androidx.navigation.navArgument
 import com.midas.habitflow.ads.HomeCollapseAdOverlay
 import com.midas.habitflow.ads.HomeCollapseAdStrip
 import com.midas.habitflow.ads.HomeCollapseAdViewModel
+import com.midas.habitflow.core.findActivity
 import com.midas.habitflow.feature.habitdetail.HabitDetailScreen
 import com.midas.habitflow.feature.home.HomeScreen
 import com.midas.habitflow.feature.insights.InsightsScreen
@@ -72,16 +74,19 @@ private val TopLevelTabs = listOf(
 @Composable
 fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
     val onboardingCompleted by appViewModel.onboardingCompleted.collectAsStateWithLifecycle()
+    val launchGateDone by appViewModel.launchGateDone.collectAsStateWithLifecycle()
     val pendingPaywallPlacement by appViewModel.pendingPaywallPlacement.collectAsStateWithLifecycle()
-    when (onboardingCompleted) {
-        null -> Surface(
+    when {
+        !launchGateDone -> LaunchSplashScreen()
+        onboardingCompleted == null -> Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {}
-        false -> OnboardingScreen()
-        true -> MainScaffold(
+        onboardingCompleted == false -> OnboardingScreen()
+        else -> MainScaffold(
             pendingPaywallPlacement = pendingPaywallPlacement,
             onPendingPaywallConsumed = appViewModel::consumePendingPaywall,
+            onPaywallClosedWithoutPurchase = appViewModel::onPaywallClosedWithoutPurchase,
         )
     }
 }
@@ -90,7 +95,9 @@ fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
 private fun MainScaffold(
     pendingPaywallPlacement: String?,
     onPendingPaywallConsumed: () -> Unit,
+    onPaywallClosedWithoutPurchase: (android.app.Activity) -> Unit,
 ) {
+    val context = LocalContext.current
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -213,7 +220,14 @@ private fun MainScaffold(
                     route = ROUTE_PAYWALL,
                     arguments = listOf(navArgument("placement") { type = NavType.StringType }),
                 ) {
-                    PaywallScreen(onClose = { navController.popBackStack() })
+                    PaywallScreen(
+                        onClose = { purchaseCompleted ->
+                            navController.popBackStack()
+                            if (!purchaseCompleted) {
+                                context.findActivity()?.let(onPaywallClosedWithoutPurchase)
+                            }
+                        },
+                    )
                 }
             }
         }

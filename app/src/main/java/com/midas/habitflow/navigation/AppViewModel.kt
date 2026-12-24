@@ -1,7 +1,10 @@
 package com.midas.habitflow.navigation
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.midas.habitflow.ads.InAppInterstitialCoordinator
+import com.midas.habitflow.ads.LaunchAdCoordinator
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
@@ -24,9 +27,13 @@ class AppViewModel @Inject constructor(
     private val featureFlagRepository: FeatureFlagRepository,
     private val paywallRepository: PaywallRepository,
     private val analyticsTracker: AnalyticsTracker,
+    launchAdCoordinator: LaunchAdCoordinator,
+    private val inAppInterstitialCoordinator: InAppInterstitialCoordinator,
 ) : ViewModel() {
     val onboardingCompleted: StateFlow<Boolean?> = userPreferencesRepository.onboardingCompleted
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val launchGateDone: StateFlow<Boolean> = launchAdCoordinator.launchGateDone
 
     private val _pendingPaywallPlacement = MutableStateFlow<String?>(null)
     val pendingPaywallPlacement: StateFlow<String?> = _pendingPaywallPlacement.asStateFlow()
@@ -90,5 +97,9 @@ class AppViewModel @Inject constructor(
 
     fun consumePendingPaywall() {
         _pendingPaywallPlacement.value = null
+    }
+
+    fun onPaywallClosedWithoutPurchase(activity: Activity) {
+        inAppInterstitialCoordinator.maybeShow(activity, viewModelScope)
     }
 }

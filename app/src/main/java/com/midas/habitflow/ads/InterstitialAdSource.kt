@@ -6,6 +6,7 @@ import com.midas.habitflow.domain.model.AppFlags
 interface AdShowEvents {
     fun onImpression()
     fun onClicked()
+    fun onPaid(valueMicros: Long, currency: String) {}
 }
 
 sealed interface AdLoadResult {

@@ -74,14 +74,14 @@ private val Benefits = listOf(
 
 @Composable
 fun PaywallScreen(
-    onClose: () -> Unit,
+    onClose: (purchaseCompleted: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: PaywallViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.finished) {
-        if (state.finished) onClose()
+        if (state.finished) onClose(state.purchaseCompleted)
     }
     BackHandler { viewModel.dismiss("back") }
 

@@ -13,6 +13,9 @@ import com.midas.habitflow.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -54,13 +57,27 @@ class LaunchAdCoordinator @Inject constructor(
     private val adClock: AdClock,
     private val networkStatus: NetworkStatus,
     private val consentGate: AdConsentGate,
+    private val adGapGate: AdGapGate,
+    private val appOpenAdCoordinator: AppOpenAdCoordinator,
 ) {
     private val handled = AtomicBoolean(false)
+
+    private val _launchGateDone = MutableStateFlow(false)
+
+    /** Flips to true once the launch ad flow finished (shown+dismissed or skipped). */
+    val launchGateDone: StateFlow<Boolean> = _launchGateDone.asStateFlow()
+
+    val isLaunchGateDone: Boolean
+        get() = _launchGateDone.value
 
     fun triggerOnce(activity: Activity, scope: CoroutineScope) {
         if (!handled.compareAndSet(false, true)) return
         scope.launch(Dispatchers.Main.immediate) {
-            runLaunch(AndroidAdHost(activity))
+            try {
+                runLaunch(AndroidAdHost(activity))
+            } finally {
+                _launchGateDone.value = true
+            }
         }
     }
 
@@ -71,13 +88,7 @@ class LaunchAdCoordinator @Inject constructor(
         if (!flags.adsEnabled || !flags.interstitialOpenEnabled) return skip("disabled")
 
         val onboarded = userPreferencesRepository.onboardingCompleted.first()
-        if (!onboarded) {
-            if (!flags.interstitialOnFirstLaunch) return skip("first_launch")
-            val completed = withTimeoutOrNull(FIRST_LAUNCH_WAIT_MS) {
-                userPreferencesRepository.onboardingCompleted.first { it }
-            } == true
-            if (!completed) return skip("first_launch")
-        }
+        if (!onboarded && !flags.interstitialOnFirstLaunch) return skip("first_launch")
 
         val minIntervalMs = flags.interstitialOpenMinIntervalSec * 1000L
         if (minIntervalMs > 0) {
@@ -89,115 +100,136 @@ class LaunchAdCoordinator @Inject constructor(
 
         if (!networkStatus.isOnline()) return skip("offline")
         if (!host.isReady()) return skip("not_resumed")
-        if (!consentGate.awaitAllowed(CONSENT_BUDGET_MS)) return skip("consent")
-        if (!host.isReady()) return skip("not_resumed")
+        if (!adGapGate.canShowInterstitial(flags.interAdGapSec * 1000L, flags.openAdInterAdGapSec * 1000L)) {
+            return skip("gap")
+        }
+        if (!FullScreenGate.acquire(this)) return skip("busy")
 
-        val candidates = adNetworkRouter.candidates(flags)
-        if (candidates.isEmpty()) return skip("disabled")
-        val priority = adNetworkRouter.priorityList(flags).joinToString(",")
-        val deadline = adClock.nowMs() + LOAD_BUDGET_MS
-        var attempt = 0
+        try {
+            if (!consentGate.awaitAllowed(CONSENT_BUDGET_MS)) return skip("consent")
+            if (!host.isReady()) return skip("not_resumed")
 
-        for (source in candidates) {
-            val remaining = deadline - adClock.nowMs()
-            if (remaining <= 0) break
-            val network = source.networkId
-            analyticsTracker.track(
-                AnalyticsEvent(
-                    name = "network_selected",
-                    params = mapOf(
-                        "network" to network,
-                        "priority_list" to priority,
-                        "fallback_attempt" to attempt,
-                    ),
-                )
-            )
-            attempt++
-            analyticsTracker.track(adEvent("ad_requested", network))
-            val requestStarted = adClock.nowMs()
-            val loadResult = try {
-                withTimeoutOrNull(remaining) { source.load(flags) }
-            } catch (e: CancellationException) {
-                source.destroy()
-                throw e
-            } catch (e: Exception) {
-                AdLoadResult.Failed("load", "exception")
-            }
+            val candidates = adNetworkRouter.candidates(flags)
+            if (candidates.isEmpty()) return skip("disabled")
+            val priority = adNetworkRouter.priorityList(flags).joinToString(",")
+            val deadline = adClock.nowMs() + LOAD_BUDGET_MS
+            var attempt = 0
 
-            if (loadResult == null) {
-                analyticsTracker.track(adFailed(network, "timeout"))
-                source.destroy()
-                continue
-            }
-            if (loadResult is AdLoadResult.Failed) {
-                analyticsTracker.track(adFailed(network, loadResult.stage, loadResult.errorCode))
-                source.destroy()
-                continue
-            }
-
-            analyticsTracker.track(
-                AnalyticsEvent(
-                    name = "ad_loaded",
-                    params = mapOf(
-                        "ad_format" to AD_FORMAT,
-                        "placement" to PLACEMENT,
-                        "network" to network,
-                        "latency_ms" to (adClock.nowMs() - requestStarted).coerceAtLeast(0L),
-                    ),
-                )
-            )
-            if (!host.isReady()) {
-                source.destroy()
-                skip("not_resumed")
-                return
-            }
-            val showStarted = adClock.nowMs()
-            val events = object : AdShowEvents {
-                override fun onImpression() {
-                    analyticsTracker.track(adEvent("ad_impression", network))
-                }
-
-                override fun onClicked() {
-                    analyticsTracker.track(adEvent("ad_clicked", network))
-                }
-            }
-            val outcome = try {
-                host.show(source, flags, events)
-            } catch (e: CancellationException) {
-                source.destroy()
-                throw e
-            } catch (e: Exception) {
-                AdShowOutcome.Failed("show", "exception")
-            }
-            source.destroy()
-            when (outcome) {
-                AdShowOutcome.Dismissed -> {
-                    analyticsTracker.track(
-                        AnalyticsEvent(
-                            name = "ad_dismissed",
-                            params = mapOf(
-                                "ad_format" to AD_FORMAT,
-                                "placement" to PLACEMENT,
-                                "network" to network,
-                                "shown_duration_ms" to (adClock.nowMs() - showStarted).coerceAtLeast(0L),
-                            ),
-                        )
+            for (source in candidates) {
+                val remaining = deadline - adClock.nowMs()
+                if (remaining <= 0) break
+                val network = source.networkId
+                analyticsTracker.track(
+                    AnalyticsEvent(
+                        name = "network_selected",
+                        params = mapOf(
+                            "network" to network,
+                            "priority_list" to priority,
+                            "fallback_attempt" to attempt,
+                        ),
                     )
-                    runCatching {
-                        userPreferencesRepository.setLastInterstitialShownAt(
-                            timeProvider.now().toEpochMilli()
-                        )
-                    }
+                )
+                attempt++
+                analyticsTracker.track(adEvent("ad_requested", network))
+                val requestStarted = adClock.nowMs()
+                val loadResult = try {
+                    withTimeoutOrNull(remaining) { source.load(flags) }
+                } catch (e: CancellationException) {
+                    source.destroy()
+                    throw e
+                } catch (e: Exception) {
+                    AdLoadResult.Failed("load", "exception")
+                }
+
+                if (loadResult == null) {
+                    analyticsTracker.track(adFailed(network, "timeout"))
+                    source.destroy()
+                    continue
+                }
+                if (loadResult is AdLoadResult.Failed) {
+                    analyticsTracker.track(adFailed(network, loadResult.stage, loadResult.errorCode))
+                    source.destroy()
+                    continue
+                }
+
+                analyticsTracker.track(
+                    AnalyticsEvent(
+                        name = "ad_loaded",
+                        params = mapOf(
+                            "ad_format" to AD_FORMAT,
+                            "placement" to PLACEMENT,
+                            "network" to network,
+                            "latency_ms" to (adClock.nowMs() - requestStarted).coerceAtLeast(0L),
+                        ),
+                    )
+                )
+                if (!host.isReady()) {
+                    source.destroy()
+                    skip("not_resumed")
                     return
                 }
-                is AdShowOutcome.Failed -> {
-                    analyticsTracker.track(adFailed(network, outcome.stage, outcome.errorCode))
+                val showStarted = adClock.nowMs()
+                val events = object : AdShowEvents {
+                    override fun onImpression() {
+                        analyticsTracker.track(adEvent("ad_impression", network))
+                    }
+
+                    override fun onClicked() {
+                        analyticsTracker.track(adEvent("ad_clicked", network))
+                        appOpenAdCoordinator.skipNextResume()
+                    }
+
+                    override fun onPaid(valueMicros: Long, currency: String) {
+                        analyticsTracker.track(
+                            AnalyticsEvent(
+                                name = "ad_paid",
+                                params = mapOf(
+                                    "ad_format" to AD_FORMAT,
+                                    "placement" to PLACEMENT,
+                                    "network" to network,
+                                    "value_micros" to valueMicros,
+                                    "currency" to currency,
+                                ),
+                            )
+                        )
+                    }
+                }
+                val outcome = try {
+                    host.show(source, flags, events)
+                } catch (e: CancellationException) {
+                    source.destroy()
+                    throw e
+                } catch (e: Exception) {
+                    AdShowOutcome.Failed("show", "exception")
+                }
+                source.destroy()
+                when (outcome) {
+                    AdShowOutcome.Dismissed -> {
+                        analyticsTracker.track(
+                            AnalyticsEvent(
+                                name = "ad_dismissed",
+                                params = mapOf(
+                                    "ad_format" to AD_FORMAT,
+                                    "placement" to PLACEMENT,
+                                    "network" to network,
+                                    "shown_duration_ms" to (adClock.nowMs() - showStarted).coerceAtLeast(0L),
+                                ),
+                            )
+                        )
+                        runCatching { adGapGate.recordInterstitialShown() }
+                        return
+                    }
+                    is AdShowOutcome.Failed -> {
+                        analyticsTracker.track(adFailed(network, outcome.stage, outcome.errorCode))
+                    }
                 }
             }
-        }
 
-        if (attempt > 0 && deadline - adClock.nowMs() <= 0) {
-            skip("timeout")
+            if (attempt > 0 && deadline - adClock.nowMs() <= 0) {
+                skip("timeout")
+            }
+        } finally {
+            FullScreenGate.release(this)
         }
     }
 
@@ -239,6 +271,5 @@ class LaunchAdCoordinator @Inject constructor(
         const val PLACEMENT = "launch"
         const val LOAD_BUDGET_MS = 8000L
         const val CONSENT_BUDGET_MS = 4000L
-        const val FIRST_LAUNCH_WAIT_MS = 120_000L
     }
 }

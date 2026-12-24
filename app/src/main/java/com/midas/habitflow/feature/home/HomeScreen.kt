@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -72,6 +73,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -102,6 +104,7 @@ import com.midas.habitflow.core.designsystem.HabitAppearancePicker
 import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.bentoHabitPastel
 import com.midas.habitflow.core.designsystem.habitCategoryLabel
+import com.midas.habitflow.core.findActivity
 import com.midas.habitflow.domain.model.DayStatus
 import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.model.HabitWithProgress
@@ -131,6 +134,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -328,6 +332,19 @@ fun HomeScreen(
             onCreate = { name, source, isCustom, iconKey, colorKey ->
                 viewModel.createHabit(name, source, isCustom, iconKey, colorKey)
             },
+        )
+    }
+
+    if (state.limitDialogVisible) {
+        HabitLimitDialog(
+            freeHabitLimit = state.freeHabitLimit,
+            loading = state.rewardLoading,
+            message = state.limitMessage,
+            onWatchAd = {
+                context.findActivity()?.let { viewModel.confirmWatchRewarded(it) }
+            },
+            onGoPro = viewModel::openPaywallFromLimit,
+            onDismiss = viewModel::dismissLimitDialog,
         )
     }
 
@@ -978,5 +995,63 @@ private fun CreateHabitDialog(
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun HabitLimitDialog(
+    freeHabitLimit: Int,
+    loading: Boolean,
+    message: String?,
+    onWatchAd: () -> Unit,
+    onGoPro: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { if (!loading) onDismiss() },
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(30.dp),
+        title = { Text("Free slots full", fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "You're using all $freeHabitLimit free habit slots. Watch a short video to unlock +1 slot today, or go Pro for unlimited habits.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                message?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                if (loading) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        Text("Loading video…", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            BentoButton(onClick = onWatchAd, enabled = !loading) {
+                Text("Watch video · +1 slot", fontWeight = FontWeight.ExtraBold)
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onGoPro, enabled = !loading) {
+                    Text("Go Pro", fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onDismiss, enabled = !loading) {
+                    Text("Not now")
+                }
+            }
+        },
     )
 }

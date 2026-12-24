@@ -26,6 +26,7 @@ private data class PaywallLocal(
     val selectedPlan: String? = null,
     val processing: Boolean = false,
     val finished: Boolean = false,
+    val purchaseCompleted: Boolean = false,
     val message: String? = null,
 )
 
@@ -38,6 +39,7 @@ data class PaywallUiState(
     val experimentVariant: String = "control",
     val processing: Boolean = false,
     val finished: Boolean = false,
+    val purchaseCompleted: Boolean = false,
     val message: String? = null,
 )
 
@@ -69,6 +71,7 @@ class PaywallViewModel @Inject constructor(
             experimentVariant = flags.paywallExperimentVariant,
             processing = state.processing,
             finished = state.finished,
+            purchaseCompleted = state.purchaseCompleted,
             message = state.message,
         )
     }.stateIn(
@@ -137,7 +140,7 @@ class PaywallViewModel @Inject constructor(
             local.update { it.copy(processing = true, message = null) }
             delay(350)
             purchaseMockUseCase(planId, price, placement, variant)
-            local.update { it.copy(processing = false, finished = true) }
+            local.update { it.copy(processing = false, finished = true, purchaseCompleted = true) }
             purchaseJob = null
         }
     }

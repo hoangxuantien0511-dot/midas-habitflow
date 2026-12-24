@@ -10,12 +10,20 @@ import com.google.firebase.remoteconfig.remoteConfig
 import com.midas.habitflow.BuildConfig
 import com.midas.habitflow.ads.AdClock
 import com.midas.habitflow.ads.AdConsentGate
+import com.midas.habitflow.ads.AdNetworkRouter
 import com.midas.habitflow.ads.AdsInitializer
 import com.midas.habitflow.ads.AndroidNetworkStatus
+import com.midas.habitflow.ads.AppOpenAdSource
+import com.midas.habitflow.ads.GmaAppOpenSource
+import com.midas.habitflow.ads.GmaInterstitialSource
 import com.midas.habitflow.ads.GmaNativeSource
+import com.midas.habitflow.ads.GmaRewardedSource
+import com.midas.habitflow.ads.InAppAdRouter
 import com.midas.habitflow.ads.NativeAdSource
 import com.midas.habitflow.ads.NetworkStatus
+import com.midas.habitflow.ads.RewardedAdSource
 import com.midas.habitflow.ads.SystemAdClock
+import com.midas.habitflow.ads.UnityInterstitialSource
 import com.midas.habitflow.core.time.AndroidTimeProvider
 import com.midas.habitflow.core.time.TimeProvider
 import com.midas.habitflow.data.firebase.CompositeAnalyticsTracker
@@ -29,6 +37,7 @@ import com.midas.habitflow.data.prefs.DataStoreDebugAdOverrides
 import com.midas.habitflow.data.prefs.DebugAdOverrides
 import com.midas.habitflow.data.prefs.userPreferencesDataStore
 import com.midas.habitflow.data.repository.DataStorePaywallRepository
+import com.midas.habitflow.data.repository.DataStoreRewardSlotRepository
 import com.midas.habitflow.data.repository.DataStoreUserPreferencesRepository
 import com.midas.habitflow.data.repository.RoomBridgeRepository
 import com.midas.habitflow.data.repository.RoomCheckInRepository
@@ -41,6 +50,7 @@ import com.midas.habitflow.domain.repository.ClockStateRepository
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
+import com.midas.habitflow.domain.repository.RewardSlotRepository
 import com.midas.habitflow.domain.repository.UserPreferencesRepository
 import dagger.Binds
 import dagger.Module
@@ -83,6 +93,18 @@ abstract class AppModule {
 
     @Binds
     @Singleton
+    abstract fun bindRewardSlotRepository(impl: DataStoreRewardSlotRepository): RewardSlotRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAppOpenAdSource(impl: GmaAppOpenSource): AppOpenAdSource
+
+    @Binds
+    @Singleton
+    abstract fun bindRewardedAdSource(impl: GmaRewardedSource): RewardedAdSource
+
+    @Binds
+    @Singleton
     abstract fun bindAdClock(impl: SystemAdClock): AdClock
 
     @Binds
@@ -106,6 +128,12 @@ abstract class AppModule {
         @Singleton
         fun provideDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
             context.userPreferencesDataStore
+
+        @Provides
+        @Singleton
+        @InAppAdRouter
+        fun provideInAppAdRouter(@ApplicationContext context: Context): AdNetworkRouter =
+            AdNetworkRouter(listOf(GmaInterstitialSource(), UnityInterstitialSource(context)))
 
         @Provides
         @Singleton

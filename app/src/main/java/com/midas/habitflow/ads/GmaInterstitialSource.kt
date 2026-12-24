@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.common.AdRequest
+import com.google.android.libraries.ads.mobile.sdk.common.AdValue
 import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.PreloadCallback
@@ -14,6 +15,7 @@ import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEv
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdPreloader
 import com.midas.habitflow.domain.model.AppFlags
 import kotlinx.coroutines.suspendCancellableCoroutine
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
@@ -21,8 +23,8 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
     override val networkId: String = "admob"
 
     private val mainHandler = Handler(Looper.getMainLooper())
-
-    private var preloadId: String? = null
+    private val lock = Any()
+    private val activeIds = ArrayDeque<String>()
 
     override fun isConfigured(flags: AppFlags): Boolean = true
 
@@ -30,8 +32,8 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
         if (!MobileAds.isInitialized) return AdLoadResult.Failed("init", "sdk_not_initialized")
         val bufferSize = flags.interstitialPreloadBufferSize.toInt().coerceIn(1, 5)
         val adUnitId = AdUnitCatalog.interstitialUnitId(flags)
-        val id = "habitflow_launch_interstitial"
-        synchronized(this) { preloadId = id }
+        val id = "${PRELOAD_PREFIX}_${sequence.incrementAndGet()}"
+        synchronized(lock) { activeIds.addLast(id) }
         return suspendCancellableCoroutine { cont ->
             val callback = object : PreloadCallback {
                 override fun onAdPreloaded(preloadId: String, responseInfo: ResponseInfo) {
@@ -51,7 +53,10 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
                 }
             }
             mainHandler.post {
-                if (!cont.isActive) return@post
+                if (!cont.isActive) {
+                    mainHandler.post { runCatching { InterstitialAdPreloader.destroy(id) } }
+                    return@post
+                }
                 runCatching {
                     InterstitialAdPreloader.start(
                         id,
@@ -69,7 +74,8 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
     }
 
     override suspend fun show(activity: Activity, events: AdShowEvents): AdShowOutcome {
-        val id = synchronized(this) { preloadId } ?: return AdShowOutcome.Failed("show", "not_loaded")
+        val id = synchronized(lock) { activeIds.lastOrNull() }
+            ?: return AdShowOutcome.Failed("show", "not_loaded")
         return suspendCancellableCoroutine { cont ->
             mainHandler.post {
                 if (!cont.isActive) return@post
@@ -86,6 +92,10 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
 
                     override fun onAdClicked() {
                         events.onClicked()
+                    }
+
+                    override fun onAdPaid(adValue: AdValue) {
+                        events.onPaid(adValue.valueMicros, adValue.currencyCode)
                     }
 
                     override fun onAdDismissedFullScreenContent() {
@@ -113,12 +123,17 @@ class GmaInterstitialSource @Inject constructor() : InterstitialAdSource {
     }
 
     override fun destroy() {
-        val id = synchronized(this) {
-            val current = preloadId
-            preloadId = null
-            current
-        } ?: return
-        mainHandler.post { runCatching { InterstitialAdPreloader.destroy(id) } }
+        val ids = synchronized(lock) {
+            val copy = activeIds.toList()
+            activeIds.clear()
+            copy
+        }
+        if (ids.isEmpty()) return
+        mainHandler.post { ids.forEach { id -> runCatching { InterstitialAdPreloader.destroy(id) } } }
     }
 
+    companion object {
+        const val PRELOAD_PREFIX = "habitflow_interstitial"
+        private val sequence = AtomicLong(0)
+    }
 }

@@ -155,6 +155,14 @@ fun SettingsScreen(
                             InfoRow("Firebase", if (state.firebaseEnabled) "Configured" else "Dev fallback (local flags)")
                             InfoRow("Ads", if (state.adsEnabled) "Enabled" else "Disabled")
                             InfoRow("Consent", consentLabel(state.consentStatus))
+                            InfoRow("Launch interstitial", if (state.interstitialOpenEnabled) "Enabled" else "Disabled")
+                            InfoRow("In-app interstitial", if (state.interstitialInAppEnabled) "Enabled" else "Disabled")
+                            InfoRow("App open ad", if (state.appOpenEnabled) "Enabled" else "Disabled")
+                            InfoRow("Rewarded ad", if (state.rewardedEnabled) "Enabled" else "Disabled")
+                            InfoRow(
+                                "Ad gaps",
+                                "inter ${state.interAdGapSec}s · open ${state.openAdGapSec}s · cross ${state.openAdInterAdGapSec}s",
+                            )
                             InfoRow("Native Home", if (state.nativeHomeEnabled) "Enabled" else "Disabled")
                             InfoRow("Ad units", state.adUnitSource)
                             InfoRow("Paywall", if (state.paywallEnabled) "Enabled" else "Disabled")
@@ -211,6 +219,10 @@ fun SettingsScreen(
         AdsDebugDialog(
             state = state,
             onAdsEnabled = viewModel::setAdsOverride,
+            onInterstitialOpen = viewModel::setInterstitialOpenOverride,
+            onInterstitialInApp = viewModel::setInterstitialInAppOverride,
+            onAppOpen = viewModel::setAppOpenOverride,
+            onRewarded = viewModel::setRewardedOverride,
             onNativeHome = viewModel::setNativeHomeOverride,
             onReset = viewModel::clearAdOverrides,
             onDismiss = { adsDebugOpen = false },
@@ -230,6 +242,10 @@ private fun consentLabel(status: AdConsentStatus): String = when (status) {
 private fun AdsDebugDialog(
     state: SettingsUiState,
     onAdsEnabled: (Boolean) -> Unit,
+    onInterstitialOpen: (Boolean) -> Unit,
+    onInterstitialInApp: (Boolean) -> Unit,
+    onAppOpen: (Boolean) -> Unit,
+    onRewarded: (Boolean) -> Unit,
     onNativeHome: (Boolean) -> Unit,
     onReset: () -> Unit,
     onDismiss: () -> Unit,
@@ -247,6 +263,10 @@ private fun AdsDebugDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OverrideToggleRow("Ads enabled", state.adsEnabled, onAdsEnabled)
+                OverrideToggleRow("Launch interstitial", state.interstitialOpenEnabled, onInterstitialOpen)
+                OverrideToggleRow("In-app interstitial", state.interstitialInAppEnabled, onInterstitialInApp)
+                OverrideToggleRow("App open ad", state.appOpenEnabled, onAppOpen)
+                OverrideToggleRow("Rewarded ad", state.rewardedEnabled, onRewarded)
                 OverrideToggleRow("Native ad on Home", state.nativeHomeEnabled, onNativeHome)
                 TextButton(
                     onClick = onReset,

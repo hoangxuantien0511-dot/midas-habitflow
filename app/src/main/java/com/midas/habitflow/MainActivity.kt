@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.midas.habitflow.ads.AdConsentGate
+import com.midas.habitflow.ads.InAppInterstitialCoordinator
 import com.midas.habitflow.ads.LaunchAdCoordinator
 import com.midas.habitflow.core.designsystem.HabitFlowTheme
 import com.midas.habitflow.data.prefs.DebugAdOverrides
@@ -18,6 +19,9 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject
     lateinit var launchAdCoordinator: LaunchAdCoordinator
+
+    @Inject
+    lateinit var inAppInterstitialCoordinator: InAppInterstitialCoordinator
 
     @Inject
     lateinit var adConsentGate: AdConsentGate
@@ -39,6 +43,13 @@ class MainActivity : ComponentActivity() {
                 debugAdOverrides.setAdsEnabled(false)
             }
             launchAdCoordinator.triggerOnce(this@MainActivity, this)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (launchAdCoordinator.isLaunchGateDone) {
+            inAppInterstitialCoordinator.preload(lifecycleScope)
         }
     }
 
