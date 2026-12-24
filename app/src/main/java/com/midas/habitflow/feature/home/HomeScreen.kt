@@ -1,11 +1,18 @@
 package com.midas.habitflow.feature.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,13 +30,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +64,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,15 +113,17 @@ import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.bentoHabitPastel
 import com.midas.habitflow.core.designsystem.habitCategoryLabel
 import com.midas.habitflow.core.findActivity
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.localizedMessage
+import com.midas.habitflow.core.i18n.t
+import com.midas.habitflow.core.i18n.rememberDateFormatter
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.domain.model.DayStatus
 import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.model.HabitWithProgress
 import com.midas.habitflow.domain.usecase.CreateHabitError
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val DateLabel = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)
+import java.time.format.TextStyle
 
 private val QUICK_PICKS = listOf(
     "Drink water",
@@ -135,8 +145,12 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val strings = LocalStrings.current
+    val dateLabel = rememberDateFormatter("EEEE, MMM d")
     val snackbarHostState = remember { SnackbarHostState() }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val listState = rememberLazyListState()
+    val fabCollapsed by remember { derivedStateOf { listState.isScrollInProgress } }
 
     val completed = state.habits.count { it.streak.checkedToday }
     val bestStreak = state.habits.maxOfOrNull { it.streak.current } ?: 0
@@ -158,7 +172,7 @@ fun HomeScreen(
     LaunchedEffect(state.message) {
         val message = state.message
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(strings.localizedMessage(message))
             viewModel.clearMessage()
         }
     }
@@ -168,27 +182,6 @@ fun HomeScreen(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            bottomBar = {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BentoButton(
-                        onClick = viewModel::openCreateDialog,
-                        modifier = Modifier
-                            .widthIn(max = 620.dp)
-                            .fillMaxWidth()
-                            .heightIn(min = 58.dp),
-                    ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("New habit", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                    }
-                }
-            },
         ) { insets ->
             Box(
                 modifier = Modifier.padding(insets).fillMaxSize(),
@@ -196,7 +189,8 @@ fun HomeScreen(
             ) {
                 LazyColumn(
                     modifier = Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    state = listState,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     item {
@@ -206,7 +200,7 @@ fun HomeScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = state.today.format(DateLabel).uppercase(),
+                                    text = state.today.format(dateLabel).uppercase(strings.locale),
                                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -214,15 +208,15 @@ fun HomeScreen(
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = "Today",
+                                    text = tr("Today"),
                                     style = MaterialTheme.typography.headlineLarge,
                                     color = MaterialTheme.colorScheme.onBackground,
                                 )
                             }
                             when {
-                                state.premium -> ProPill(label = "Pro demo", onClick = onOpenSettings)
+                                state.premium -> ProPill(label = tr("Pro demo"), onClick = onOpenSettings)
                                 state.paywallEnabled -> ProPill(
-                                    label = "Try Pro",
+                                    label = tr("Try Pro"),
                                     onClick = { onOpenPaywall("home_header") },
                                 )
                             }
@@ -236,11 +230,11 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            InfoBadge(text = "Timezone-safe streak", background = BentoMint) {
+                            InfoBadge(text = tr("Timezone-safe streak"), background = BentoMint) {
                                 GlobeGlyph(tint = BentoInk, modifier = Modifier.size(12.dp))
                             }
                             if (bestStreak > 0) {
-                                InfoBadge(text = "Longest active: ${bestStreak}d", background = BentoPeach) {
+                                InfoBadge(text = tr("Longest active: {0}d", bestStreak), background = BentoPeach) {
                                     Icon(
                                         Icons.Default.Star,
                                         contentDescription = null,
@@ -263,14 +257,14 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "My habits",
+                                text = tr("My habits"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.weight(1f),
                             )
                             if (state.habits.isNotEmpty()) {
                                 BentoBadge(
-                                    text = if (state.habits.size == 1) "1 habit" else "${state.habits.size} habits",
+                                    text = if (state.habits.size == 1) tr("1 habit") else tr("{0} habits", state.habits.size),
                                     background = BentoMint,
                                     rotation = 3f,
                                 )
@@ -292,14 +286,14 @@ fun HomeScreen(
                                     EmptyStateScene(Modifier.size(width = 160.dp, height = 118.dp))
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = "What's one small win?",
+                                        text = tr("What's one small win?"),
                                         style = MaterialTheme.typography.titleLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         textAlign = TextAlign.Center,
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     Text(
-                                        text = "Start with something you can do today, like a 5-minute walk. Tap New habit to begin.",
+                                        text = tr("Start with something you can do today, like a 5-minute walk. Tap New habit to begin."),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -320,6 +314,16 @@ fun HomeScreen(
                     item { Spacer(Modifier.height(4.dp)) }
                 }
             }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = 620.dp)
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+            contentAlignment = Alignment.BottomEnd,
+        ) {
+            NewHabitFab(collapsed = fabCollapsed, onClick = viewModel::openCreateDialog)
         }
         ConfettiBurst(trigger = burstId, modifier = Modifier.fillMaxSize())
     }
@@ -353,8 +357,8 @@ fun HomeScreen(
             onDismissRequest = { deletingId = null },
             containerColor = MaterialTheme.colorScheme.surface,
             shape = RoundedCornerShape(30.dp),
-            title = { Text("Delete habit?", fontWeight = FontWeight.ExtraBold) },
-            text = { Text("“${item.habit.name}” and its check-in history will be permanently deleted.") },
+            title = { Text(tr("Delete habit?"), fontWeight = FontWeight.ExtraBold) },
+            text = { Text(tr("“{0}” and its check-in history will be permanently deleted.", tr(item.habit.name))) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -362,10 +366,10 @@ fun HomeScreen(
                         viewModel.delete(item.habit.id)
                     },
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text(tr("Delete"), color = MaterialTheme.colorScheme.error)
                 }
             },
-            dismissButton = { TextButton(onClick = { deletingId = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deletingId = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -415,7 +419,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
             Column(Modifier.fillMaxSize()) {
                 Row(verticalAlignment = Alignment.Top) {
                     Text(
-                        text = "DAILY GOAL",
+                        text = tr("DAILY GOAL"),
                         color = BentoInk.copy(alpha = 0.72f),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -441,7 +445,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "HABITS DONE",
+                    text = tr("HABITS DONE"),
                     color = BentoInk,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -450,10 +454,10 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = when {
-                        total == 0 -> "Start small."
-                        done == total -> "All done! You're doing great."
-                        done == 0 -> "You've got this."
-                        else -> "Keep going!"
+                        total == 0 -> tr("Start small.")
+                        done == total -> tr("All done! You're doing great.")
+                        done == 0 -> tr("You've got this.")
+                        else -> tr("Keep going!")
                     },
                     color = BentoInk.copy(alpha = 0.74f),
                     fontSize = 12.sp,
@@ -470,7 +474,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
         ) {
             Column(Modifier.fillMaxSize()) {
                 Text(
-                    text = "STREAK",
+                    text = tr("STREAK"),
                     color = BentoInk.copy(alpha = 0.72f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -488,7 +492,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "DAYS IN A ROW",
+                    text = tr("DAYS IN A ROW"),
                     color = BentoInk,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -496,7 +500,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Consistency counts.",
+                    text = tr("Consistency counts."),
                     color = BentoInk.copy(alpha = 0.74f),
                     fontSize = 12.sp,
                     lineHeight = 15.sp,
@@ -504,7 +508,7 @@ private fun SummaryBento(done: Int, total: Int, bestStreak: Int) {
                 )
             }
             BentoStamp(
-                text = "KEEP\nGOING",
+                text = tr("KEEP GOING").replaceFirst(" ", "\n"),
                 color = BentoMint,
                 size = 54.dp,
                 rotation = 8f,
@@ -554,6 +558,8 @@ private fun Last7DaysCard(
 ) {
     val dates = remember(today) { (6L downTo 0L).map { today.minusDays(it) } }
     val scheme = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
+    val dateLabel = rememberDateFormatter("EEEE, MMM d")
     BentoCard(
         modifier = Modifier.fillMaxWidth(),
         color = scheme.surface,
@@ -563,7 +569,7 @@ private fun Last7DaysCard(
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Last 7 days",
+                    text = tr("Last 7 days"),
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -576,7 +582,7 @@ private fun Last7DaysCard(
             ) {
                 dates.forEach { date ->
                     val count = habits.count { it.habit.checkedOn(date) }
-                    val label = date.format(DateLabel)
+                    val label = date.format(dateLabel)
                     val isToday = date == today
                     val tileShape = RoundedCornerShape(16.dp)
                     val tint = if (isToday) BentoInk else scheme.onSurface
@@ -587,12 +593,20 @@ private fun Last7DaysCard(
                             .background(if (isToday) BentoLilac else scheme.surfaceVariant)
                             .padding(vertical = 8.dp)
                             .clearAndSetSemantics {
-                                contentDescription = "$label, $count check-ins" +
-                                    if (isToday) ", today" else ""
+                                contentDescription = if (isToday) {
+                                    strings.t("{0}, {1} check-ins, today", label, count)
+                                } else {
+                                    strings.t("{0}, {1} check-ins", label, count)
+                                }
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text(date.dayOfWeek.name.take(1), color = tint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            date.dayOfWeek.getDisplayName(TextStyle.NARROW, strings.locale),
+                            color = tint,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
                         Text(date.dayOfMonth.toString(), color = tint, fontWeight = FontWeight.Black, fontSize = 15.sp)
                         Spacer(Modifier.height(5.dp))
                         Box(
@@ -652,6 +666,9 @@ private fun HabitCard(
     modifier: Modifier = Modifier,
 ) {
     val habit = item.habit
+    val strings = LocalStrings.current
+    val dateLabel = rememberDateFormatter("EEEE, MMM d")
+    val habitName = tr(habit.name)
     val checked = item.streak.checkedToday
     val pastel = bentoHabitPastel(habit.colorKey)
     val haptics = LocalHapticFeedback.current
@@ -680,7 +697,7 @@ private fun HabitCard(
         Column(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = habitCategoryLabel(habit.iconKey).uppercase(),
+                    text = tr(habitCategoryLabel(habit.iconKey)).uppercase(strings.locale),
                     color = BentoInk.copy(alpha = 0.62f),
                     fontSize = 10.sp,
                     fontWeight = FontWeight.ExtraBold,
@@ -696,8 +713,8 @@ private fun HabitCard(
                         onToggle()
                     },
                     modifier = Modifier.semantics {
-                        contentDescription = if (checked) "Checked in ${habit.name}. Tap to undo"
-                        else "Check in ${habit.name}"
+                        contentDescription = if (checked) strings.t("Checked in {0}. Tap to undo", habitName)
+                        else strings.t("Check in {0}", habitName)
                     },
                 ) {
                     Box(
@@ -748,7 +765,7 @@ private fun HabitCard(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    text = habit.name,
+                    text = habitName,
                     fontSize = 21.sp,
                     lineHeight = 23.sp,
                     fontWeight = FontWeight.Black,
@@ -773,7 +790,7 @@ private fun HabitCard(
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
-                            text = "${item.streak.current}-day streak",
+                            text = tr("{0}-day streak", item.streak.current),
                             color = BentoInk,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -781,7 +798,7 @@ private fun HabitCard(
                     }
                 } else {
                     Text(
-                        "Start a streak today",
+                        tr("Start a streak today"),
                         color = BentoInk.copy(alpha = 0.62f),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -789,13 +806,13 @@ private fun HabitCard(
                 }
                 val history = item.last7Days.joinToString { day ->
                     val status = when (day.status) {
-                        DayStatus.DONE -> "done"
-                        DayStatus.BRIDGE -> "travel day"
-                        DayStatus.OPEN -> "open"
-                        DayStatus.MISSED -> "missed"
-                        DayStatus.UPCOMING -> "upcoming"
+                        DayStatus.DONE -> strings.t("done")
+                        DayStatus.BRIDGE -> strings.t("travel day")
+                        DayStatus.OPEN -> strings.t("open")
+                        DayStatus.MISSED -> strings.t("missed")
+                        DayStatus.UPCOMING -> strings.t("upcoming")
                     }
-                    "${day.date.format(DateLabel)} $status"
+                    "${day.date.format(dateLabel)} $status"
                 }
                 Row(
                     modifier = Modifier.padding(top = 8.dp).semantics { contentDescription = history },
@@ -815,7 +832,7 @@ private fun HabitCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (checked) "DONE TODAY" else "NOT DONE YET",
+                        text = if (checked) tr("DONE TODAY") else tr("NOT DONE YET"),
                         color = BentoInk.copy(alpha = 0.70f),
                         fontSize = 10.sp,
                         fontWeight = FontWeight.ExtraBold,
@@ -827,7 +844,7 @@ private fun HabitCard(
                             onClick = { menu = true },
                             modifier = Modifier
                                 .size(48.dp)
-                                .semantics { contentDescription = "Options for ${habit.name}" },
+                                .semantics { contentDescription = strings.t("Options for {0}", habitName) },
                         ) {
                             Icon(
                                 Icons.Default.MoreVert,
@@ -838,15 +855,15 @@ private fun HabitCard(
                         }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(
-                                text = { Text("View details") },
+                                text = { Text(tr("View details")) },
                                 onClick = { menu = false; onOpenDetail() },
                             )
                             DropdownMenuItem(
-                                text = { Text("Archive") },
+                                text = { Text(tr("Archive")) },
                                 onClick = { menu = false; onArchive() },
                             )
                             DropdownMenuItem(
-                                text = { Text("Delete") },
+                                text = { Text(tr("Delete")) },
                                 onClick = { menu = false; onDeleteRequest() },
                             )
                         }
@@ -876,15 +893,15 @@ private fun CreateHabitDialog(
     val localTooLong = trimmed.length > CreateHabitUseCase.MAX_HABIT_NAME_LENGTH
     val valid = trimmed.isNotEmpty() && !localDuplicate && !localTooLong
     val serverError = when (error) {
-        CreateHabitError.EMPTY_NAME -> "Give your habit a name."
-        CreateHabitError.TOO_LONG -> "Keep it under 40 characters."
-        CreateHabitError.DUPLICATE -> "Already on your list."
-        CreateHabitError.STORAGE_ERROR -> "Couldn't save. Try again."
+        CreateHabitError.EMPTY_NAME -> tr("Give your habit a name.")
+        CreateHabitError.TOO_LONG -> tr("Keep it under 40 characters.")
+        CreateHabitError.DUPLICATE -> tr("Already on your list.")
+        CreateHabitError.STORAGE_ERROR -> tr("Couldn't save. Try again.")
         CreateHabitError.FREE_LIMIT, null -> null
     }
     val errorText = when {
-        localDuplicate -> "Already on your list."
-        localTooLong -> "Keep it under 40 characters."
+        localDuplicate -> tr("Already on your list.")
+        localTooLong -> tr("Keep it under 40 characters.")
         else -> serverError
     }
 
@@ -892,7 +909,7 @@ private fun CreateHabitDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(30.dp),
-        title = { Text("New daily habit", fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("New daily habit"), fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(
@@ -908,12 +925,12 @@ private fun CreateHabitDialog(
                     HabitIconBadge(iconKey = effectiveIcon, colorKey = effectiveColor, size = 52.dp)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = "Preview",
+                            text = tr("Preview"),
                             style = MaterialTheme.typography.labelMedium,
                             color = BentoInk.copy(alpha = 0.65f),
                         )
                         Text(
-                            text = trimmed.ifEmpty { "Your new habit" },
+                            text = trimmed.ifEmpty { tr("Your new habit") },
                             style = MaterialTheme.typography.titleMedium,
                             color = BentoInk,
                             maxLines = 1,
@@ -929,7 +946,7 @@ private fun CreateHabitDialog(
                         }
                     },
                     singleLine = true,
-                    label = { Text("Habit name") },
+                    label = { Text(tr("Habit name")) },
                     isError = errorText != null,
                     supportingText = {
                         Text(errorText ?: "${name.length}/${CreateHabitUseCase.MAX_HABIT_NAME_LENGTH}")
@@ -957,7 +974,7 @@ private fun CreateHabitDialog(
                     onColorSelected = { colorKey = it },
                 )
                 Text(
-                    text = "Quick picks",
+                    text = tr("Quick picks"),
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                     fontWeight = FontWeight.Bold,
                 )
@@ -966,11 +983,12 @@ private fun CreateHabitDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QUICK_PICKS.forEach { idea ->
+                        val localizedIdea = tr(idea)
                         BentoChoiceChip(
                             label = idea,
-                            selected = name == idea,
+                            selected = name == localizedIdea,
                             onClick = {
-                                name = idea
+                                name = localizedIdea
                                 fromQuickPick = true
                             },
                         )
@@ -991,10 +1009,10 @@ private fun CreateHabitDialog(
                 },
                 enabled = valid,
             ) {
-                Text("Create habit", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Create habit"), fontWeight = FontWeight.ExtraBold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -1007,21 +1025,25 @@ private fun HabitLimitDialog(
     onGoPro: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val strings = LocalStrings.current
     AlertDialog(
         onDismissRequest = { if (!loading) onDismiss() },
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(30.dp),
-        title = { Text("Free slots full", fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("Free slots full"), fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "You're using all $freeHabitLimit free habit slots. Watch a short video to unlock +1 slot today, or go Pro for unlimited habits.",
+                    text = tr(
+                        "You're using all {0} free habit slots. Watch a short video to unlock +1 slot today, or go Pro for unlimited habits.",
+                        freeHabitLimit,
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 message?.let {
                     Text(
-                        text = it,
+                        text = strings.localizedMessage(it),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.SemiBold,
@@ -1033,25 +1055,55 @@ private fun HabitLimitDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text("Loading video…", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Loading video…"), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         },
         confirmButton = {
             BentoButton(onClick = onWatchAd, enabled = !loading) {
-                Text("Watch video · +1 slot", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Watch video · +1 slot"), fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
             Row {
                 TextButton(onClick = onGoPro, enabled = !loading) {
-                    Text("Go Pro", fontWeight = FontWeight.Bold)
+                    Text(tr("Go Pro"), fontWeight = FontWeight.Bold)
                 }
                 TextButton(onClick = onDismiss, enabled = !loading) {
-                    Text("Not now")
+                    Text(tr("Not now"))
                 }
             }
         },
     )
+}
+
+@Composable
+private fun NewHabitFab(
+    collapsed: Boolean,
+    onClick: () -> Unit,
+) {
+    val horizontalPadding by animateDpAsState(
+        targetValue = if (collapsed) 17.dp else 22.dp,
+        label = "new-habit-fab-padding",
+    )
+    BentoButton(
+        onClick = onClick,
+        modifier = Modifier.animateContentSize(),
+        minHeight = 58.dp,
+        horizontalPadding = horizontalPadding,
+        verticalPadding = 14.dp,
+    ) {
+        Icon(Icons.Default.Add, contentDescription = if (collapsed) tr("New habit") else null)
+        AnimatedVisibility(
+            visible = !collapsed,
+            enter = fadeIn() + expandHorizontally(),
+            exit = fadeOut() + shrinkHorizontally(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.width(8.dp))
+                Text(tr("New habit"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            }
+        }
+    }
 }
