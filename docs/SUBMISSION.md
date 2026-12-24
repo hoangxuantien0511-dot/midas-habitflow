@@ -1,8 +1,8 @@
 # Submission — Checklist push GitHub, Firebase access & Email nộp bài
 
-Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-24 (sau khi kiểm chứng Firebase thật) · Deadline nộp: **12h00 ngày 26/12/2026** · Nguồn: `.qoder/skills/release/SKILL.md`, `docs/REQUIREMENTS.md` (R14–R16), PDF đề bài.
+Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-24 (đã push GitHub public + kiểm chứng Firebase thật) · Deadline nộp: **12h00 ngày 26/12/2026** · Nguồn: `.qoder/skills/release/SKILL.md`, `docs/REQUIREMENTS.md` (R14–R16), PDF đề bài.
 
-> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Chưa push GitHub, chưa tạo repo, chưa cấp quyền Firebase Viewer cho evaluator, chưa gửi email.** Chỉ thực hiện các bước dưới đây sau khi PO phê duyệt rõ ràng (P5.4) và cung cấp các thông tin còn thiếu ở §1.
+> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`, commit tại thời điểm kiểm tra `fd60038`, clone sạch build OK — chi tiết `docs/PROGRESS.md` §29). **Còn lại:** cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
 
 ## 1. Thông tin còn thiếu — PO điền trước khi thực hiện
 
@@ -10,10 +10,10 @@ Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-24 (sau khi kiểm chứ
 |---|---|---|---|
 | 1 | Họ và tên đầy đủ (cho subject email) | — (không lưu vào repo) | |
 | 2 | Số điện thoại liên hệ (tùy chọn, ghi trong email) | — | |
-| 3 | Tài khoản GitHub dùng để push | `hoangxuantien0511-dot` (`gh` đã đăng nhập) | |
-| 4 | Tên repo | `midas-habitflow` hoặc `habitflow-android` | |
-| 5 | Repo public hay private | **Public** dễ cho evaluator xem; nếu private cần thêm collaborator | |
-| 6 | Nếu private: GitHub username/email evaluator để add collaborator | — | |
+| 3 | Tài khoản GitHub dùng để push | `hoangxuantien0511-dot` (`gh` đã đăng nhập) | `hoangxuantien0511-dot` |
+| 4 | Tên repo | `midas-habitflow` hoặc `habitflow-android` | `midas-habitflow` |
+| 5 | Repo public hay private | **Public** dễ cho evaluator xem; nếu private cần thêm collaborator | **Public** — đã push 2026-12-24 |
+| 6 | Nếu private: GitHub username/email evaluator để add collaborator | — | Không áp dụng (repo public) |
 | 7 | Email người nhận nộp bài | `hr@midasstudio.app` (theo skill `release`) | |
 | 8 | Có gắn APK trực tiếp vào email không (ngoài link repo)? | Có — file ~19.4 MiB, dưới giới hạn thường 25 MB | |
 | 9 | Firebase project + `google-services.json` | **Đã xong local:** project `habitflow-4c968`, 30 key Remote Config đã publish, `app/google-services.json` thật đặt local (gitignored, không commit), APK đã build kèm Firebase thật | Đã có |
@@ -59,9 +59,11 @@ cp app/build/outputs/apk/debug/app-debug.apk dist/habitflow-debug.apk
 - [x] Settings hiện `Firebase: Configured`; bấm **Refresh remote config** → snackbar `Remote config refreshed from Firebase.` + log `remote_config_fetched params={success=true, updated=false, source=firebase}` — 2026-12-24
 - [x] Cài đặt + cold launch smoke OK (launch 4340ms, onboarding hiển thị, không crash) — 2026-12-24
 - [x] Secret scan sạch — 2026-12-24 (`app/google-services.json` thật nằm ngoài git)
-- [ ] Secret scan + `git status` chạy lại ngay trước khi push (bắt buộc)
+- [x] Secret scan + `git status` chạy lại ngay trước khi push/commit docs (bắt buộc) — 2026-12-24
 
-## 3. Các bước push GitHub (chỉ sau khi PO duyệt P5.4)
+## 3. Push GitHub — ĐÃ HOÀN THÀNH (2026-12-24)
+
+PO đã tự push repo lên GitHub Public trước khi cập nhật link vào tài liệu; clone sạch đã được kiểm chứng (`docs/PROGRESS.md` §29). Các lệnh dưới đây giữ lại làm tài liệu tham khảo/tái lập:
 
 ```bash
 cd /d/MIDAS-HabitFlow
@@ -94,11 +96,12 @@ git ls-files | grep -iE "google-services\.json|\.jks$|\.keystore$|(^|/)\.env|loc
 gh repo view hoangxuantien0511-dot/midas-habitflow --web
 ```
 
-- [ ] PO duyệt P5.4 (repo, public/private, tài khoản, nội dung email)
-- [ ] `gh auth status` đúng tài khoản
-- [ ] `gh repo create ... --push` thành công, nhánh `main` xuất hiện trên remote
-- [ ] Clone sạch lại kiểm tra: không secret, checksum APK OK, README + `docs/PRODUCT_NOTES.md` + `dist/` hiển thị
-- [ ] Ghi link repo thật vào email (thay `<REPO_URL>`)
+- [x] Repo GitHub public: https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`, commit tại thời điểm kiểm tra `fd60038`)
+- [x] `gh auth status` đúng tài khoản `hoangxuantien0511-dot`
+- [x] Repo đã push thành công, nhánh `main` xuất hiện trên remote
+- [x] Clone sạch kiểm tra: không secret, checksum APK OK, README + `docs/PRODUCT_NOTES.md` + `dist/` hiển thị; build sạch + 227 unit test pass (`docs/PROGRESS.md` §29)
+- [x] Ghi link repo thật vào email (thay `<REPO_URL>`)
+- [ ] PO duyệt nội dung email cuối cùng (họ tên/SĐT/trạng thái Firebase Viewer) trước khi gửi
 
 ## 4. Firebase access cho evaluator (PO thực hiện trên Firebase Console)
 
@@ -135,8 +138,8 @@ Em gửi bài test vị trí Android Engineer của mình cho dự án HabitFlow
 
 • Họ và tên: <Họ và tên>
 • Điện thoại (tùy chọn): <Số điện thoại>
-• GitHub repo: <REPO_URL>
-• APK (debug): <REPO_URL>/raw/main/dist/habitflow-debug.apk (đính kèm nếu có)
+• GitHub repo: https://github.com/hoangxuantien0511-dot/midas-habitflow
+• APK (debug): https://github.com/hoangxuantien0511-dot/midas-habitflow/raw/main/dist/habitflow-debug.apk (đính kèm nếu có)
   SHA-256: dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80
 • Firebase project (quyền xem cho evaluator): habitflow-4c968
   <Nếu đã cấp Firebase Viewer, ghi rõ email evaluator được mời; nếu chưa, ghi rõ đang chờ email evaluator>
@@ -206,8 +209,8 @@ Please find my Android Engineer Test submission for HabitFlow below.
 
 • Full name: <Full Name>
 • Phone (optional): <Phone>
-• GitHub repo: <REPO_URL>
-• Debug APK: <REPO_URL>/raw/main/dist/habitflow-debug.apk (attached if applicable)
+• GitHub repo: https://github.com/hoangxuantien0511-dot/midas-habitflow
+• Debug APK: https://github.com/hoangxuantien0511-dot/midas-habitflow/raw/main/dist/habitflow-debug.apk (attached if applicable)
   SHA-256: dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80
 • Firebase project (evaluator read access): habitflow-4c968
   <If Firebase Viewer access is granted, state the invited evaluator email; otherwise state pending>
@@ -273,10 +276,10 @@ Best regards,
 - Đánh dấu `P5.4` trong `docs/IMPLEMENTATION_PLAN.md` và dòng Phase 5 trong `AGENTS.md` §10.
 - Kiểm tra deadline: gửi xong **trước 12h00 ngày 26/12/2026**, nên gửi sớm trong ngày 25/12 để có buffer.
 
-- [ ] Đã push + verify repo sạch
+- [x] Đã push + verify repo sạch (`docs/PROGRESS.md` §29)
 - [ ] Đã cấp Firebase Viewer cho evaluator + đã ghi rõ trong email
 - [ ] Đã gửi email + lưu bằng chứng
-- [ ] Đã cập nhật PROGRESS/IMPLEMENTATION_PLAN/AGENTS
+- [x] Đã cập nhật PROGRESS/IMPLEMENTATION_PLAN/AGENTS/SUBMISSION/README/ADS_PLAN (link repo + trạng thái push; bổ sung tiếp khi cấp Firebase Viewer và gửi email)
 
 ## 7. Guardrails
 

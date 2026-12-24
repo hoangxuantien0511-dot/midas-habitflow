@@ -439,7 +439,7 @@ Xem `docs/PROGRESS.md` §24 (build sạch, số test, logcat manual từng place
 - App open thật với ad production, in-app interstitial thật (không phải test ad), fill Unity/mediation ngoài Google, Firebase Remote Config/Analytics thật (`google-services.json`), UMP form thật: chưa kiểm chứng (cùng giới hạn §13–§15).
 - Xoay màn hình/process death đúng lúc app open/in-app interstitial/rewarded đang load hoặc show; font 200%/TalkBack cho dialog `Free slots full` và splash mới; tablet: chưa kiểm tra.
 - Nhánh `purchaseCompleted=true` (mua xong không hiện in-app interstitial) mới xác nhận bằng code (`HabitFlowRoot.kt`), chưa thao tác manual riêng.
-- P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+- P5.4 cập nhật: **đã push GitHub public** 2026-12-24 (`https://github.com/hoangxuantien0511-dot/midas-habitflow`, `docs/PROGRESS.md` §29); còn **chưa cấp quyền Firebase Viewer, chưa gửi email**.
 
 ## 17. Kiểm tra lại launch interstitial + đối chiếu Habit Diary (2026-12-24)
 

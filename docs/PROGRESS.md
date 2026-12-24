@@ -1,6 +1,6 @@
 # Progress — HabitFlow
 
-Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày) · Người cập nhật: Lead Orchestrator (Qoder)
+Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày + push GitHub public) · Người cập nhật: Lead Orchestrator (Qoder)
 
 ## 1. Trạng thái tổng quan
 
@@ -11,9 +11,9 @@ Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ng�
 | Phase 2 — Core UX | **DONE — PO đã duyệt** | Onboarding, Home, create/edit/archive, check-in, habit detail, Insights, Settings, mock paywall UI; xem §12 |
 | Phase 3 — Monetization & Firebase | **DONE — PO đã duyệt** | GMA Next-Gen Preloading interstitial, multi-network router, mock paywall, Remote Config + Analytics + dev fallback; **Firebase thật kiểm chứng 2026-12-24** (§28) |
 | Phase 4 — QA & Hardening | **DONE — PO đã duyệt** | Unit/UI/manual matrix, timezone/offline/dark/font 200%/accessibility; xem §14 |
-| Phase 5 — Release & Submission | **Local DONE — chờ PO duyệt P5.4** | APK + checksum + README + product notes + secret scan xong; Firebase thật đã verify; **chưa push GitHub, chưa cấp Firebase Viewer cho evaluator, chưa gửi email** |
+| Phase 5 — Release & Submission | **GitHub public DONE — còn Firebase Viewer + email** | Repo public https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; commit tại thời điểm kiểm tra `fd60038`, §29); APK + checksum + README + product notes + secret scan + Firebase thật xong; **chưa cấp Firebase Viewer cho evaluator, chưa gửi email nộp bài** |
 
-**Gate hiện tại:** chờ Product Owner phê duyệt P5.4 (push GitHub, cấp quyền Firebase Viewer cho email evaluator, gửi email nộp bài) và cung cấp thông tin còn thiếu trong `docs/SUBMISSION.md` §1. Deadline nộp: **12h00 ngày 26/12/2026**.
+**Gate hiện tại:** P5.4 mới xong phần push GitHub public; còn chờ PO cung cấp email Google của evaluator để cấp quyền Firebase Viewer và duyệt nội dung email + gửi email nộp bài tới `hr@midasstudio.app`. Deadline nộp: **12h00 ngày 26/12/2026**.
 
 ## 2. Kết quả kiểm tra môi trường (2026-12-23, thực tế đã chạy)
 
@@ -912,4 +912,41 @@ PO tạo Firebase project `habitflow-4c968` (bật Google Analytics), thêm Andr
 - Chưa kiểm chứng lại nhánh fetch-fail khi airplane mode với Firebase project thật (unit test + lần chạy dev fallback trước đây đã cover logic).
 - **Chưa cấp quyền Firebase Viewer** cho email evaluator (chưa có email evaluator) và chưa gửi lời mời Viewer vào Firebase project; đây là việc còn lại phía Firebase Console.
 - `app/google-services.json` thật chỉ tồn tại local (không commit theo quy tắc repo); APK nộp có resource Firebase đã compile nên app cài lên máy khác vẫn gọi Remote Config/Analytics của project `habitflow-4c968` (client config của Firebase là công khai theo thiết kế).
-- P5.4 vẫn chưa làm: **chưa push GitHub, chưa cấp quyền Firebase Viewer, chưa gửi email nộp bài**.
+- P5.4: **đã push GitHub public** (§29); còn **chưa cấp quyền Firebase Viewer, chưa gửi email nộp bài**.
+
+## 29. Push GitHub repo public & kiểm tra clone sạch (2026-12-24)
+
+PO đã push repo lên GitHub từ Android Studio. Đã kiểm tra lại remote, file trên repo và clone sạch thử build.
+
+### 29.1 Thông tin repo
+
+- **URL:** https://github.com/hoangxuantien0511-dot/midas-habitflow — **Public**, default branch `main`.
+- **Commit trên remote khớp local:** `fd600389e3ca38c37d032f65860e8a1bdaab32ec` (`fd60038 docs: narrate product-building process in product notes`).
+- **226 file tracked**, có `README.md`, `AGENTS.md`, `.qoder/skills/`, `docs/` (gồm `PRODUCT_NOTES.md`, `SUBMISSION.md`), `dist/habitflow-debug.apk` + `.sha256`.
+- **Không có file nhạy cảm:** không có `factory/`, `app/google-services.json`, `local.properties`, `*.pdf`, keystore, `.env`; secret scan nội dung chỉ khớp các dòng mô tả pattern trong tài liệu (không phải secret thật).
+- **APK & checksum:** `dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80` khớp `dist/habitflow-debug.apk.sha256`.
+- AI config đã track là `AGENTS.md` + `.qoder/skills/` (Qoder là AI tool dùng cho repo; không có `.claude` vì không dùng Claude Code — đề cho phép "hoặc file cấu hình của AI tool bạn dùng").
+
+### 29.2 Bằng chứng kiểm tra
+
+| Kiểm tra | Kết quả |
+|---|---|
+| `gh repo view hoangxuantien0511-dot/midas-habitflow` | `visibility=PUBLIC`, `defaultBranchRef=main`, `pushedAt=2026-12-24T09:22:49Z` |
+| `git ls-remote https://github.com/hoangxuantien0511-dot/midas-habitflow.git` | `HEAD` và `refs/heads/main` = `fd600389e3ca38c37d032f65860e8a1bdaab32ec` (khớp local) |
+| Clone sạch ra thư mục tạm (`git clone --depth 1 ...`) | 226 file tracked; `README.md`, `AGENTS.md`, `dist/habitflow-debug.apk`, `dist/habitflow-debug.apk.sha256`, `docs/PRODUCT_NOTES.md`, `docs/SUBMISSION.md`, `.qoder/skills/release/SKILL.md` đều có; không có `google-services.json`/`local.properties`/`factory/`/PDF; hash APK khớp `.sha256` |
+| Build thử từ clone sạch (`.\gradlew.bat testDebugUnitTest assembleDebug`, JDK 17 + `ANDROID_HOME`, không `local.properties`, không `google-services.json`) | **BUILD SUCCESSFUL in 2m 4s**; **227 unit test pass / 0 failed** (31 XML test suite); sinh APK debug **20,288,713 bytes** (bản dev fallback) |
+| So sánh APK clone vs APK nộp | Clone APK 20,288,713 bytes = dev fallback (local/default flags + logcat analytics); `dist/habitflow-debug.apk` 20,307,201 bytes = build kèm `google-services.json` thật (Firebase client config đã compile) nên gọi project `habitflow-4c968` |
+| `connectedDebugAndroidTest` trên clone | Chưa chạy lại trên bản clone (cần emulator); trước đó đã chạy 13/13 pass trên Pixel_4 |
+
+### 29.3 File không push — vì sao clone vẫn build được
+
+- `local.properties`: không cần nếu máy có `ANDROID_HOME` hoặc mở bằng Android Studio (IDE tự tạo `local.properties`). README yêu cầu JDK 17 + Android SDK `compileSdk 37` + `ANDROID_HOME`.
+- `factory/`: thư mục nháp/legacy untracked, không nằm trong source set; clone sạch build thành công chứng minh không cần.
+- PDF đề bài: không liên quan build.
+- `app/google-services.json`: tùy chọn khi build. Thiếu file → `BuildConfig.FIREBASE_ENABLED=false`, app dùng dev fallback, build/test vẫn pass. Muốn tự build từ source với Firebase thật thì đặt file thật vào `app/google-services.json` (lấy từ Firebase Console, không commit) rồi build lại; hoặc dùng `dist/habitflow-debug.apk` đã nhúng Firebase thật.
+
+### 29.4 Còn lại để hoàn tất nộp bài
+
+- Cấp quyền **Firebase Viewer** cho email Google của evaluator trên project `habitflow-4c968` (Firebase Console → Project settings → Users and permissions → Add user; chưa có email evaluator).
+- Gửi email nộp bài tới `hr@midasstudio.app`, subject `[Android Engineer Test - Họ và tên]`, kèm link repo https://github.com/hoangxuantien0511-dot/midas-habitflow + APK + product notes (chờ PO xác nhận họ tên/SĐT + duyệt nội dung).
+- Cập nhật tài liệu link repo + trạng thái push (2026-12-24): `README.md`, `AGENTS.md`, `docs/SUBMISSION.md` (thay `<REPO_URL>` bằng URL thật), `docs/IMPLEMENTATION_PLAN.md` (P5.4a), `docs/ADS_PLAN.md`, `docs/PROGRESS.md`; commit docs và push lên `main`.
