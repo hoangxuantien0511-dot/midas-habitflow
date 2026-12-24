@@ -22,6 +22,9 @@ android {
         buildConfigField 'boolean', 'UMP_DEBUG_EEA', "${findProperty('umpDebugEea') == 'true'}"
     }
     buildFeatures { compose true; buildConfig true }
+    sourceSets {
+        androidTest.assets.srcDirs += files("$projectDir/schemas")
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -70,6 +73,7 @@ dependencies {
     androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
     androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
     androidTestImplementation 'androidx.room:room-ktx:2.6.1'
+    androidTestImplementation 'androidx.room:room-testing:2.6.1'
     androidTestImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
     androidTestImplementation 'androidx.datastore:datastore-preferences:1.1.1'
 }

@@ -52,6 +52,8 @@ import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
 import com.midas.habitflow.domain.repository.RewardSlotRepository
 import com.midas.habitflow.domain.repository.UserPreferencesRepository
+import com.midas.habitflow.domain.reminder.ReminderScheduler
+import com.midas.habitflow.reminder.AlarmReminderScheduler
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -122,6 +124,10 @@ abstract class AppModule {
     @Binds
     @Singleton
     abstract fun bindDebugAdOverrides(impl: DataStoreDebugAdOverrides): DebugAdOverrides
+
+    @Binds
+    @Singleton
+    abstract fun bindReminderScheduler(impl: AlarmReminderScheduler): ReminderScheduler
 
     companion object {
         @Provides

@@ -1,5 +1,11 @@
 package com.midas.habitflow.feature.habitdetail
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,7 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -41,15 +49,20 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +78,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midas.habitflow.core.designsystem.BentoButton
@@ -72,6 +88,7 @@ import com.midas.habitflow.core.designsystem.BentoCard
 import com.midas.habitflow.core.designsystem.BentoInk
 import com.midas.habitflow.core.designsystem.BentoMint
 import com.midas.habitflow.core.designsystem.BentoPeach
+import com.midas.habitflow.core.designsystem.BentoSoftButton
 import com.midas.habitflow.core.designsystem.BentoSky
 import com.midas.habitflow.core.designsystem.GlobeGlyph
 import com.midas.habitflow.core.designsystem.HabitAppearancePicker
@@ -88,10 +105,15 @@ import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.model.StreakSummary
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 import com.midas.habitflow.domain.usecase.RenameHabitError
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.util.Calendar
+
+private const val REMINDER_DIALOG_CLOSED = -1
+private const val DEFAULT_REMINDER_MINUTE = 9 * 60
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -102,9 +124,41 @@ fun HabitDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
+    var reminderDialogMinute by rememberSaveable { mutableStateOf(REMINDER_DIALOG_CLOSED) }
+    var pendingReminderMinute by rememberSaveable { mutableStateOf(REMINDER_DIALOG_CLOSED) }
+
+    val notificationsOffMessage = strings.t("Notifications are off. Turn them on in system settings to get reminders.")
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val minute = pendingReminderMinute
+        pendingReminderMinute = REMINDER_DIALOG_CLOSED
+        if (minute >= 0) {
+            if (granted) {
+                viewModel.setReminder(minute)
+            } else {
+                scope.launch { snackbarHostState.showSnackbar(notificationsOffMessage) }
+            }
+        }
+    }
+    fun applyReminder(minuteOfDay: Int) {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        when {
+            needsPermission -> {
+                pendingReminderMinute = minuteOfDay
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            !NotificationManagerCompat.from(context).areNotificationsEnabled() -> {
+                scope.launch { snackbarHostState.showSnackbar(notificationsOffMessage) }
+            }
+            else -> viewModel.setReminder(minuteOfDay)
+        }
+    }
 
     LaunchedEffect(state.closed) {
         if (state.closed) onBack()
@@ -207,8 +261,29 @@ fun HabitDetailScreen(
                 onToggle = viewModel::toggleToday,
                 onPreviousMonth = viewModel::previousMonth,
                 onNextMonth = viewModel::nextMonth,
+                onReminderToggle = { enabled ->
+                    if (enabled) {
+                        reminderDialogMinute = state.habit?.reminderMinuteOfDay ?: DEFAULT_REMINDER_MINUTE
+                    } else {
+                        viewModel.setReminder(null)
+                    }
+                },
+                onEditReminderTime = {
+                    reminderDialogMinute = state.habit?.reminderMinuteOfDay ?: DEFAULT_REMINDER_MINUTE
+                },
             )
         }
+    }
+
+    if (reminderDialogMinute >= 0) {
+        ReminderTimeDialog(
+            initialMinuteOfDay = reminderDialogMinute,
+            onDismiss = { reminderDialogMinute = REMINDER_DIALOG_CLOSED },
+            onConfirm = { minuteOfDay ->
+                reminderDialogMinute = REMINDER_DIALOG_CLOSED
+                applyReminder(minuteOfDay)
+            },
+        )
     }
 
     state.habit?.let { habit ->
@@ -264,6 +339,8 @@ private fun DetailContent(
     onToggle: () -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
+    onReminderToggle: (Boolean) -> Unit,
+    onEditReminderTime: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val accent = habitColor(habit.colorKey)
@@ -372,6 +449,14 @@ private fun DetailContent(
             )
         }
 
+        if (!habit.isArchived) {
+            ReminderCard(
+                minuteOfDay = habit.reminderMinuteOfDay,
+                onToggle = onReminderToggle,
+                onEditTime = onEditReminderTime,
+            )
+        }
+
         if (streak.isTodayBridge) {
             BentoCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -474,6 +559,136 @@ private fun DetailContent(
         }
         Spacer(Modifier.height(12.dp))
     }
+}
+
+@Composable
+private fun ReminderCard(
+    minuteOfDay: Int?,
+    onToggle: (Boolean) -> Unit,
+    onEditTime: () -> Unit,
+) {
+    val context = LocalContext.current
+    val timeLabel = remember(minuteOfDay, context) {
+        minuteOfDay?.let { minutes ->
+            val calendar = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, minutes / 60)
+                set(Calendar.MINUTE, minutes % 60)
+                set(Calendar.SECOND, 0)
+            }
+            DateFormat.getTimeFormat(context).format(calendar.time)
+        }
+    }
+    BentoCard(
+        modifier = Modifier.fillMaxWidth(),
+        color = BentoMint,
+        shape = RoundedCornerShape(30.dp),
+        contentPadding = PaddingValues(18.dp),
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Notifications,
+                        contentDescription = null,
+                        tint = BentoInk,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = tr("Daily reminder"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Black,
+                        color = BentoInk,
+                    )
+                    Text(
+                        text = if (timeLabel != null) {
+                            tr("Every day at {0}", timeLabel)
+                        } else {
+                            tr("Get a gentle nudge to check in.")
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = BentoInk.copy(alpha = 0.75f),
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
+                Switch(
+                    checked = minuteOfDay != null,
+                    onCheckedChange = onToggle,
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = BentoInk,
+                        checkedThumbColor = Color.White,
+                        uncheckedTrackColor = Color.White,
+                        uncheckedThumbColor = BentoInk.copy(alpha = 0.55f),
+                        uncheckedBorderColor = BentoInk.copy(alpha = 0.35f),
+                    ),
+                )
+            }
+            if (minuteOfDay != null) {
+                BentoSoftButton(
+                    onClick = onEditTime,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = null,
+                        tint = BentoInk,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.size(6.dp))
+                    Text(tr("Change time"), fontWeight = FontWeight.ExtraBold, color = BentoInk)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(
+    initialMinuteOfDay: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val timePickerState = rememberTimePickerState(
+        initialHour = initialMinuteOfDay / 60,
+        initialMinute = initialMinuteOfDay % 60,
+        is24Hour = DateFormat.is24HourFormat(context),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(30.dp),
+        title = { Text(tr("Reminder time"), fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                TimePicker(state = timePickerState)
+            }
+        },
+        confirmButton = {
+            BentoButton(onClick = { onConfirm(timePickerState.hour * 60 + timePickerState.minute) }) {
+                Text(tr("Save"), fontWeight = FontWeight.ExtraBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(tr("Cancel"), fontWeight = FontWeight.ExtraBold)
+            }
+        },
+    )
 }
 
 @Composable

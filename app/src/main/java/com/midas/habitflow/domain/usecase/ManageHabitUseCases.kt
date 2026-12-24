@@ -2,6 +2,7 @@ package com.midas.habitflow.domain.usecase
 
 import com.midas.habitflow.core.time.TimeProvider
 import com.midas.habitflow.domain.model.HabitAppearance
+import com.midas.habitflow.domain.reminder.ReminderScheduler
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.HabitRepository
@@ -17,9 +18,11 @@ class ArchiveHabitUseCase @Inject constructor(
     private val habitRepository: HabitRepository,
     private val timeProvider: TimeProvider,
     private val analyticsTracker: AnalyticsTracker,
+    private val reminderScheduler: ReminderScheduler,
 ) {
     suspend operator fun invoke(habitId: Long) {
         habitRepository.archive(habitId, timeProvider.now())
+        reminderScheduler.sync(habitId)
         analyticsTracker.track(AnalyticsEvent("habit_archived", params = mapOf("habit_id" to habitId)))
     }
 }
@@ -28,9 +31,11 @@ class ArchiveHabitUseCase @Inject constructor(
 class DeleteHabitUseCase @Inject constructor(
     private val habitRepository: HabitRepository,
     private val analyticsTracker: AnalyticsTracker,
+    private val reminderScheduler: ReminderScheduler,
 ) {
     suspend operator fun invoke(habitId: Long) {
         habitRepository.delete(habitId)
+        reminderScheduler.sync(habitId)
         analyticsTracker.track(AnalyticsEvent("habit_deleted", params = mapOf("habit_id" to habitId)))
     }
 }

@@ -13,4 +13,5 @@ data class HabitEntity(
     val createdLocalDate: String,
     val archivedAt: Long? = null,
     val sortOrder: Int,
+    val reminderMinuteOfDay: Int? = null,
 )

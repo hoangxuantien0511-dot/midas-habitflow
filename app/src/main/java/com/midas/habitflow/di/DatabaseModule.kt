@@ -20,7 +20,9 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): HabitFlowDatabase =
-        Room.databaseBuilder(context, HabitFlowDatabase::class.java, "habitflow.db").build()
+        Room.databaseBuilder(context, HabitFlowDatabase::class.java, "habitflow.db")
+            .addMigrations(HabitFlowDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideHabitDao(database: HabitFlowDatabase): HabitDao = database.habitDao()

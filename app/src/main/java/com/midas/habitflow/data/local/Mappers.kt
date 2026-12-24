@@ -21,6 +21,7 @@ fun HabitEntity.toDomain(): Habit = Habit(
     createdLocalDate = LocalDate.parse(createdLocalDate),
     archivedAt = archivedAt,
     sortOrder = sortOrder,
+    reminderMinuteOfDay = reminderMinuteOfDay,
 )
 
 fun Habit.toEntity(): HabitEntity = HabitEntity(
@@ -32,6 +33,7 @@ fun Habit.toEntity(): HabitEntity = HabitEntity(
     createdLocalDate = createdLocalDate.toString(),
     archivedAt = archivedAt,
     sortOrder = sortOrder,
+    reminderMinuteOfDay = reminderMinuteOfDay,
 )
 
 fun CheckInEntity.toDomain(): CheckIn = CheckIn(

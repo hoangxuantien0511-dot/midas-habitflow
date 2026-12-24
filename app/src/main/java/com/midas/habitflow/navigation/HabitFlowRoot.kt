@@ -76,7 +76,11 @@ private val TopLevelTabs = listOf(
 )
 
 @Composable
-fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
+fun HabitFlowRoot(
+    appViewModel: AppViewModel = hiltViewModel(),
+    openHabitId: Long? = null,
+    onOpenHabitConsumed: () -> Unit = {},
+) {
     val onboardingCompleted by appViewModel.onboardingCompleted.collectAsStateWithLifecycle()
     val launchGateDone by appViewModel.launchGateDone.collectAsStateWithLifecycle()
     val pendingPaywallPlacement by appViewModel.pendingPaywallPlacement.collectAsStateWithLifecycle()
@@ -94,6 +98,8 @@ fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
                 pendingPaywallPlacement = pendingPaywallPlacement,
                 onPendingPaywallConsumed = appViewModel::consumePendingPaywall,
                 onPaywallClosedWithoutPurchase = appViewModel::onPaywallClosedWithoutPurchase,
+                openHabitId = openHabitId,
+                onOpenHabitConsumed = onOpenHabitConsumed,
             )
         }
     }
@@ -104,6 +110,8 @@ private fun MainScaffold(
     pendingPaywallPlacement: String?,
     onPendingPaywallConsumed: () -> Unit,
     onPaywallClosedWithoutPurchase: (android.app.Activity) -> Unit,
+    openHabitId: Long?,
+    onOpenHabitConsumed: () -> Unit,
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
@@ -117,6 +125,12 @@ private fun MainScaffold(
         val placement = pendingPaywallPlacement ?: return@LaunchedEffect
         navController.navigate("paywall/$placement")
         onPendingPaywallConsumed()
+    }
+
+    LaunchedEffect(openHabitId) {
+        val habitId = openHabitId ?: return@LaunchedEffect
+        navController.navigate("habit/$habitId")
+        onOpenHabitConsumed()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {

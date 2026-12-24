@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 
 val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataStore(name = "user_prefs")
@@ -29,4 +30,5 @@ object PreferenceKeys {
     val DEBUG_OVERRIDE_APP_OPEN = stringPreferencesKey("debug_override_app_open")
     val DEBUG_OVERRIDE_REWARDED = stringPreferencesKey("debug_override_rewarded")
     val DEBUG_OVERRIDE_NATIVE_HOME = stringPreferencesKey("debug_override_native_home")
+    val REMINDER_SCHEDULED_IDS = stringSetPreferencesKey("reminder_scheduled_ids")
 }

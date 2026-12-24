@@ -17,6 +17,7 @@ import com.midas.habitflow.domain.usecase.DeleteHabitUseCase
 import com.midas.habitflow.domain.usecase.RenameHabitError
 import com.midas.habitflow.domain.usecase.RenameHabitResult
 import com.midas.habitflow.domain.usecase.RenameHabitUseCase
+import com.midas.habitflow.domain.usecase.SetHabitReminderUseCase
 import com.midas.habitflow.domain.usecase.ToggleCheckInResult
 import com.midas.habitflow.domain.usecase.ToggleCheckInUseCase
 import com.midas.habitflow.domain.usecase.UpdateHabitAppearanceUseCase
@@ -65,6 +66,7 @@ class HabitDetailViewModel @Inject constructor(
     private val deleteHabitUseCase: DeleteHabitUseCase,
     private val renameHabitUseCase: RenameHabitUseCase,
     private val updateHabitAppearanceUseCase: UpdateHabitAppearanceUseCase,
+    private val setHabitReminderUseCase: SetHabitReminderUseCase,
     timeProvider: TimeProvider,
     private val analyticsTracker: AnalyticsTracker,
 ) : ViewModel() {
@@ -165,6 +167,15 @@ class HabitDetailViewModel @Inject constructor(
                 overlay.update {
                     it.copy(appearanceOpen = false, message = "Couldn't save this look. Try again.")
                 }
+            }
+        }
+    }
+
+    fun setReminder(minuteOfDay: Int?) {
+        viewModelScope.launch {
+            val saved = setHabitReminderUseCase(habitId, minuteOfDay)
+            if (!saved) {
+                overlay.update { it.copy(message = "Couldn't save the reminder. Try again.") }
             }
         }
     }

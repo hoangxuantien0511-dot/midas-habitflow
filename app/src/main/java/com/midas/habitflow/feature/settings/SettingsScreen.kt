@@ -1,5 +1,7 @@
 package com.midas.habitflow.feature.settings
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.midas.habitflow.ads.AdConsentStatus
 import com.midas.habitflow.core.designsystem.BentoBadge
@@ -70,6 +74,11 @@ fun SettingsScreen(
     val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
     var adsDebugOpen by rememberSaveable { mutableStateOf(false) }
+    var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
 
     LaunchedEffect(state.message) {
         val message = state.message
@@ -122,6 +131,19 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     Column(Modifier.fillMaxWidth()) {
+                        SettingRow(
+                            tr("Notifications"),
+                            value = if (notificationsEnabled) tr("On") else tr("Off"),
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                context.findActivity()?.startActivity(intent) ?: context.startActivity(intent)
+                            },
+                        )
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        )
                         val languageName = AppLanguage.fromCode(LocalStrings.current.languageCode)?.englishName
                             ?: AppLanguage.ENGLISH.englishName
                         SettingRow(tr("Language"), value = languageName, onClick = onOpenLanguage)

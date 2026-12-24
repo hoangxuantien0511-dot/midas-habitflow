@@ -12,10 +12,13 @@ data class Habit(
     val createdLocalDate: LocalDate,
     val archivedAt: Long? = null,
     val sortOrder: Int = 0,
+    val reminderMinuteOfDay: Int? = null,
     val days: Set<LocalDate> = emptySet(),
     val bridges: Set<LocalDate> = emptySet(),
 ) {
     val isArchived: Boolean get() = archivedAt != null
+
+    val hasReminder: Boolean get() = reminderMinuteOfDay != null && !isArchived
 
     fun checkedOn(date: LocalDate): Boolean = date in days
 
