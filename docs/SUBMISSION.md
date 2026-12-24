@@ -2,7 +2,7 @@
 
 Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-24 (đã push GitHub public + kiểm chứng Firebase thật) · Deadline nộp: **12h00 ngày 26/12/2026** · Nguồn: `.qoder/skills/release/SKILL.md`, `docs/REQUIREMENTS.md` (R14–R16), PDF đề bài.
 
-> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`, commit tại thời điểm kiểm tra `fd60038`, clone sạch build OK — chi tiết `docs/PROGRESS.md` §29). **Local chưa push (chờ PO duyệt):** commit `fe86ccd` thêm Gradle version catalog + nâng toàn bộ thư viện, APK mới 27,738,761 bytes / SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` — chi tiết `docs/PROGRESS.md` §30. **Trên GitHub `main` hiện vẫn là `fd60038` với APK cũ 20,307,201 bytes / SHA-256 `dd5024d0…`** nên phải push commit mới trước khi dùng hash mới trong email (nếu không push, dùng lại hash cũ). **Còn lại:** push commit nâng cấp (chờ PO duyệt), cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
+> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; push ban đầu `fd60038`, hiện hành `fa2192e` sau nâng cấp) — clone sạch build OK (`docs/PROGRESS.md` §29). **Đã push nâng cấp (PO duyệt, 2026-12-24):** `2b0a31b..fa2192e` (`fe86ccd` thêm Gradle version catalog + nâng toàn bộ thư viện, `fa2192e` docs), APK mới **27,738,761 bytes** / SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` — chi tiết `docs/PROGRESS.md` §30. **Còn lại:** cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
 
 ## 1. Thông tin còn thiếu — PO điền trước khi thực hiện
 
@@ -60,7 +60,7 @@ cp app/build/outputs/apk/debug/app-debug.apk dist/habitflow-debug.apk
 - [x] Cài đặt + cold launch smoke OK (sau nâng cấp: cold launch 3962ms; Language 18 ngôn ngữ → onboarding → Home native ad → tạo habit `Drink water` → check-in `1/1`, `1-day streak`) — 2026-12-24
 - [x] Clone sạch commit `fe86ccd` (không `google-services.json`/`local.properties`): `testDebugUnitTest assembleDebug` **BUILD SUCCESSFUL in 1m 21s**, 227 unit pass, APK dev fallback 27,736,657 bytes — 2026-12-24 (§30)
 - [x] Secret scan sạch — 2026-12-24 (`app/google-services.json` thật nằm ngoài git)
-- [ ] Push commit nâng cấp lên GitHub `main` + chạy lại secret scan ngay trước khi push (chờ PO duyệt)
+- [x] Push commit nâng cấp lên GitHub `main` + chạy lại secret scan ngay trước khi push — 2026-12-24 (PO duyệt; `2b0a31b..fa2192e`; remote sạch)
 
 ## 3. Push GitHub — ĐÃ HOÀN THÀNH (2026-12-24)
 
@@ -102,7 +102,7 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 - [x] Repo đã push thành công, nhánh `main` xuất hiện trên remote
 - [x] Clone sạch kiểm tra: không secret, checksum APK OK, README + `docs/PRODUCT_NOTES.md` + `dist/` hiển thị; build sạch + 227 unit test pass (`docs/PROGRESS.md` §29)
 - [x] Ghi link repo thật vào email (thay `<REPO_URL>`)
-- [ ] Push commit nâng cấp (docs + `fe86ccd`) lên GitHub `main` (chờ PO duyệt) — sau đó email draft dùng hash APK mới; nếu chưa push dùng hash cũ trên `main`
+- [x] Push commit nâng cấp (`fe86ccd` + docs `fa2192e`) lên GitHub `main` — 2026-12-24 (PO duyệt): `2b0a31b..fa2192e`, `origin/main` = `fa2192e`; tree remote sạch (không `google-services.json`/`factory/`/`local.properties`/PDF), `gradle/libs.versions.toml` có trên remote, `dist/habitflow-debug.apk.sha256` khớp hash mới
 - [ ] PO duyệt nội dung email cuối cùng (họ tên/SĐT/trạng thái Firebase Viewer) trước khi gửi
 
 ## 4. Firebase access cho evaluator (PO thực hiện trên Firebase Console)
@@ -131,7 +131,7 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 - **Subject:** `[Android Engineer Test - <Họ và tên>]`
 - **Attachments:** `dist/habitflow-debug.apk` (nếu PO chọn gắn trực tiếp) — **27,738,761 bytes (~26.5 MiB)**, SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168`.
 
-> **Lưu ý trước khi gửi:** kích thước/hash/README/product notes trên đây thuộc commit local `fe86ccd` sau nâng cấp toolchain (chưa push). Chỉ gửi email sau khi PO duyệt push commit này lên `main` (khi đó `raw/main/dist/habitflow-debug.apk` khớp hash mới). Nếu PO không push, dùng lại bản đang có trên `main`: 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`.
+> **Lưu ý trước khi gửi:** kích thước/hash/README/product notes trên đây khớp `main` hiện hành (`fa2192e`, đã push 2026-12-24) nên `raw/main/dist/habitflow-debug.apk` có hash mới `4ec43b83…`. Chỉ còn chờ PO xác nhận họ tên/SĐT + duyệt nội dung email + email Google evaluator (cấp Firebase Viewer).
 
 ### Bản tiếng Việt
 

@@ -951,9 +951,9 @@ PO đã push repo lên GitHub từ Android Studio. Đã kiểm tra lại remote,
 - Gửi email nộp bài tới `hr@midasstudio.app`, subject `[Android Engineer Test - Họ và tên]`, kèm link repo https://github.com/hoangxuantien0511-dot/midas-habitflow + APK + product notes (chờ PO xác nhận họ tên/SĐT + duyệt nội dung).
 - Cập nhật tài liệu link repo + trạng thái push (2026-12-24): `README.md`, `AGENTS.md`, `docs/SUBMISSION.md` (thay `<REPO_URL>` bằng URL thật), `docs/IMPLEMENTATION_PLAN.md` (P5.4a), `docs/ADS_PLAN.md`, `docs/PROGRESS.md`; commit docs và push lên `main`.
 
-## 30. Gradle version catalog + nâng toàn bộ thư viện lên bản mới nhất (2026-12-24, local — chưa push)
+## 30. Gradle version catalog + nâng toàn bộ thư viện lên bản mới nhất (2026-12-24, đã push GitHub `main`)
 
-PO yêu cầu tạo Gradle version catalog và nâng các thư viện lên bản mới nhất. Đã thực hiện trong commit local `fe86ccd41941185b9257b5e7842065ba3c407817` (`chore(build): add Gradle version catalog and upgrade dependencies`) trên `main`; `origin/main` vẫn đang ở `2b0a31b` (chưa push, chờ PO duyệt).
+PO yêu cầu tạo Gradle version catalog và nâng các thư viện lên bản mới nhất. Đã thực hiện trong commit `fe86ccd41941185b9257b5e7842065ba3c407817` (`chore(build): add Gradle version catalog and upgrade dependencies`) + commit docs `fa2192eedd2d0be4306b2dd3d862972bac1af653` (`docs: record version catalog upgrade, new APK hash and verification`) trên `main`. Sau khi PO duyệt, đã push ngày 2026-12-24: `git push origin main` → `2b0a31b..fa2192e`, `origin/main` = `fa2192e`; kiểm tra remote: không có `factory/`, `app/google-services.json`, `local.properties`, PDF, keystore, log; `gradle/libs.versions.toml` có trên remote; `dist/habitflow-debug.apk.sha256` = hash mới `4ec43b83…`.
 
 ### 30.1 Thay đổi
 
@@ -1005,5 +1005,5 @@ PO yêu cầu tạo Gradle version catalog và nâng các thư viện lên bản
 - Chưa chạy lại toàn bộ manual matrix (timezone bay, notification nhắc nhở, EEA UMP form, dark mode, font 200%, rotation, process death, 20 habit perf) trên APK mới; các luồng này đã kiểm chứng trước nâng cấp và code domain/UI/ads không đổi ngoài import `hiltViewModel`. Đã chạy lại 13/13 instrumented test + manual các màn chính (Language, Onboarding, Home, Insights, tạo habit, check-in, native ad, launch interstitial, Firebase thật).
 - Chưa kiểm chứng runtime Unity Ads với API mới (legacy API deprecated nhưng còn compile; cần game ID + migrate).
 - APK debug tăng ~20.3 MB → ~27.7 MB do các thư viện mới (debug, chưa R8/minify).
-- **Chưa push GitHub** commit `fe86ccd` + commit docs; `origin/main` vẫn `2b0a31b`. Chờ PO duyệt push trước khi dùng hash/size APK mới trong email nộp bài.
+- **Đã push GitHub `main`** (PO duyệt 2026-12-24): `2b0a31b..fa2192e` (`fe86ccd` build/catalog/APK + `fa2192e` docs); `origin/main` = `fa2192e`, secret scan + tree check sạch trước/sau push. Hash/size APK mới (27,738,761 bytes / `4ec43b83…`) đã khớp `dist/habitflow-debug.apk.sha256` trên remote nên dùng được cho email nộp bài.
 - P5.4 vẫn còn: cấp quyền **Firebase Viewer** cho email evaluator (chưa có email), PO duyệt nội dung email + gửi email tới `hr@midasstudio.app`.
