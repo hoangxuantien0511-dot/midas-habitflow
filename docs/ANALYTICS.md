@@ -64,7 +64,15 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | Key | Kiểu | Default | Mô tả |
 |---|---|---|---|
 | `ads_enabled` | Boolean | `true` | Bật/tắt toàn bộ ads |
-| `interstitial_open_enabled` | Boolean | `true` | Bật/tắt interstitial khi cold launch |
+| `interstitial_open_enabled` | Boolean | `true` | Bật/tắt interstitial khi cold launch (hiện trên splash) |
+| `interstitial_inapp_enabled` | Boolean | `true` | Bật/tắt in-app interstitial sau khi đóng paywall không mua (thêm 2026-12-24) |
+| `app_open_enabled` | Boolean | `true` | Bật/tắt app open ad khi app trở lại foreground (thêm 2026-12-24) |
+| `rewarded_enabled` | Boolean | `true` | Bật/tắt rewarded ad trong dialog giới hạn habit (thêm 2026-12-24) |
+| `inter_ad_gap_sec` | Long | `30` | Gap tối thiểu inter→inter (launch + in-app); 0 = tắt (thêm 2026-12-24) |
+| `open_ad_gap_sec` | Long | `7` | Gap tối thiểu app open→app open (thêm 2026-12-24) |
+| `open_ad_inter_ad_gap_sec` | Long | `7` | Gap chéo inter↔app open (thêm 2026-12-24) |
+| `admob_app_open_unit_id` | String | `""` | Ad unit app open; trống → test ID ở debug (thêm 2026-12-24) |
+| `admob_rewarded_unit_id` | String | `""` | Ad unit rewarded; trống → test ID ở debug (thêm 2026-12-24) |
 | `interstitial_on_first_launch` | Boolean | `true` | Cho phép interstitial ở lần mở đầu tiên: chờ onboarding hoàn tất rồi hiện trên Home; `false` để skip lần đầu |
 | `interstitial_open_min_interval_sec` | Long | `0` | Khoảng cách tối thiểu giữa 2 lần show launch ad (giây) |
 | `interstitial_preload_buffer_size` | Long | `2` | Buffer preload GMA Next-Gen (khuyến nghị 2) |
@@ -86,7 +94,7 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `native_home_reload_gap_sec` | Long | `0` | Chu kỳ tự reload ad Home khi vẫn đang ở Home (0 = chỉ load khi quay lại Home); clamp 0..600 |
 | `ad_load_timeout_ms` | Long | `5000` | Timeout load native ad Home; clamp 1000..15000 |
 
-**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`, `native_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần. Tổng cộng **22 key** (2026-12-23; 6 key banner/Insights-native của Giai đoạn A/B đã bỏ khi chuyển sang Home collapse ad — xem `docs/ADS_PLAN.md` §15).
+**Quy ước đặt tên:** snake_case, tiền tố nhóm (`ads_`, `interstitial_`, `paywall_`, `ad_`, `native_`). Không đổi nghĩa key đã phát hành; thêm key mới nếu cần. Tổng cộng **30 key** (2026-12-24; 22 key sau khi bỏ 6 key banner/Insights-native khi chuyển sang Home collapse ad — xem `docs/ADS_PLAN.md` §15 — cộng 8 key Giai đoạn C: `interstitial_inapp_enabled`, `app_open_enabled`, `rewarded_enabled`, `inter_ad_gap_sec`, `open_ad_gap_sec`, `open_ad_inter_ad_gap_sec`, `admob_app_open_unit_id`, `admob_rewarded_unit_id`).
 
 **Khi thay đổi flag:** log `remote_config_fetched` (active, updated_keys nếu có, `source` = `firebase`/`cache`/`defaults`) và `feature_flag_evaluated` chỉ ở debug hoặc khi cần điều tra; không log mọi lần đọc flag để tránh nhiễu.
 
@@ -129,14 +137,16 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `purchase_mock_cancelled` | Đóng paywall sau khi bắt đầu | `plan_id`, `placement` | |
 | `paywall_dismissed` | Đóng paywall (Not now/back) | `placement`, `dismiss_method` | |
 | `demo_reset` | Reset demo entitlement | — | Debug/demo |
-| `ad_requested` | Bắt đầu request/preload ad (waterfall thử từng unit) | `ad_format` (`interstitial`/`native`), `placement` (`launch`/`home_collapse`), `network` (`admob`/`unity`), `unit_index` (native, 0-based), `unit_source` (`test`/`rc`) | |
+| `ad_requested` | Bắt đầu request/preload ad (waterfall thử từng unit) | `ad_format` (`interstitial`/`app_open`/`rewarded`/`native`), `placement` (`launch`/`in_app`/`app_open`/`extra_habit_slot`/`home_collapse`), `network` (`admob`/`unity`), `unit_index` (native, 0-based), `unit_source` (`test`/`rc`) | |
 | `ad_loaded` | Preload/load thành công | `ad_format`, `placement`, `network`, `latency_ms`, `unit_index`, `unit_source` (native) | Không log ad unit ID đầy đủ nếu không cần |
 | `ad_impression` | Ad hiển thị (onAdImpression/onUnityAdsShowStart/native `NativeAdEventCallback.onAdImpression`) | `ad_format`, `placement`, `network`, `mediation_adapter` (nếu có), `unit_index`, `unit_source` (native) | |
 | `ad_clicked` | Click ad | `ad_format`, `placement`, `network` (+ `unit_index`, `unit_source` cho native) | |
-| `ad_paid` | SDK báo revenue (native `NativeAdEventCallback.onAdPaid(AdValue)`) | `ad_format`, `placement`, `network`, `value_micros` (long), `currency` | Thêm 2026-12-23; hiện chỉ log nội bộ, không tích hợp Adjust |
-| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`/`no_units`), `error_code` (nếu có), `unit_index`, `unit_source` (native) | Không log thông điệp lỗi dài. Native Home không retry: fail → ẩn slot (`Hidden`), lần vào Home sau mới load lại |
-| `ad_dismissed` | Đóng ad | `ad_format`, `placement`, `network`, `shown_duration_ms` (nếu đo được) | |
-| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap/consent | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`/`consent`), `network`, `unit_index`, `unit_source` (native) | `paywall_enabled=false` cũng log `premium`. Native Home `consent_pending` **không** log để tránh nhiễu. Thêm `reason=consent` cho interstitial khi UMP không ALLOWED (2026-12-23); native Home `ad_skipped` có `ad_format=native, placement=home_collapse` |
+| `ad_paid` | SDK báo revenue (native `NativeAdEventCallback.onAdPaid(AdValue)`, app open/rewarded `onAdPaid`) | `ad_format`, `placement`, `network`, `value_micros` (long), `currency` | Thêm 2026-12-23; áp dụng cho mọi full-screen format từ 2026-12-24; hiện chỉ log nội bộ, không tích hợp Adjust |
+| `ad_reward_earned` | Rewarded `onUserEarnedReward(RewardItem)` | `ad_format=rewarded`, `placement=extra_habit_slot`, `network`, `reward_type`, `reward_amount` | Thêm 2026-12-24 (Giai đoạn C) |
+| `reward_granted` | App thực sự cộng bonus slot sau khi xem rewarded xong | `placement=extra_habit_slot`, `source` (`custom`/`quick_pick`/... nguồn tạo habit), `bonus_slots` (tổng slot thưởng hôm nay), `granted` (bool) | Thêm 2026-12-24; `bonus_slots` tối đa 1/ngày |
+| `ad_failed` | Load/show fail | `ad_format`, `placement`, `network`, `stage` (`init`/`load`/`show`/`timeout`/`no_units`), `error_code` (nếu có), `unit_index`, `unit_source` (native) | Không log thông điệp lỗi dài. Native Home không retry: fail → ẩn slot (`Hidden`), lần vào Home sau mới load lại; rewarded load fail/timeout → dialog giữ nguyên + message fallback |
+| `ad_dismissed` | Đóng ad | `ad_format`, `placement`, `network`, `shown_duration_ms` (nếu đo được) | Có cho `app_open`, `in_app`, `rewarded`, `launch`, `home_collapse`, `native` |
+| `ad_skipped` | Không show vì premium/offline/timeout/flag tắt/first launch/frequency cap/consent/gap/đang bận | `ad_format`, `placement`, `reason` (`premium`/`offline`/`timeout`/`disabled`/`not_resumed`/`first_launch`/`frequency_cap`/`consent`/`gap`/`onboarding`/`busy`/`not_ready`/`after_ad_click`/`after_rewarded`/`load_failed`), `network`, `unit_index`, `unit_source` (native) | `paywall_enabled=false` cũng log `premium`. Native Home `consent_pending` **không** log để tránh nhiễu. Thêm 2026-12-24: `gap` (chưa đủ gap inter/open), `onboarding` (app open khi chưa xong onboarding), `busy` (`FullScreenGate` đang bận), `not_ready` (app open hết TTL/chưa preload, in-app chưa preload), `after_ad_click`/`after_rewarded` (chặn chuỗi app open), `load_failed`/`timeout` cho rewarded |
 | `consent_info_updated` | UMP `requestConsentInfoUpdate` hoàn tất | `success` (bool); khi thành công: `can_request_ads` (bool), `privacy_options_required` (bool); khi fail: `error_code` | Thêm 2026-12-23 (Giai đoạn A) |
 | `consent_form_result` | Form UMP `loadAndShowConsentFormIfRequired` đóng | `status` (`obtained`/`failed`), `error_code` (mã lỗi hoặc `none`) | Không log lựa chọn consent chi tiết/PII |
 | `privacy_options_opened` | User bấm hàng `Privacy options` trong Settings | — | Chỉ khi `privacyOptionsRequirementStatus` yêu cầu |

@@ -198,3 +198,9 @@ cd /d/MIDAS-HabitFlow
 "$ANDROID_HOME/platform-tools/adb.exe" shell cmd alarm set-timezone Asia/Tokyo
 "$ANDROID_HOME/platform-tools/adb.exe" logcat -s HabitFlowAnalytics
 ```
+
+## 12. Bổ sung test — Ads Giai đoạn C (2026-12-24)
+
+- **Unit mới/cập nhật:** `AdGapGateTest` (6: no history, inter→inter/inter→open, open→open/open→inter, record persist, mirror chặn ngay khi DataStore write chậm, gap 0 tắt luật), `AppOpenAdCoordinatorTest` (10: preload 1 lần, skip theo cờ/premium/offline/consent/gap/not_resumed/busy/onboarding/after_ad_click/after_rewarded, fail/timeout, happy path + gap record + skip lần sau, TTL 4h, ad_paid), `InAppInterstitialCoordinatorTest`, `RewardedAdCoordinatorTest` (6: happy path + reward + after_rewarded, dismissed không reward, paid/failed, load fail, timeout, skip theo điều kiện), `DataStoreRewardSlotRepositoryTest` (androidTest, bonus slot theo ngày), `LaunchAdCoordinatorTest`/`HomeViewModelTest`/`CreateHabitUseCaseTest`/`RemoteConfigFlagsTest`/`SettingsViewModelTest`/`DebugOverriddenFeatureFlagRepositoryTest` cập nhật cho 30 RC key, 6 toggle debug, gap gate, rewarded slot.
+- **Manual matrix Giai đoạn C (đã chạy trên Pixel_4, chi tiết `docs/PROGRESS.md` §24.2):** splash + launch interstitial trên splash; rewarded opt-in → bonus slot → habit 4 tạo được → `after_rewarded` chặn app open; app open warm resume; in-app interstitial sau đóng paywall; gap inter↔open, open↔open (7s) và inter→inter (30s) skip `gap`; `Ads debug` tắt/bật `App open ad` (`disabled` → `ad_impression`); airplane `offline`; `not_ready` im lặng + preload.
+- **Chưa kiểm chứng:** mua xong không show in-app interstitial (code-verified), xoay/process-death giữa lúc ad đang show, font 200%/TalkBack cho splash/dialog mới, Firebase/UMP/fill thật, ad production.

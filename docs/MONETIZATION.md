@@ -138,7 +138,15 @@ Nguồn: quick start, ad-preloading, interstitial, test-ads (link ở README).
 | Key | Kiểu | Mặc định local | Ý nghĩa |
 |---|---|---|---|
 | `ads_enabled` | bool | `true` | Bật/tắt toàn bộ quảng cáo |
-| `interstitial_open_enabled` | bool | `true` | Bật/tắt interstitial khi mở app |
+| `interstitial_open_enabled` | bool | `true` | Bật/tắt interstitial khi mở app (launch, hiện trên splash) |
+| `interstitial_inapp_enabled` | bool | `true` | Bật/tắt in-app interstitial (sau khi đóng paywall không mua) |
+| `app_open_enabled` | bool | `true` | Bật/tắt app open ad khi app trở lại foreground (warm resume) |
+| `rewarded_enabled` | bool | `true` | Bật/tắt rewarded ad (nút "Watch video · +1 slot" khi hết free slot) |
+| `inter_ad_gap_sec` | long | `30` | Gap tối thiểu inter→inter (launch + in-app); 0 = tắt luật |
+| `open_ad_gap_sec` | long | `7` | Gap tối thiểu app open→app open |
+| `open_ad_inter_ad_gap_sec` | long | `7` | Gap chéo inter↔app open (cả hai chiều) |
+| `admob_app_open_unit_id` | string | `""` | Ad unit app open (trống → test ID ở debug) |
+| `admob_rewarded_unit_id` | string | `""` | Ad unit rewarded (trống → test ID ở debug) |
 | `interstitial_on_first_launch` | bool | `true` | Cho phép interstitial ở lần mở đầu tiên: chờ onboarding hoàn tất (tối đa 120s) rồi hiện trên Home; đặt `false` để bỏ qua lần đầu (`ad_skipped reason=first_launch`) |
 | `interstitial_open_min_interval_sec` | long | `0` | Khoảng cách tối thiểu giữa 2 lần show launch interstitial (0 = mỗi cold launch nếu đủ điều kiện) |
 | `interstitial_preload_buffer_size` | long | `2` | Buffer preload (khuyến nghị 2) |
@@ -157,7 +165,7 @@ Nguồn: quick start, ad-preloading, interstitial, test-ads (link ở README).
 | `native_home_reload_gap_sec` | long | `0` | Chu kỳ tự reload ad Home khi vẫn ở Home (0 = chỉ load khi quay lại Home; clamp 0..600) |
 | `ad_load_timeout_ms` | long | `5000` | Timeout load native Home (clamp 1000..15000) |
 
-Defaults phải nằm trong code/resource để app hoạt động offline ngay lần đầu; Remote Config chỉ override khi fetch thành công. Firebase thật lưu **last-known-good cache** trong DataStore (`RemoteConfigCache`, dạng `key:base64url(value)`), merge với defaults khi fetch lỗi/offline; cache sai định dạng hoặc key lạ bị bỏ qua. Debug build có **debug override** (`DebugAdOverrides` + dialog `Ads debug` trong Settings) để QA bật/tắt `ads_enabled` và `native_home_enabled` mà không cần build lại — chỉ áp dụng trên máy, không ghi vào RC. Chi tiết Firebase: `docs/ANALYTICS.md`. (Tổng **22 key**; 6 key banner/Insights của Giai đoạn A/B đã bỏ ngày 2026-12-23 — xem §11.)
+Defaults phải nằm trong code/resource để app hoạt động offline ngay lần đầu; Remote Config chỉ override khi fetch thành công. Firebase thật lưu **last-known-good cache** trong DataStore (`RemoteConfigCache`, dạng `key:base64url(value)`), merge với defaults khi fetch lỗi/offline; cache sai định dạng hoặc key lạ bị bỏ qua. Debug build có **debug override** (`DebugAdOverrides` + dialog `Ads debug` trong Settings) để QA bật/tắt từng vị trí (`ads_enabled`, `interstitial_open_enabled`, `interstitial_inapp_enabled`, `app_open_enabled`, `rewarded_enabled`, `native_home_enabled`) mà không cần build lại — chỉ áp dụng trên máy, không ghi vào RC. Chi tiết Firebase: `docs/ANALYTICS.md`. (Tổng **30 key**; 6 key banner/Insights của Giai đoạn A/B đã bỏ ngày 2026-12-23 — xem §11; 8 key mới của Giai đoạn C thêm ngày 2026-12-24 — xem §12.)
 
 ## 5. Consent & policy (Giai đoạn A, 2026-12-23)
 
@@ -165,7 +173,7 @@ Defaults phải nằm trong code/resource để app hoạt động offline ngay 
 - **Privacy options:** khi `privacyOptionsRequirementStatus` yêu cầu, Settings hiện hàng `Privacy options` → `showPrivacyOptions(activity)` (form UMP chuẩn); log `privacy_options_opened`/`privacy_options_result`.
 - **Debug geography EEA:** chỉ bật khi `BuildConfig.DEBUG && BuildConfig.UMP_DEBUG_EEA` (build bằng `-PumpDebugEea=true`, không dùng cho bản nộp) để QA thấy form consent trên emulator. Không đặt test device hash trong code.
 - **Lưu ý UMP testing phase:** với test App ID, sau khi chọn "Do not consent" `canRequestAds()` vẫn có thể trả `true` (hành vi đã biết của UMP test mode). App vẫn gate đúng theo `canRequestAds()` — đây không phải bug app; muốn kiểm chứng nhánh chặn thật cần AdMob account + Privacy & messaging thật. Nguồn đối chiếu (kiểm tra 2026-12-23): [StackOverflow 77665962](https://stackoverflow.com/questions/77665962/in-android-ump-canrequestads-doesnt-return-false-when-user-select-do-not-c), [Unity Discussions — IronSource/UMP](https://discussions.unity.com/t/ironsource-with-google-consent-management-platform-cmp-and-user-messaging-platform-ump/936903?page=2), [StackOverflow 79371638](https://stackoverflow.com/questions/79371638/how-to-setup-ad-mediation-sources-to-use-gdpr-and-coppa-us-user-choices-got-f).
-- **Policy AdMob:** không tự click ad, không đặt ad che nút CTA/check-in, không đặt ad trong Onboarding/Create dialog/Paywall/Habit detail; ad chỉ ở interstitial cold launch và native Home (strip dưới bottom nav + thẻ lớn có nút thu nhỏ, đóng được). Ad SDK không thu thập dữ liệu ngoài mục đích quảng cáo; Privacy dialog trong Settings mô tả ngắn gọn AdMob test ads + Firebase Analytics ẩn danh. Trước khi release thật cần UMP account thật, data safety declaration và age gate (ngoài phạm vi bài test).
+- **Policy AdMob:** không tự click ad, không đặt ad che nút CTA/check-in, không đặt ad trong Onboarding/Create dialog/Paywall/Habit detail; ad chỉ ở 4 placement full-screen/native (launch interstitial trên splash, in-app interstitial sau khi đóng paywall không mua, app open khi quay lại app, rewarded opt-in ở dialog giới hạn habit) và native Home (strip dưới bottom nav + thẻ lớn có nút thu nhỏ, đóng được). Ad SDK không thu thập dữ liệu ngoài mục đích quảng cáo; Privacy dialog trong Settings mô tả ngắn gọn AdMob test ads + Firebase Analytics ẩn danh. Trước khi release thật cần UMP account thật, data safety declaration và age gate (ngoài phạm vi bài test).
 
 ## 6. KPI & giả thuyết
 
@@ -232,3 +240,14 @@ PO yêu cầu dùng template native collapsible của Mixora, đặt ad **dướ
 - **Đã xoá:** `AdBannerSlot`, `BannerAdViewModel`, `BannerPolicy`, `GmaBannerSource`, `AdInsightsSlot`, `NativeInsightsViewModel`, `feature/insights/NativeAdCard` và 6 RC key banner/Insights. Tổng RC còn **22 key**. Debug override còn `ads_enabled` + `native_home_enabled`.
 - **Class mới:** `ads/HomeCollapseAdViewModel.kt` (`HomeCollapseAdState`: `Hidden`/`Loading`/`Large(ad)`/`Small(ad)`; combine flags/premium/consent; analytics `ad_requested`/`ad_loaded`/`ad_failed`/`ad_impression`/`ad_clicked`/`ad_paid`/`ad_skipped` với `placement=home_collapse`; destroy ad khi rời Home/reload/onCleared), `ads/HomeCollapseAdSlot.kt` (`HomeCollapseAdStrip` trong bottom bar, `HomeCollapseAdOverlay` thẻ lớn, shimmer, view builder theo template Mixora, `BentoLilac` CTA).
 - **Hành vi:** xem §4.1 và `docs/ADS_PLAN.md` §15.1. Landscape dùng strip thu gọn thay vì thẻ lớn.
+
+## 12. Ads Giai đoạn C — App Open, in-app interstitial, rewarded, gap gate, cờ theo vị trí, splash interstitial (2026-12-24)
+
+Kế hoạch/quyết định/trade-off: `docs/ADS_PLAN.md` §16; bằng chứng: `docs/PROGRESS.md` §24.
+
+- **4 vị trí full-screen/native (đều có cờ RC riêng):** `launch` interstitial hiện **trên splash** (`LaunchSplashScreen` chờ `LaunchAdCoordinator.launchGateDone`); `in_app` interstitial sau khi đóng paywall không mua (`onPaywallClosedWithoutPurchase`, chỉ khi `purchaseCompleted=false`); `app_open` khi `MainActivity` warm resume (bỏ qua foreground đầu tiên, TTL 4h, preload khi consent ALLOWED + `ProcessLifecycleOwner.onStop`); `extra_habit_slot` rewarded opt-in trong dialog `Free slots full` khi tạo habit thứ 4 (tối đa 1 bonus slot/ngày, lưu `localDate` trong DataStore); `home_collapse` native Home (không đổi).
+- **Gap gate (`AdGapGate`):** `inter_ad_gap_sec=30` (inter→inter), `open_ad_gap_sec=7` (open→open), `open_ad_inter_ad_gap_sec=7` (inter↔open); lưu `lastInterstitialShownAt`/`lastAppOpenShownAt` trong DataStore + mirror in-memory; skip `gap` khi chưa đủ; `FullScreenGate` đảm bảo 1 ad toàn màn hình một lúc (`busy`).
+- **Chống chuỗi ad:** click bất kỳ ad full-screen → app open kế tiếp skip `after_ad_click`; vừa xem rewarded → app open skip `after_rewarded`.
+- **Remote Config 30 key (8 key mới):** `interstitial_inapp_enabled`, `app_open_enabled`, `rewarded_enabled`, `inter_ad_gap_sec`, `open_ad_gap_sec`, `open_ad_inter_ad_gap_sec`, `admob_app_open_unit_id`, `admob_rewarded_unit_id`. Test IDs: app open `ca-app-pub-3940256099942544/9257395921`, rewarded `ca-app-pub-3940256099942544/5224354917`. `Ads debug` có toggle cho từng vị trí + `Use Remote Config values`.
+- **Class mới:** `ads/AdGapGate.kt`, `ads/FullScreenGate.kt`, `ads/AppOpenAdCoordinator.kt`, `ads/GmaAppOpenSource.kt`, `ads/InAppInterstitialCoordinator.kt` (`@InAppAdRouter`), `ads/RewardedAdCoordinator.kt`, `ads/GmaRewardedSource.kt`, `navigation/LaunchSplashScreen.kt`, `domain/repository/RewardSlotRepository.kt`, `data/repository/DataStoreRewardSlotRepository.kt`.
+- **Hạn chế:** chỉ kiểm chứng bằng AdMob test ads + dev fallback; chưa kiểm chứng Firebase thật, UMP form thật, fill Unity/mediation, xoay/process-death giữa lúc ad đang show, TalkBack/font 200% cho dialog/splash mới.

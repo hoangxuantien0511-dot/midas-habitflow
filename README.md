@@ -3,9 +3,9 @@
 HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi, được xây dựng cho bài test **MIDAS Studio Android Engineer Test**. Sản phẩm theo hướng "tiny wins, low-guilt" và sẵn sàng cho UA test qua TikTok Ads với monetization hybrid IAA + IAP (mock paywall).
 
 - **Package:** `com.midas.habitflow`
-- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng; đã cộng thêm **Playful bento editorial redesign** (nền off-white ấm, card pastel phẳng không viền/shadow, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen, tab bar tối giản) thay cho Neo-brutalist, **UI Polish Pass (Option A)**, **launcher icon thiết kế lại** (adaptive icon nhiều lớp), **Ads Giai đoạn A + B** (UMP consent gate, Remote Config cache, debug overrides — `docs/ADS_PLAN.md` §13–§14) và lần **chắt lọc placement theo hướng Mixora** (bỏ banner Home/Insights + native Insights; thay bằng **native collapsible `home_collapse`** với strip dưới bottom nav ở Home + thẻ lớn overlay — `docs/ADS_PLAN.md` §15). **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
+- **Trạng thái:** Phase 5 — Release & Submission: APK, README và product notes đã sẵn sàng; đã cộng thêm **Playful bento editorial redesign** (nền off-white ấm, card pastel phẳng không viền/shadow, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen, tab bar tối giản) thay cho Neo-brutalist, **UI Polish Pass (Option A)**, **launcher icon thiết kế lại** (adaptive icon nhiều lớp), **Ads Giai đoạn A + B** (UMP consent gate, Remote Config cache, debug overrides — `docs/ADS_PLAN.md` §13–§14), lần **chắt lọc placement theo hướng Mixora** (bỏ banner Home/Insights + native Insights; thay bằng **native collapsible `home_collapse`** với strip dưới bottom nav ở Home + thẻ lớn overlay — `docs/ADS_PLAN.md` §15) và **Ads Giai đoạn C** (app open, in-app interstitial, rewarded, gap gate 3 chiều, cờ RC theo từng vị trí, splash interstitial — `docs/ADS_PLAN.md` §16). **Chưa push GitHub và chưa gửi email nộp bài**, đang chờ Product Owner duyệt.
 - **Deadline nộp bài:** 12h00 ngày 26/12/2026.
-- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 20,026,895 bytes (~19.1 MiB), SHA-256 `bcf6fe347d0ce045b7224f70cac555a548bb24bfeec33cefaf808d94b7039d1c` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
+- **APK bản nộp:** [`dist/habitflow-debug.apk`](dist/habitflow-debug.apk) — 20,092,675 bytes (~19.2 MiB), SHA-256 `d68f07161f094e166f13793182f2e2ffa8c4b13585d1aa0cedc21f3b10e0fb1d` (lưu trong [`dist/habitflow-debug.apk.sha256`](dist/habitflow-debug.apk.sha256)).
 - **Product notes:** [`docs/PRODUCT_NOTES.md`](docs/PRODUCT_NOTES.md) — ý tưởng, tính năng, monetization, A/B testing & monitoring.
 
 ## Tính năng
@@ -19,8 +19,8 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 | Khác | Insights (completion 7 ngày, tổng check-in, top habit, biểu đồ bar animate, empty state có minh họa); Settings (plan, refresh remote config, reset onboarding, reset demo entitlement, debug status) |
 | Launcher icon | Adaptive icon nhiều lớp PNG (nền gradient pine → teal, đỉnh đồi mint, vòng cung mint 270°, dấu check trắng có bóng, chấm sun amber) + lớp `monochrome` vector cho themed icons; render lại bằng `java tools/icon/IconGen.java app/src/main/res` |
 | Paywall mock | `HabitFlow Pro` với hero bento Lilac + minh họa landscape phẳng + stamp `PRO`, Weekly `$4.99/week` và Annual `$29.99/year` (badge "Best value · Save 88%" tính động từ giá), gói đang chọn được highlight; placements `habit_limit`, `home_header`, `settings`, `soft_prompt`, `onboarding_offer`; "Simulate purchase" (mock, không dùng Play Billing), mô phỏng processing, cancel, restore; disclaimer "Demo only. No payment or subscription." |
-| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, UMP consent gate (`user-messaging-platform:4.0.0`), AdMob **test** IDs, interstitial khi cold launch (kể cả lần đầu: hiện sau khi hoàn tất onboarding; skip `premium`, `offline`, `not_resumed`, `frequency_cap`, `disabled`, `first_launch` nếu tắt flag), timeout 8000ms, router đa mạng (`admob`, `unity`); **native collapsible `home_collapse`** ở Home theo template `NativeCollapseAd` của Mixora: strip nằm **dưới bottom nav**, vào/quay lại Home mở thẻ lớn overlay (media 16:9, icon, badge "Ad", headline/body, CTA pill, nút thu nhỏ) → thu nhỏ trượt xuống thành strip cùng ad; không reload khi thu nhỏ; rời Home → destroy; landscape dùng strip; **không có ad** ở Insights/Settings/Habit detail |
-| Firebase | Remote Config bật/tắt ads/paywall/limit/experiment + Analytics event taxonomy; **dev fallback** tự động khi thiếu `google-services.json` |
+| Ads | GMA Next-Gen SDK 1.7.0 + Preloading API, UMP consent gate (`user-messaging-platform:4.0.0`), AdMob **test** IDs, **launch interstitial hiện trên splash** (chờ `LaunchSplashScreen` tới khi ad đóng/skip; kể cả lần đầu `interstitial_on_first_launch=true`), **app open** khi warm resume (TTL 4h, bỏ qua foreground đầu tiên), **in-app interstitial** sau khi đóng paywall không mua, **rewarded** opt-in trong dialog `Free slots full` (`Watch video · +1 slot`, tối đa 1 slot/ngày), **native collapsible `home_collapse`** ở Home (strip dưới bottom nav + thẻ lớn overlay, thu nhỏ không reload, rời Home destroy, landscape dùng strip); **gap gate 3 chiều** mặc định inter↔inter 30s, open↔open 7s, inter↔open 7s (DataStore + mirror in-memory), chặn chuỗi ad `after_ad_click`/`after_rewarded`, `FullScreenGate` 1 ad toàn màn hình/lúc; router đa mạng (`admob`, `unity`), timeout 8000ms; **không có ad** ở Insights/Settings/Habit detail |
+| Firebase | Remote Config 30 key bật/tắt **từng vị trí** (launch, in-app, app open, rewarded, native Home, ads tổng) + gap/paywall/limit/experiment + Analytics event taxonomy (`ad_paid`, `ad_reward_earned`, `reward_granted`, …); **dev fallback** tự động khi thiếu `google-services.json` |
 
 ## Kiến trúc & công nghệ
 
@@ -30,9 +30,9 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
   - `core/` — design system (theme light/dark), time provider (broadcast đổi timezone/midnight ticker)
   - `domain/` — model, repository interfaces, use case, `StreakCalculator` + `TravelReconciler` (pure Kotlin)
   - `data/` — Room (`habitflow.db`), DataStore (preferences, paywall), Firebase adapters (Remote Config, Analytics), dev fallbacks
-  - `ads/` — `AdsInitializer`/`AdConsent` (UMP), `LaunchAdCoordinator`, `AdNetworkRouter`, `GmaInterstitialSource`, `UnityInterstitialSource`, `HomeCollapseAdViewModel`/`GmaNativeSource`/`NativeAdPolicy`, `HomeCollapseAdSlot` (thẻ lớn + strip), `AdWaterfall`, `AdUnitCatalog`, `RemoteConfigCache`/`DebugAdOverrides`
+  - `ads/` — `AdsInitializer`/`AdConsent` (UMP), `LaunchAdCoordinator`, `AdNetworkRouter`, `GmaInterstitialSource`, `UnityInterstitialSource`, `AdGapGate`, `FullScreenGate`, `AppOpenAdCoordinator`/`GmaAppOpenSource`, `InAppInterstitialCoordinator`, `RewardedAdCoordinator`/`GmaRewardedSource`, `HomeCollapseAdViewModel`/`GmaNativeSource`/`NativeAdPolicy`, `HomeCollapseAdSlot` (thẻ lớn + strip), `AdWaterfall`, `AdUnitCatalog`, `RemoteConfigCache`/`DebugAdOverrides`
   - `feature/` — onboarding, home, habit detail, insights, settings, paywall (mỗi feature có ViewModel + UI state `StateFlow`/`stateIn(WhileSubscribed(5000))`)
-  - `navigation/` — `HabitFlowRoot` (Compose Navigation, bottom nav Today/Insights/Settings)
+  - `navigation/` — `HabitFlowRoot` (Compose Navigation, bottom nav Today/Insights/Settings, `LaunchSplashScreen` gate cho launch ad)
 - Một Activity duy nhất (`MainActivity`); `HabitFlowApp` khởi tạo MobileAds trên background thread.
 
 ### Timezone-aware streak (điểm khác biệt cốt lõi)
@@ -48,8 +48,9 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 - Event taxonomy + KPIs: [`docs/ANALYTICS.md`](docs/ANALYTICS.md); kế hoạch A/B test: [`docs/AB_TESTING.md`](docs/AB_TESTING.md).
 - **Không có `google-services.json` trong repo.** Khi thiếu file này, app chạy bằng local/default flags + analytics logger nội bộ (dev fallback) và Settings hiển thị "Dev fallback (local flags)". Khi đặt `app/google-services.json` (đã gitignore), plugin Google Services bật và app dùng Firebase Remote Config/Analytics thật. Không âm thầm giả lập Firebase.
 - **UMP consent (Giai đoạn A, 2026-12-23):** `user-messaging-platform:4.0.0` là cổng bắt buộc cho mọi ad request; `AdsInitializer` xử lý `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → init GMA (thread nền) → ALLOWED khi `canRequestAds()`; Settings có hàng `Privacy options` khi UMP yêu cầu; debug build có `Ads debug` (override flags trên máy) và `-PumpDebugEea=true` để test form EEA (không dùng cho bản nộp).
-- **Home collapse ad (2026-12-23 — chắt lọc theo hướng Mixora):** chỉ còn 2 placement: interstitial cold launch + native collapsible ở Home. Strip nằm trong `Scaffold.bottomBar` **dưới bottom nav** (chỉ ở tab Today) nên bottom nav dịch lên nhường chỗ; khi vào Home lần đầu, thẻ lớn overlay (bám đáy, rộng tối đa 620dp) mở theo đúng template `NativeCollapseAd` của Mixora — media 16:9, icon, badge "Ad" vàng, headline/body, CTA pill lilac, nút chevron thu nhỏ — bấm thu nhỏ trượt xuống thành strip cùng ad (không reload). Rời Home → destroy ad; quay lại → load mới (waterfall `admob_native_unit_ids`, trống → test native ID; `native_home_enabled=true`, `native_home_reload_gap_sec=0`, `ad_load_timeout_ms=5000`). Landscape: thẻ lớn bị bỏ qua, strip hiển thị dạng thu nhỏ để không tràn màn hình; xoay dọc lại mở thẻ lớn với cùng ad. **Không có ad ở Insights, Settings, Habit detail, Onboarding, Create dialog, Paywall.** Banner Home/Insights và native Insights của Giai đoạn A/B đã bị xoá.
-- **AdMob test IDs** (công khai, không phải secret): app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, native `ca-app-pub-3940256099942544/2247696110`. Unity Ads chỉ được cấu hình khi truyền `unity_game_id`/`unity_interstitial_placement_id` (Gradle property hoặc Remote Config), mặc định trống → bỏ qua an toàn.
+- **Home collapse ad (2026-12-23 — chắt lọc theo hướng Mixora):** strip nằm trong `Scaffold.bottomBar` **dưới bottom nav** (chỉ ở tab Today) nên bottom nav dịch lên nhường chỗ; khi vào Home, thẻ lớn overlay (bám đáy, rộng tối đa 620dp) mở theo template `NativeCollapseAd` của Mixora — media 16:9, icon, badge "Ad" vàng, headline/body, CTA pill lilac, nút chevron thu nhỏ — bấm thu nhỏ trượt xuống thành strip cùng ad (không reload). Rời Home → destroy ad; quay lại → load mới (waterfall `admob_native_unit_ids`, trống → test native ID; `native_home_enabled=true`, `native_home_reload_gap_sec=0`, `ad_load_timeout_ms=5000`). Landscape: thẻ lớn bị bỏ qua, strip hiển thị dạng thu nhỏ; xoay dọc lại mở thẻ lớn với cùng ad. Banner Home/Insights và native Insights của Giai đoạn A/B đã bị xoá.
+- **Ads Giai đoạn C (2026-12-24 — học từ Mixora + đối thủ):** 5 vị trí, mỗi vị trí có cờ RC riêng: `launch` (interstitial trên splash), `in_app` (đóng paywall không mua), `app_open` (warm resume), `extra_habit_slot` (rewarded opt-in khi hết free slot), `home_collapse` (native Home). Gap 3 chiều: `inter_ad_gap_sec=30`, `open_ad_gap_sec=7`, `open_ad_inter_ad_gap_sec=7`; `after_ad_click`/`after_rewarded` chặn chuỗi app open; `FullScreenGate` chặn 2 ad toàn màn hình cùng lúc. Rewarded cấp tối đa **1 bonus habit slot/ngày** (DataStore theo `localDate`). `LaunchSplashScreen` giữ splash tới khi `LaunchAdCoordinator.launchGateDone` nên interstitial thấy rõ khi mở app. `Ads debug` trong Settings (debug only) có toggle cho từng vị trí. Chi tiết + nguồn nghiên cứu đối thủ: `docs/ADS_PLAN.md` §16.
+- **AdMob test IDs** (công khai, không phải secret): app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, native `ca-app-pub-3940256099942544/2247696110`, app open `ca-app-pub-3940256099942544/9257395921`, rewarded `ca-app-pub-3940256099942544/5224354917`. Unity Ads chỉ được cấu hình khi truyền `unity_game_id`/`unity_interstitial_placement_id` (Gradle property hoặc Remote Config), mặc định trống → bỏ qua an toàn.
 
 ## Build & test
 
@@ -62,9 +63,9 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 
 ./gradlew assembleDebug              # APK debug → app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest          # 164 unit tests
+./gradlew testDebugUnitTest          # 209 unit tests
 ./gradlew lintDebug                  # 0 error, 32 warning
-./gradlew connectedDebugAndroidTest  # 9 instrumented tests, cần emulator/device (Pixel_4 / emulator-5554)
+./gradlew connectedDebugAndroidTest  # 11 instrumented tests, cần emulator/device (Pixel_4 / emulator-5554)
 ./gradlew assembleDebug -PumpDebugEea=true  # (tùy chọn, debug-only) bật ConsentDebugSettings EEA để thấy form UMP; không dùng cho bản nộp
 ```
 
@@ -72,14 +73,15 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 - `connectedDebugAndroidTest` sẽ cài bản test và gỡ app sau khi chạy; cài lại bản nộp bằng `adb install -r dist/habitflow-debug.apk`.
 - Script tiện ích kiểm tra thủ công trên emulator: `adb shell cmd alarm set-timezone Pacific/Kiritimati`, `adb shell cmd connectivity airplane-mode enable`, `adb shell cmd uimode night yes`, `adb shell settings put system font_scale 2.0`.
 
-### Kết quả kiểm chứng (2026-12-23, build sạch từ `clean` trên cây code cuối)
+### Kết quả kiểm chứng (2026-12-24, build sạch từ `clean` trên cây code cuối)
 
 | Kiểm tra | Kết quả |
 |---|---|
-| `./gradlew testDebugUnitTest` | **164 pass, 0 failed** (127 cũ + `AdWaterfallTest` 6, `RemoteConfigCacheTest` 4, `DebugOverriddenFeatureFlagRepositoryTest` 3, `LaunchAdCoordinatorTest` +3, `SettingsViewModelTest` +2, `RemoteConfigFlagsTest` 22 key, `NativeAdPolicyTest` 5, `HomeCollapseAdViewModelTest` 14) |
-| `./gradlew connectedDebugAndroidTest` | **9 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 3, Compose UI flow chính 1) |
+| `./gradlew testDebugUnitTest` | **209 pass, 0 failed** (164 cũ + `AdGapGateTest` 6, `AppOpenAdCoordinatorTest` 10, `InAppInterstitialCoordinatorTest`, `RewardedAdCoordinatorTest` 6, `HomeViewModelTest` +6, `RemoteConfigFlagsTest` 30 key, `DebugOverriddenFeatureFlagRepositoryTest`, `LaunchAdCoordinatorTest`, `CreateHabitUseCaseTest`, `SettingsViewModelTest`, `DataStoreUserPreferencesRepositoryTest`) |
+| `./gradlew connectedDebugAndroidTest` | **11 pass, 0 failed** trên Pixel_4 API 37 (Room 5, DataStore 5, Compose UI flow chính 1) |
 | `./gradlew lintDebug` | **0 error, 32 warning** (29 gợi ý version, `UnusedResources` cho `remote_config_defaults.xml`, `DataExtractionRules`, `ObsoleteSdkInt` cho `mipmap-anydpi-v26` do minSdk 26) |
-| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,026,895 bytes; SHA-256 `bcf6fe347d0ce045b7224f70cac555a548bb24bfeec33cefaf808d94b7039d1c` (`sha256sum -c` OK) |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,092,675 bytes; SHA-256 `d68f07161f094e166f13793182f2e2ffa8c4b13585d1aa0cedc21f3b10e0fb1d` (`sha256sum -c` OK) |
+| Ads Giai đoạn C — app open, in-app interstitial, rewarded, gap, cờ theo vị trí, splash (manual, 2026-12-24) | Fresh data → cold start: launch interstitial hiện **trên splash** (`ad_loaded` ~2.1–3.1s) → đóng → `ad_skipped app_open gap`; onboarding Skip → Home + native `home_collapse`; tạo 3 habit → habit 4 mở `Free slots full` → `Watch video · +1 slot` → AdMob test rewarded → `ad_reward_earned` + `reward_granted` → habit 4 được tạo → `ad_skipped app_open after_rewarded`; background 9s → resume hiện app open test ad → đóng → `gap` + reload 1302ms; đóng paywall không mua → in-app interstitial → đóng → `gap`; gap open→inter 7s, inter→open 7s, inter→inter 30s (`not_ready` → preload 1351ms → `gap`); Settings 6 toggle theo vị trí; tắt `App open ad` → `disabled`, bật lại → `ad_impression app_open`; airplane → `offline`. Chi tiết `docs/PROGRESS.md` §24 |
 | Home collapse ad — hướng Mixora (manual, 2026-12-23) | Fresh data → onboarding → Skip → interstitial → thẻ native lớn overlay (validator AdMob test "No implementation issues found") → `Minimize ad` → trượt xuống strip dưới bottom nav (Today/Insights/Settings dịch lên) → Insights không có ad → quay lại Home load thẻ lớn mới → `Ads debug` (2 toggle + `Use Remote Config values`), tắt `Native on Home` → `ad_skipped disabled` + ẩn strip, Pro → ẩn ad → xoay ngang hiện strip cùng ad, xoay dọc lại mở thẻ lớn không reload → dark mode reload OK; cài `dist/habitflow-debug.apk`: cold launch 3049ms, interstitial, thẻ lớn Home → thu nhỏ strip dưới nav. Chi tiết `docs/PROGRESS.md` §23 |
 | Ads Giai đoạn B — Native Insights (manual, 2026-12-23) | Insights load `insights_native` (1 request, không tốn request banner trước đó) → card native hiện + validator AdMob test "No implementation issues found" → `ad_loaded` → `ad_impression` → `ad_paid`; tắt `Native on Insights` → `ad_skipped disabled` + fallback `insights_banner`; bật lại → native thay banner; Pro → ẩn toàn bộ; xoay ngang reload OK; dark mode CTA tương phản đúng; bấm CTA → `ad_clicked`; rời màn dừng load, vào lại giữ ad cũ (TTL 30 phút). Chi tiết `docs/PROGRESS.md` §22 |
 | Ads Giai đoạn A (manual, 2026-12-23) | Dev fallback: UMP consent log → launch interstitial (load 1947/1263ms) → Home banner `ad_loaded` 1007/890/1065ms + `ad_impression` + `ad_paid` → Insights banner 772ms; `Ads debug` tắt banner Home → `ad_skipped home_banner disabled`; Pro → `ad_skipped … premium`; airplane → `offline`; xoay ngang reload 915ms; EEA build (`-PumpDebugEea=true`) form consent + Settings `Privacy options` → form → banner load |
@@ -96,9 +98,11 @@ export ANDROID_HOME="/c/Users/tienh/AppData/Local/Android/Sdk"
 2. `New habit` → nhập tên → chọn icon/màu (hoặc để hệ thống gợi ý theo tên) → `Create habit` → toggle check-in trên Home (confetti + check bounce) → streak hiển thị; toggle lại để undo.
 3. Tạo tới habit thứ 4 khi đang Free → mock paywall `HabitFlow Pro` mở với placement `habit_limit`.
 4. `Simulate purchase` → `Pro demo`; mở habit detail để đổi icon & màu, rename/archive/delete; xem Insights và Settings.
-5. Cold launch (force-stop rồi mở lại) khi online + Free → AdMob test interstitial hiện sau khi load; đóng ad → vào Home. Ở lần mở đầu tiên sau cài, ad cũng hiện ngay sau khi hoàn tất onboarding.
-6. Settings → `Reset demo entitlement` để quay lại Free; `Refresh remote config` để xem trạng thái dev fallback.
-7. (Tùy chọn) đổi timezone thiết bị sang `Pacific/Kiritimati` rồi quay lại → "Today" và streak cập nhật theo timezone mới.
+5. Cold launch (force-stop rồi mở lại) khi online + Free → splash → AdMob test interstitial hiện sau khi load; đóng ad → vào Home. Ở lần mở đầu tiên sau cài, ad cũng hiện ngay trên splash.
+6. Tạo habit thứ 4 khi Free → dialog `Free slots full` → `Watch video · +1 slot` → AdMob test rewarded → `Reward granted` → habit được tạo (1 slot/ngày).
+7. Đóng paywall không mua (từ `Try Pro`) → in-app interstitial; đưa app ra background ~10s rồi mở lại → app open test ad (nếu đủ gap); `Ads debug` trong Settings để tắt/bật từng vị trí.
+8. Settings → `Reset demo entitlement` để quay lại Free; `Refresh remote config` để xem trạng thái dev fallback.
+9. (Tùy chọn) đổi timezone thiết bị sang `Pacific/Kiritimati` rồi quay lại → "Today" và streak cập nhật theo timezone mới.
 
 ## Cấu trúc repo
 
@@ -133,7 +137,7 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Kiến trúc, package, schema, quyết định kỹ thuật |
 | [docs/TIMEZONE_STRATEGY.md](docs/TIMEZONE_STRATEGY.md) | Thuật toán streak theo timezone và test cases |
 | [docs/MONETIZATION.md](docs/MONETIZATION.md) | Mock paywall, ads placement, GMA Next-Gen, UMP consent, Home collapse ad, multi-network |
-| [docs/ADS_PLAN.md](docs/ADS_PLAN.md) | Kế hoạch & kết quả ads theo giai đoạn (UMP → load ads → Remote Config), Giai đoạn A + B DONE, §15 chắt lọc placement theo hướng Mixora |
+| [docs/ADS_PLAN.md](docs/ADS_PLAN.md) | Kế hoạch & kết quả ads theo giai đoạn (UMP → load ads → Remote Config), Giai đoạn A + B + C DONE, §15 Home collapse, §16 Giai đoạn C + nghiên cứu đối thủ |
 | [docs/ANALYTICS.md](docs/ANALYTICS.md) | Analytics event taxonomy, Remote Config catalog |
 | [docs/AB_TESTING.md](docs/AB_TESTING.md) | Kế hoạch A/B test và KPI |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test pyramid, matrix, exit criteria |
@@ -144,7 +148,8 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 
 - **Firebase thật** (Remote Config fetch/activate + Analytics trên Firebase Console/GA4) chưa chạy vì repo không có `google-services.json`; app dùng dev fallback với local/default flags. Last-known-good cache (`RemoteConfigCache`) và debug override (`DebugAdOverrides`) đã có unit test nhưng chưa chạy với Firebase fetch thật.
 - **UMP consent thật** (AdMob account + Privacy & messaging form) chưa kiểm chứng; form chỉ thấy qua `ConsentDebugSettings` EEA khi build debug với `-PumpDebugEea=true` (không dùng cho bản nộp). Ở testing phase của UMP, chọn "Do not consent" vẫn có thể trả `canRequestAds()=true` — app vẫn gate đúng theo `canRequestAds()`; xem `docs/MONETIZATION.md` §5.
-- **Home collapse ad** đã chạy với AdMob **test native ad** trên emulator (có validator "No implementation issues found"); **ad native thật không có validator**. Luồng fail/disabled → ẩn strip có unit test; airplane-specific cho native Home, font 200%/TalkBack cho thẻ ad mới, tablet (thẻ lớn `widthIn(max=620.dp)`) chưa kiểm tra. **App Open / in-app interstitial / rewarded (Giai đoạn C)** chưa làm. Chi tiết: `docs/ADS_PLAN.md` §15.
+- **Home collapse ad** đã chạy với AdMob **test native ad** trên emulator (có validator "No implementation issues found"); **ad native thật không có validator**. Luồng fail/disabled → ẩn strip có unit test; airplane-specific cho native Home, font 200%/TalkBack cho thẻ ad mới, tablet (thẻ lớn `widthIn(max=620.dp)`) chưa kiểm tra.
+- **Ads Giai đoạn C** (app open, in-app interstitial, rewarded, gap gate, splash) đã chạy với AdMob **test ads** + dev fallback trên emulator; chưa kiểm chứng ad production, xoay màn hình/process death đúng lúc ad đang load/show, font 200%/TalkBack cho splash và dialog `Free slots full`, nhánh mua xong không show in-app interstitial (code-verified). Chi tiết: `docs/ADS_PLAN.md` §16.5.
 - **Unity Ads fill thật** và mediation đa mạng ngoài Google chưa kiểm chứng (cần game ID/tài khoản/mediation group thật); router + direct Unity source đã có unit test.
 - **Kịch bản skipped-day bridge** (mất hẳn 1 ngày do bay về phía đông) không tái hiện thủ công được trên emulator Play Store (không đổi được clock) — đã chứng minh bằng unit test TZ-08/09/12/17 + Room integration test TZ-06..08.
 - **TalkBack** phát âm thực tế và đo contrast bằng công cụ chưa kiểm chứng (đã kiểm tra touch target ≥48dp, content-desc, ảnh light/dark).
@@ -165,6 +170,8 @@ gradle/, gradlew, gradlew.bat    # Gradle wrapper
 - GMA Next-Gen preloading: https://developers.google.com/admob/android/next-gen/ad-preloading
 - GMA Next-Gen interstitial: https://developers.google.com/admob/android/next-gen/interstitial
 - GMA Next-Gen test ads: https://developers.google.com/admob/android/next-gen/test-ads
+- GMA Next-Gen app open: https://developers.google.com/admob/android/next-gen/app-open (kiểm tra 2026-12-24)
+- GMA Next-Gen rewarded: https://developers.google.com/admob/android/next-gen/rewarded (kiểm tra 2026-12-24)
 - GMA Next-Gen mediation: https://developers.google.com/admob/android/next-gen/mediation
 - GMA privacy & consent (UMP) — Android: https://developers.google.com/admob/android/privacy
 - Firebase Remote Config (Android): https://firebase.google.com/docs/remote-config/android/get-started
