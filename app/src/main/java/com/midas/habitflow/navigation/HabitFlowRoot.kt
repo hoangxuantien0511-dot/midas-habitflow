@@ -183,9 +183,7 @@ private fun MainScaffold(
                                 }
                             }
                         }
-                        if (currentRoute == ROUTE_HOME) {
-                            HomeCollapseAdStrip(viewModel = homeAdViewModel)
-                        }
+                        HomeCollapseAdStrip(viewModel = homeAdViewModel)
                     }
                 }
             },

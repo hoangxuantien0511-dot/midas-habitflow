@@ -36,6 +36,8 @@ private data class CollapseSnapshot(
 /**
  * Native collapsible on Home: opens large over the bottom of the screen, collapses into the strip
  * docked below the bottom navigation. Mirrors Mixora's NativeCollapseAd, driven by Compose state.
+ * The strip is hosted by the tab scaffold, so switching tabs keeps the same ad alive; only leaving
+ * the tabbed scaffold or backgrounding the app tears it down.
  */
 @HiltViewModel
 class HomeCollapseAdViewModel @Inject constructor(

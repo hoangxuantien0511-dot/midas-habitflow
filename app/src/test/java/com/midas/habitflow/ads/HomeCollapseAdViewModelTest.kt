@@ -133,6 +133,20 @@ class HomeCollapseAdViewModelTest {
     }
 
     @Test
+    fun `staying visible across tab switches keeps the same ad without reloading`() = runTest(dispatcherRule.testDispatcher) {
+        val h = createHarness()
+        h.viewModel.onHomeVisible()
+        val firstAd = (h.viewModel.state.value as HomeCollapseAdState.Large).ad
+        h.viewModel.collapse()
+
+        h.viewModel.onHomeVisible()
+
+        val small = h.viewModel.state.value as HomeCollapseAdState.Small
+        assertSame(firstAd, small.ad)
+        assertEquals(1, h.source.calls.size)
+    }
+
+    @Test
     fun `leaving home destroys the ad and returning loads a fresh one`() = runTest(dispatcherRule.testDispatcher) {
         var destroyed = false
         val source = FakeNativeSource { _, _ -> Result.success(fakeAd { destroyed = true }) }

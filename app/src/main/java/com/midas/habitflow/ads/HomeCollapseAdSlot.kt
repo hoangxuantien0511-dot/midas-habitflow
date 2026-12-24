@@ -92,8 +92,9 @@ private const val CLOSE_SLIDE_MS = 300
 private const val SHIMMER_MS = 1_200
 
 /**
- * Strip docked below the Home bottom navigation: shows the loading skeleton while the ad loads or
- * sits large over the screen, then the collapsed strip once the user closes the large card.
+ * Strip docked below the bottom navigation on all top-level tabs (Today, Insights, Settings): shows
+ * the loading skeleton while the ad loads or sits large over the screen, then the collapsed strip
+ * once the user closes the large card. Stays composed across tab switches so the same ad is kept.
  */
 @Composable
 fun HomeCollapseAdStrip(
