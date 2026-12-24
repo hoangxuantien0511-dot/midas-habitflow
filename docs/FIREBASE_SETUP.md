@@ -5,9 +5,13 @@ Tài liệu này trả lời 2 câu hỏi:
 1. Trên **Firebase Console** cần tạo/thêm những gì để HabitFlow dùng Firebase Remote Config + Analytics thật?
 2. App nhận và dùng `google-services.json` như thế nào, và kiểm chứng thực tế ra sao?
 
-> **Trạng thái kiểm tra ngày 2026-12-24:** repo **chưa** có Firebase project thật, **chưa** chạy thử với Firebase thật. Ở máy local hiện có file `app/google-services.json` là **placeholder giả** (`project_id: habitflow-placeholder`, `project_number: 123456789012`, `mobilesdk_app_id: 1:123456789012:android:0123456789abcdef012345`, API key `AIzaSyPLACEHOLDER…`) — **không dùng file này** và phải xoá/thay bằng file thật trước khi build. APK `dist/habitflow-debug.apk` hiện tại được build lúc 14:29, trước khi placeholder xuất hiện (15:06), nên không chứa config giả và đang chạy dev fallback.
+> **Trạng thái kiểm tra ngày 2026-12-24 (cập nhật sau khi PO cấu hình Firebase):** PO đã tạo Firebase project **`habitflow-4c968`** (bật Google Analytics), thêm Android app package `com.midas.habitflow`, đặt **`app/google-services.json` thật** vào máy local (đã gitignore, **không commit**) và publish Remote Config **30 tham số** từ `tools/firebase/remote_config_template.json`.
 >
-> Môi trường hiện tại không có `firebase`/`gcloud` CLI và không có credential Google, nên không thể tự tạo project/upload config thay PO; các bước dưới đây làm trên Firebase Console (mất khoảng 5–10 phút).
+> **Đã kiểm chứng thật (2026-12-24)** trên Pixel_4 API 37: build sạch **BUILD SUCCESSFUL** (227 unit pass, 13 connected pass, lint 0 error/33 warning); `processDebugGoogleServices` sinh resource có `google_app_id`/`project_id`/`google_api_key`; cold launch log `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` + `FA: App measurement initialized, version: 199009` + DataStore `FirebaseHeartBeat…preferences_pb`; APK nộp `dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`. Chi tiết: `docs/PROGRESS.md` §28.
+>
+> **Còn thiếu phía Firebase Console:** cấp role **Firebase Viewer** cho email evaluator (chưa có email). **Chưa kiểm chứng:** xem event trên Console DebugView, đổi 1 flag trên Console rồi Refresh để thấy giá trị mới áp dụng (đã verify Settings `Firebase: Configured`, Refresh → snackbar `Remote config refreshed from Firebase.`, log `updated=false, source=firebase`), airplane-mode fetch-fail với project thật. File `app/google-services.json` thật chỉ tồn tại local, không được commit.
+>
+> Môi trường hiện tại không có `firebase`/`gcloud` CLI và không có credential Google, nên không thể tự thay đổi Firebase Console; các thao tác Console do PO thực hiện.
 
 ## 1. Checklist trên Firebase Console
 
@@ -63,7 +67,7 @@ buildConfigField 'boolean', 'FIREBASE_ENABLED', "${file('google-services.json').
 
 Khi có `app/google-services.json`:
 
-1. Plugin `com.google.gms.google-services:4.6.0` đọc file và sinh resource (`values.xml` chứa `google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`) tại `app/build/generated/res/google-services/<variant>/values/values.xml`.
+1. Plugin `com.google.gms.google-services:4.6.0` đọc file và sinh resource (`values.xml` chứa `google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`) tại `app/build/generated/res/processDebugGoogleServices/values/values.xml` (đường dẫn thực tế với AGP 8.13.2; tên task có thể khác giữa các variant/AGP).
 2. `BuildConfig.FIREBASE_ENABLED` chuyển thành `true`.
 3. Thư viện `firebase-common` (kéo theo từ BoM `34.5.0`) khai báo `FirebaseInitProvider`, tự khởi tạo default `FirebaseApp` từ resource trước khi `Application.onCreate()` chạy.
 
@@ -130,22 +134,22 @@ adb shell setprop debug.firebase.analytics.app com.midas.habitflow
 adb shell setprop debug.firebase.analytics.app .none.
 ```
 
-Checklist kiểm chứng tối thiểu:
+Checklist kiểm chứng tối thiểu (cập nhật 2026-12-24):
 
-- [ ] `./gradlew assembleDebug` thành công; `app/build/generated/res/google-services/debug/values/values.xml` tồn tại và có `google_app_id` thật (không in giá trị ra log).
-- [ ] Mở app → logcat có `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` (hoặc `updated=false` nếu không có thay đổi mới; `success=true` mới là điều cần xác nhận).
-- [ ] Settings hiện `Firebase: Configured`; bấm **Refresh remote config** → snackbar `Remote config refreshed from Firebase.`
+- [x] `./gradlew assembleDebug` thành công; `app/build/generated/res/processDebugGoogleServices/values/values.xml` tồn tại và có `google_app_id` thật (không in giá trị ra log).
+- [x] Mở app → logcat có `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` (lần đầu sau khi publish template; các lần sau `updated=false` cũng chấp nhận, `success=true` mới là điều cần xác nhận).
+- [x] Analytics SDK khởi tạo: log `FA: App measurement initialized, version: 199009`; DataStore có `FirebaseHeartBeat…preferences_pb`; ads/consent vẫn chạy cùng phiên (`ad_impression interstitial launch`).
+- [x] Settings hiện `Firebase: Configured`; bấm **Refresh remote config** → snackbar `Remote config refreshed from Firebase.` — 2026-12-24 (log `remote_config_fetched success=true, updated=false, source=firebase`).
 - [ ] Đổi 1 flag trên Console (ví dụ `free_habit_limit`: `3` → `1`), Publish; trong app bấm **Refresh remote config** rồi tạo habit thứ 2 ở tài khoản Free → phải mở paywall `habit_limit` (chứng minh giá trị thật từ Firebase đã được áp dụng). Đổi lại `3` sau khi test.
-- [ ] Bật DebugView, thao tác onboarding/check-in/paywall → thấy các event `app_open`, `onboarding_*`, `habit_checked_in`, `paywall_viewed`, `ad_*` (tùy luồng) trong DebugView. Analytics dạng báo cáo chuẩn (Realtime/Events) có thể cần vài phút đến 24h mới tổng hợp.
+- [ ] Bật DebugView (`adb shell setprop debug.firebase.analytics.app com.midas.habitflow`), thao tác onboarding/check-in/paywall → thấy các event `app_open`, `onboarding_*`, `habit_checked_in`, `paywall_viewed`, `ad_*` (tùy luồng) trong Console → Analytics → DebugView. Analytics dạng báo cáo chuẩn (Realtime/Events) có thể cần vài phút đến 24h mới tổng hợp.
 - [ ] Tắt mạng (airplane mode) rồi mở app → log `remote_config_fetched success=false` (hoặc `remote_config_fetch_failed`) và app vẫn dùng defaults/cache, không crash.
-- [ ] Kiểm tra đã cấp quyền **Firebase Viewer** cho email evaluator và email này nhận được lời mời/thấy project trong Firebase Console.
+- [ ] Kiểm tra đã cấp quyền **Firebase Viewer** cho email evaluator và email này nhận được lời mời/thấy project `habitflow-4c968` trong Firebase Console.
 
 ### 3.1 Sau khi kiểm chứng thành công
 
-- Rebuild APK bản nộp có Firebase thật (nếu muốn bản nộp kèm Firebase hoạt động với project của bạn): `./gradlew assembleDebug` → copy sang `dist/habitflow-debug.apk` + cập nhật `.sha256`; ghi lại project ID (không ghi API key) và ngày kiểm chứng vào `docs/PROGRESS.md`, README và `docs/SUBMISSION.md`.
+- **Đã hoàn tất (2026-12-24):** rebuild APK bản nộp có Firebase thật (`dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`); đã ghi project ID `habitflow-4c968` và ngày kiểm chứng vào `docs/PROGRESS.md` §28, README và `docs/SUBMISSION.md`.
 - **Không commit `app/google-services.json`.** APK có Firebase sẽ chứa `google-services.json` đã compile (API key client là công khai theo thiết kế của Firebase, nhưng vẫn tuân thủ quy tắc repo: không commit file gốc/không dán key vào tài liệu).
-- Nếu PO quyết định nộp bản dev fallback (không kèm config Firebase): ghi rõ trong email nộp bài và README là app dùng local/default flags + logcat analytics, và nêu hướng dẫn thay `app/google-services.json` để bật Firebase thật.
-- Ghi chú giới hạn: nếu còn dùng build debug, fetch interval 60s; khi build release cần ký release + interval 3600s (hiện repo chỉ có debug APK).
+- Ghi chú giới hạn: hiện chỉ build debug (fetch interval 60s); khi build release cần ký release + interval 3600s và kiểm chứng lại.
 
 ## 4. Xử lý sự cố thường gặp
 

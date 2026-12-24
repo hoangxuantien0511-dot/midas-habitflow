@@ -1,19 +1,19 @@
 # Progress — HabitFlow
 
-Cập nhật lần cuối: 2026-12-23 (Phase 1) · Người cập nhật: Lead Orchestrator (Qoder)
+Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày) · Người cập nhật: Lead Orchestrator (Qoder)
 
 ## 1. Trạng thái tổng quan
 
 | Phase | Trạng thái | Ghi chú |
 |---|---|---|
 | Phase 0 — Initialization | **DONE — PO đã duyệt** | Đã tạo tài liệu, AI workflow/skills, kiểm tra môi trường, commit docs; xem §2–§4 |
-| Phase 1 — Foundation & Domain | **DONE — chờ PO phê duyệt** | Build/test/lint xanh; 55 unit test + 6 androidTest pass; APK debug + smoke launch trên emulator; xem §9–§14 |
-| Phase 2 — Core UX | NOT_STARTED | Chờ PO duyệt Phase 1 |
-| Phase 3 — Monetization & Firebase | NOT_STARTED | Blocker: Firebase config, ad accounts (một phần) |
-| Phase 4 — QA & Hardening | NOT_STARTED | |
-| Phase 5 — Release & Submission | NOT_STARTED | Chờ PO duyệt push/nộp |
+| Phase 1 — Foundation & Domain | **DONE — PO đã duyệt** | Domain model, streak engine timezone-safe, unit tests; xem §9–§14 |
+| Phase 2 — Core UX | **DONE — PO đã duyệt** | Onboarding, Home, create/edit/archive, check-in, habit detail, Insights, Settings, mock paywall UI; xem §12 |
+| Phase 3 — Monetization & Firebase | **DONE — PO đã duyệt** | GMA Next-Gen Preloading interstitial, multi-network router, mock paywall, Remote Config + Analytics + dev fallback; **Firebase thật kiểm chứng 2026-12-24** (§28) |
+| Phase 4 — QA & Hardening | **DONE — PO đã duyệt** | Unit/UI/manual matrix, timezone/offline/dark/font 200%/accessibility; xem §14 |
+| Phase 5 — Release & Submission | **Local DONE — chờ PO duyệt P5.4** | APK + checksum + README + product notes + secret scan xong; Firebase thật đã verify; **chưa push GitHub, chưa cấp Firebase Viewer cho evaluator, chưa gửi email** |
 
-**Gate hiện tại:** chờ Product Owner phê duyệt báo cáo Phase 1 trước khi bắt đầu Phase 2. Phase 2 có thể gộp gate với Phase 3 nếu PO đồng ý (theo `IMPLEMENTATION_PLAN.md`).
+**Gate hiện tại:** chờ Product Owner phê duyệt P5.4 (push GitHub, cấp quyền Firebase Viewer cho email evaluator, gửi email nộp bài) và cung cấp thông tin còn thiếu trong `docs/SUBMISSION.md` §1. Deadline nộp: **12h00 ngày 26/12/2026**.
 
 ## 2. Kết quả kiểm tra môi trường (2026-12-23, thực tế đã chạy)
 
@@ -879,3 +879,37 @@ PO yêu cầu: "làm reminder đi" sau khi so sánh core app với app mẫu (Ha
 - Chưa kiểm chứng thông báo với Firebase/UMP thật (vẫn dev fallback), TalkBack cho thẻ reminder/TimePicker, xoay màn hình khi dialog TimePicker mở.
 - Các kiểm chứng manual mới (từ chối quyền, streak > 0, reboot) chạy trên `dist/habitflow-debug.apk` cài mới (`adb uninstall` + `adb install`), ads tắt bằng debug hook `EXTRA_DISABLE_ADS`; các mục manual trước (bật/đổi giờ, Settings, tiếng Việt, archive, kill process, đổi timezone) chạy trên bản debug build cùng source trước lần clean cuối.
 - P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+
+## 28. Firebase thật — Remote Config + Analytics (2026-12-24)
+
+PO tạo Firebase project `habitflow-4c968` (bật Google Analytics), thêm Android app package `com.midas.habitflow`, tải `google-services.json` thật vào `app/google-services.json` (đã gitignore, **không commit**), và publish Remote Config 30 tham số từ `tools/firebase/remote_config_template.json`.
+
+### 28.1 Đã làm
+
+- Thay `app/google-services.json` placeholder giả bằng file thật của project `habitflow-4c968` (local, không track; không in key ra log/tài liệu). Kiểm tra cấu trúc: `project_id=habitflow-4c968`, package `com.midas.habitflow`, đủ `project_info`/`client`/`api_key` thật (không phải placeholder).
+- `docs/FIREBASE_SETUP.md` + `tools/firebase/remote_config_template.json` (30 key khớp 1-1 `remote_config_defaults.xml` + `RemoteConfigFlags`) đã tạo ở commit `b09e650`.
+- Rebuild + kiểm chứng toàn bộ luồng Firebase thật (không cần sửa code): Gradle bật plugin Google Services, sinh resource, `FirebaseInitProvider` tạo `FirebaseApp`, `AppModule` chọn `FirebaseFeatureFlagRepository` + `CompositeAnalyticsTracker`.
+- Cập nhật `dist/habitflow-debug.apk` + `.sha256` sang bản build có Firebase thật.
+
+### 28.2 Bằng chứng kiểm chứng (2026-12-24)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch (`./gradlew --stop`; xoá `app/build` + `build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug --console=plain`) | **BUILD SUCCESSFUL**; `testDebugUnitTest` **227 pass, 0 failed**; `connectedDebugAndroidTest` **13 pass, 0 failed** trên Pixel_4 API 37 (`emulator-5554`); `lintDebug` **0 error, 33 warning**; `assembleDebug` OK |
+| Resource Google Services | `app/build/generated/res/processDebugGoogleServices/values/values.xml` tồn tại, có `google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`, `google_storage_bucket` (không in giá trị) |
+| APK & checksum | `dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`; hash khớp file `.sha256` (kiểm tra bằng .NET `Get-FileHash`; `sha256sum` không có trên PATH PowerShell) |
+| Cài + cold launch (`adb install -r app-debug.apk`; `pm clear`; `am start -W`) | Install Success; LaunchState COLD, TotalTime 4340ms; `pid` chạy ổn định |
+| Remote Config fetch/activate thật | Logcat `HabitFlowAnalytics`: `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` lúc 16:00:53 (sau `app_open` 16:00:49 và `consent_info_updated` 16:00:51) → chứng minh `Firebase.remoteConfig.fetchAndActivate()` thành công và giá trị Firebase đã áp dụng |
+| Settings + Refresh remote config (manual, 2026-12-24) | Mở Settings → mục `DEVELOPER (DEBUG BUILD)` hiển thị `Firebase` / `Configured` + flags đọc từ Firebase (`Ads Enabled`, `Consent Allowed`, `Launch interstitial Enabled`, `Native Home Enabled`, `Free habit limit 3`, …); bấm `Refresh remote config` → snackbar `Remote config refreshed from Firebase.`; logcat `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=false, source=firebase}` (template không đổi → `updated=false`, fetch vẫn thành công) |
+| Analytics SDK khởi tạo | Logcat tag `FA`: `App measurement initialized, version: 199009`; `FirebaseHeartBeat…preferences_pb` xuất hiện trong `run-as com.midas.habitflow ls files/datastore` (tên file chứa app id thật), xác nhận `FirebaseApp`/Analytics dùng project thật |
+| Ads + consent vẫn hoạt động cùng Firebase | Cùng phiên: `ad_requested app_open`, `ad_impression interstitial launch` (AdMob test interstitial hiện trên splash), `ad_loaded app_open latency_ms=3513` |
+| Secret scan | `git ls-files` không có `google-services.json`, keystore, `.env`, `local.properties`, `*.pdf`; `git grep` pattern secret chỉ khớp mô tả pattern trong docs; `app/google-services.json` nằm ngoài git (gitignored); không commit file thật/không in API key |
+
+### 28.3 Chưa kiểm chứng / giới hạn
+
+- **Chưa xem Firebase Console DebugView** (cần đăng nhập Console): đã xác nhận SDK Analytics khởi tạo + event đi qua `CompositeAnalyticsTracker`/`FirebaseAnalyticsTracker`, nhưng chưa chụp được danh sách event realtime trên Console.
+- **Chưa đổi thử 1 flag trên Console → Refresh** để thấy giá trị mới áp dụng (đã kiểm chứng fetch/activate `success=true, updated=true/false, source=firebase`, Settings hiện `Configured`, snackbar `Remote config refreshed from Firebase.`; chưa sửa `free_habit_limit` rồi quan sát paywall). Nên làm trước khi nộp hoặc lúc quay video demo.
+- Chưa kiểm chứng lại nhánh fetch-fail khi airplane mode với Firebase project thật (unit test + lần chạy dev fallback trước đây đã cover logic).
+- **Chưa cấp quyền Firebase Viewer** cho email evaluator (chưa có email evaluator) và chưa gửi lời mời Viewer vào Firebase project; đây là việc còn lại phía Firebase Console.
+- `app/google-services.json` thật chỉ tồn tại local (không commit theo quy tắc repo); APK nộp có resource Firebase đã compile nên app cài lên máy khác vẫn gọi Remote Config/Analytics của project `habitflow-4c968` (client config của Firebase là công khai theo thiết kế).
+- P5.4 vẫn chưa làm: **chưa push GitHub, chưa cấp quyền Firebase Viewer, chưa gửi email nộp bài**.

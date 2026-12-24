@@ -49,14 +49,14 @@ firebaseAnalytics.logEvent("habit_checked_in") {
 - Không bật minimum fetch interval thấp ở production (dễ bị throttle); dùng thấp ở debug.
 - Không lưu thông tin bí mật trong Remote Config (client đọc được). Ad unit ID/test ID không phải secret; không đưa server key/token vào.
 
-## 2. Chiến lược khi chưa có `google-services.json`
+## 2. Hai chế độ: Firebase thật và dev fallback
 
-- Repo **không** chứa `google-services.json` (gitignore + quy tắc bảo mật). Build dev dùng `LocalFeatureFlagRepository` (defaults dưới đây, có thể override trong debug) và `LogcatAnalyticsTracker` (log event dạng `ANALYTICS_EVENT name=... params={...}`).
-- Khi PO/ứng viên có Firebase project: tạo Android app với package `com.midas.habitflow`, tải `google-services.json` đặt tại `app/google-services.json` (không commit), plugin Google Services tự bật (bootstrap đã cấu hình conditional apply), thêm implementation Firebase (nếu chưa có) và bind `FirebaseFeatureFlagRepository`/`FirebaseAnalyticsTracker`.
+- Repo **không** chứa `google-services.json` (gitignore + quy tắc bảo mật). Build dev không có file dùng `LocalFeatureFlagRepository` (defaults dưới đây, có thể override trong debug) và `LogcatAnalyticsTracker` (log event dạng `ANALYTICS_EVENT name=... params={...}`).
+- **Đã kiểm chứng Firebase thật (2026-12-24):** project `habitflow-4c968`, file thật đặt tại `app/google-services.json` (local, không commit), plugin Google Services tự bật (bootstrap đã cấu hình conditional apply), bind `FirebaseFeatureFlagRepository`/`FirebaseAnalyticsTracker` + `CompositeAnalyticsTracker`; kết quả: `remote_config_fetched params={success=true, updated=true, source=firebase}`, `FA: App measurement initialized, version: 199009`; chi tiết `docs/PROGRESS.md` §28.
 - Cùng một event contract và flag keys cho cả hai implementation; khác biệt duy nhất là nơi ghi/đọc.
-- **Cách cấu hình chi tiết + kiểm chứng:** xem [`docs/FIREBASE_SETUP.md`](FIREBASE_SETUP.md); file mẫu Remote Config 30 key để import trên Console: `tools/firebase/remote_config_template.json`.
+- **Cách cấu hình chi tiết + kiểm chứng:** xem [`docs/FIREBASE_SETUP.md`](FIREBASE_SETUP.md); file mẫu Remote Config 30 key để import trên Console: `tools/firebase/remote_config_template.json`. Chưa kiểm chứng: xem event trên Console DebugView, đổi flag trên Console → Refresh áp dụng giá trị mới.
 - Không giả lập Firebase trong bản production; nếu thiếu config, ghi rõ trong báo cáo/build notes.
-- Không có `firebase`/`gcloud` CLI trong môi trường hiện tại → không thể tự tạo project/upload config; cần PO cung cấp.
+- Không có `firebase`/`gcloud` CLI trong môi trường hiện tại → không thể tự thay đổi Firebase Console; cần PO thao tác.
 
 ## 3. Remote Config — danh mục đầy đủ
 
