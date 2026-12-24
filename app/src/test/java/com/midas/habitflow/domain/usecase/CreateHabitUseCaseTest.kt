@@ -5,6 +5,7 @@ import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakeHabitRepository
 import com.midas.habitflow.testing.FakePaywallRepository
+import com.midas.habitflow.testing.FakeRewardSlotRepository
 import com.midas.habitflow.testing.FakeTimeProvider
 import com.midas.habitflow.testing.RecordingAnalyticsTracker
 import kotlinx.coroutines.runBlocking
@@ -26,7 +27,8 @@ class CreateHabitUseCaseTest {
         val flags = FakeFeatureFlagRepository()
         val paywall = FakePaywallRepository()
         val analytics = RecordingAnalyticsTracker()
-        val useCase = CreateHabitUseCase(habits, flags, paywall, time, analytics)
+        val rewardSlots = FakeRewardSlotRepository()
+        val useCase = CreateHabitUseCase(habits, flags, paywall, time, analytics, rewardSlots)
     }
 
     private fun Seed(
@@ -133,6 +135,46 @@ class CreateHabitUseCaseTest {
         assertEquals(CreateHabitResult.Failure(CreateHabitError.FREE_LIMIT), result)
         assertEquals(3, f.habits.all().size)
         assertEquals("free_limit", f.analytics.eventsNamed("habit_create_failed").single().params["reason"])
+    }
+
+    @Test
+    fun `rewarded bonus slot unlocks one extra habit for the same local day`() = runBlocking {
+        val f = Fixture(instant, ny)
+        f.useCase("One")
+        f.useCase("Two")
+        f.useCase("Three")
+        assertEquals(CreateHabitResult.Failure(CreateHabitError.FREE_LIMIT), f.useCase("Four"))
+
+        f.rewardSlots.grantBonusSlot(LocalDate.of(2026, 3, 10))
+
+        assertTrue(f.useCase("Four") is CreateHabitResult.Success)
+        assertEquals(4, f.habits.all().size)
+        assertEquals(CreateHabitResult.Failure(CreateHabitError.FREE_LIMIT), f.useCase("Five"))
+    }
+
+    @Test
+    fun `rewarded bonus slot expires on the next local day`() = runBlocking {
+        val f = Fixture(instant, ny)
+        f.useCase("One")
+        f.useCase("Two")
+        f.useCase("Three")
+        f.rewardSlots.grantBonusSlot(LocalDate.of(2026, 3, 10))
+        assertTrue(f.useCase("Four") is CreateHabitResult.Success)
+
+        f.time.setLocalDate(LocalDate.of(2026, 3, 11), hour = 9)
+
+        assertEquals(CreateHabitResult.Failure(CreateHabitError.FREE_LIMIT), f.useCase("Five"))
+    }
+
+    @Test
+    fun `bonus slot does not unlock extra habits when paywall is disabled`() = runBlocking {
+        val f = Fixture(instant, ny)
+        f.flags.set(AppFlags(paywallEnabled = false, freeHabitLimit = 1))
+        f.rewardSlots.grantBonusSlot(LocalDate.of(2026, 3, 10))
+
+        assertTrue(f.useCase("One") is CreateHabitResult.Success)
+        assertTrue(f.useCase("Two") is CreateHabitResult.Success)
+        assertTrue(f.useCase("Three") is CreateHabitResult.Success)
     }
 
     @Test

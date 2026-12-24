@@ -182,11 +182,67 @@ class SettingsViewModelTest {
 
     @Test
     fun `ad unit source reports rc when any unit id is configured`() = runTest {
-        val f = fixture(flags = AppFlags(admobNativeUnitIds = "ca-app-pub-1/2"))
-        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.viewModel.uiState.collect { } }
+        val native = fixture(flags = AppFlags(admobNativeUnitIds = "ca-app-pub-1/2"))
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { native.viewModel.uiState.collect { } }
+        assertEquals("rc", native.viewModel.uiState.first { it.planId != null }.adUnitSource)
+        job.cancel()
 
+        val appOpen = fixture(flags = AppFlags(admobAppOpenUnitId = "ca-app-pub-1/3"))
+        val job2 = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { appOpen.viewModel.uiState.collect { } }
+        assertEquals("rc", appOpen.viewModel.uiState.first { it.planId != null }.adUnitSource)
+        job2.cancel()
+
+        val rewarded = fixture(flags = AppFlags(admobRewardedUnitId = "ca-app-pub-1/4"))
+        val job3 = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { rewarded.viewModel.uiState.collect { } }
+        assertEquals("rc", rewarded.viewModel.uiState.first { it.planId != null }.adUnitSource)
+        job3.cancel()
+    }
+
+    @Test
+    fun `state exposes per placement flags gaps and overrides`() = runTest {
+        val f = fixture(
+            flags = AppFlags(
+                interstitialOpenEnabled = false,
+                interstitialInAppEnabled = true,
+                appOpenEnabled = false,
+                rewardedEnabled = true,
+                interAdGapSec = 45,
+                openAdGapSec = 12,
+                openAdInterAdGapSec = 9,
+            ),
+        )
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { f.viewModel.uiState.collect { } }
         val state = f.viewModel.uiState.first { it.planId != null }
-        assertEquals("rc", state.adUnitSource)
+
+        assertFalse(state.interstitialOpenEnabled)
+        assertTrue(state.interstitialInAppEnabled)
+        assertFalse(state.appOpenEnabled)
+        assertTrue(state.rewardedEnabled)
+        assertEquals(45L, state.interAdGapSec)
+        assertEquals(12L, state.openAdGapSec)
+        assertEquals(9L, state.openAdInterAdGapSec)
+
+        f.viewModel.setInterstitialOpenOverride(true)
+        f.viewModel.setInterstitialInAppOverride(false)
+        f.viewModel.setAppOpenOverride(true)
+        f.viewModel.setRewardedOverride(false)
+        val toggled = f.viewModel.uiState.first {
+            it.interstitialOpenEnabled &&
+                !it.interstitialInAppEnabled &&
+                it.appOpenEnabled &&
+                !it.rewardedEnabled
+        }
+        assertTrue(toggled.debugOverrides.interstitialOpenEnabled == true)
+        assertTrue(toggled.debugOverrides.interstitialInAppEnabled == false)
+        assertTrue(toggled.debugOverrides.appOpenEnabled == true)
+        assertTrue(toggled.debugOverrides.rewardedEnabled == false)
+
+        f.viewModel.clearAdOverrides()
+        val cleared = f.viewModel.uiState.first { !it.debugOverrides.isActive }
+        assertFalse(cleared.interstitialOpenEnabled)
+        assertTrue(cleared.interstitialInAppEnabled)
+        assertFalse(cleared.appOpenEnabled)
+        assertTrue(cleared.rewardedEnabled)
         job.cancel()
     }
 }

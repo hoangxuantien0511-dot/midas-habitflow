@@ -82,4 +82,17 @@ class DataStoreUserPreferencesRepositoryTest {
         assertFalse(repository.paywallSoftPromptShown.first())
         assertEquals(1_700_000_777_000L, repository.lastInterstitialShownAt.first())
     }
+
+    @Test
+    fun last_app_open_persists_round_trip() = runBlocking {
+        assertEquals(null, repository.lastAppOpenShownAt.first())
+
+        repository.setLastAppOpenShownAt(1_700_000_123_000L)
+
+        assertEquals(1_700_000_123_000L, repository.lastAppOpenShownAt.first())
+        assertEquals(
+            1_700_000_123_000L,
+            dataStore.data.first()[PreferenceKeys.LAST_APP_OPEN_SHOWN_AT],
+        )
+    }
 }

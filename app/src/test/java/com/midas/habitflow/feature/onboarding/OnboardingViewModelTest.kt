@@ -5,6 +5,7 @@ import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakeHabitRepository
 import com.midas.habitflow.testing.FakePaywallRepository
+import com.midas.habitflow.testing.FakeRewardSlotRepository
 import com.midas.habitflow.testing.FakeTimeProvider
 import com.midas.habitflow.testing.FakeUserPreferencesRepository
 import com.midas.habitflow.testing.MainDispatcherRule
@@ -42,6 +43,7 @@ class OnboardingViewModelTest {
                 paywall,
                 timeProvider,
                 analytics,
+                FakeRewardSlotRepository(),
             ),
             userPreferencesRepository = preferences,
             featureFlagRepository = FakeFeatureFlagRepository(flags),

@@ -4,6 +4,7 @@ import android.app.Activity
 import com.midas.habitflow.domain.model.AppFlags
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.testing.FakeAdConsentGate
+import com.midas.habitflow.testing.FakeAppOpenSource
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakePaywallRepository
 import com.midas.habitflow.testing.FakeTimeProvider
@@ -17,16 +18,28 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneId
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LaunchAdCoordinatorTest {
+
+    @Before
+    fun setUp() {
+        FullScreenGate.clearForTest()
+    }
+
+    @After
+    fun tearDown() {
+        FullScreenGate.clearForTest()
+    }
 
     private class FakeSource(
         override val networkId: String,
@@ -88,6 +101,7 @@ class LaunchAdCoordinatorTest {
         val preferences: FakeUserPreferencesRepository,
         val flags: FakeFeatureFlagRepository,
         val paywall: FakePaywallRepository,
+        val appOpen: AppOpenAdCoordinator,
     )
 
     private fun TestScope.createHarness(
@@ -96,6 +110,7 @@ class LaunchAdCoordinatorTest {
         onboarded: Boolean = true,
         softPromptShown: Boolean = false,
         lastShownAt: Long? = null,
+        lastAppOpenAt: Long? = null,
         online: Boolean = true,
         sources: List<InterstitialAdSource> = listOf(FakeSource("admob")),
         consentGate: FakeAdConsentGate = FakeAdConsentGate(),
@@ -106,10 +121,30 @@ class LaunchAdCoordinatorTest {
             initialOnboardingCompleted = onboarded,
             initialSoftPromptShown = softPromptShown,
             initialLastInterstitialShownAt = lastShownAt,
+            initialLastAppOpenShownAt = lastAppOpenAt,
         )
         val featureFlags = FakeFeatureFlagRepository(flags)
         val paywall = FakePaywallRepository(initialPremium = premium)
         val timeProvider = FakeTimeProvider(Instant.ofEpochMilli(baseEpochMs), ZoneId.of("UTC"))
+        val adClock = object : AdClock {
+            override fun nowMs(): Long = testScheduler.currentTime
+        }
+        val networkStatus = object : NetworkStatus {
+            override fun isOnline(): Boolean = online
+        }
+        val adGapGate = AdGapGate(preferences, timeProvider)
+        val appOpen = AppOpenAdCoordinator(
+            featureFlagRepository = featureFlags,
+            paywallRepository = paywall,
+            userPreferencesRepository = preferences,
+            analyticsTracker = analytics,
+            timeProvider = timeProvider,
+            adClock = adClock,
+            networkStatus = networkStatus,
+            consentGate = consentGate,
+            adGapGate = adGapGate,
+            source = FakeAppOpenSource(),
+        )
         val coordinator = LaunchAdCoordinator(
             featureFlagRepository = featureFlags,
             paywallRepository = paywall,
@@ -117,15 +152,13 @@ class LaunchAdCoordinatorTest {
             analyticsTracker = analytics,
             adNetworkRouter = AdNetworkRouter(sources),
             timeProvider = timeProvider,
-            adClock = object : AdClock {
-                override fun nowMs(): Long = testScheduler.currentTime
-            },
-            networkStatus = object : NetworkStatus {
-                override fun isOnline(): Boolean = online
-            },
+            adClock = adClock,
+            networkStatus = networkStatus,
             consentGate = consentGate,
+            adGapGate = adGapGate,
+            appOpenAdCoordinator = appOpen,
         )
-        return Harness(coordinator, analytics, preferences, featureFlags, paywall)
+        return Harness(coordinator, analytics, preferences, featureFlags, paywall, appOpen)
     }
 
     private fun RecordingAnalyticsTracker.only(name: String): AnalyticsEvent {
@@ -182,20 +215,55 @@ class LaunchAdCoordinatorTest {
     }
 
     @Test
-    fun `shows after onboarding completes on first launch by default`() = runTest {
+    fun `shows on first launch before onboarding completes by default`() = runTest {
         val source = FakeSource("admob")
         val h = createHarness(onboarded = false, sources = listOf(source))
         val host = FakeHost()
-        val job = launch { h.coordinator.runLaunch(host) }
-        runCurrent()
-        assertEquals(0, source.loadCalls)
+        h.coordinator.runLaunch(host)
 
-        h.preferences.setOnboardingCompleted(true)
-        advanceUntilIdle()
-        job.join()
-
+        assertEquals(1, source.loadCalls)
         assertEquals(1, host.shown)
         assertTrue(h.analytics.eventsNamed("ad_impression").isNotEmpty())
+        assertTrue(h.coordinator.launchGateDone.value.not())
+    }
+
+    @Test
+    fun `skips when gap since last interstitial is not elapsed`() = runTest {
+        val now = 1_700_000_000_000L
+        val source = FakeSource("admob")
+        val h = createHarness(
+            lastShownAt = now - 10_000L,
+            sources = listOf(source),
+        )
+        val host = FakeHost()
+        h.coordinator.runLaunch(host)
+
+        assertEquals("gap", h.analytics.only("ad_skipped").params["reason"])
+        assertEquals(0, source.loadCalls)
+        assertEquals(0, host.shown)
+    }
+
+    @Test
+    fun `skips when gap since last app open is not elapsed`() = runTest {
+        val now = 1_700_000_000_000L
+        val source = FakeSource("admob")
+        val h = createHarness(
+            lastAppOpenAt = now - 3_000L,
+            sources = listOf(source),
+        )
+        val host = FakeHost()
+        h.coordinator.runLaunch(host)
+
+        assertEquals("gap", h.analytics.only("ad_skipped").params["reason"])
+        assertEquals(0, source.loadCalls)
+    }
+
+    @Test
+    fun `clicking launch ad suppresses the next app open resume`() = runTest {
+        val h = createHarness(sources = listOf(FakeSource("admob")))
+        h.coordinator.runLaunch(FakeHost())
+        assertTrue(h.appOpen.consumeSkipNext())
+        assertFalse(h.appOpen.consumeSkipNext())
     }
 
     @Test

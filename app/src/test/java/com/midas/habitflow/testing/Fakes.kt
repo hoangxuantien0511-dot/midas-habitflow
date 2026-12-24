@@ -3,6 +3,12 @@ package com.midas.habitflow.testing
 import android.app.Activity
 import com.midas.habitflow.ads.AdConsentGate
 import com.midas.habitflow.ads.AdConsentStatus
+import com.midas.habitflow.ads.AdLoadResult
+import com.midas.habitflow.ads.AdShowEvents
+import com.midas.habitflow.ads.AdShowOutcome
+import com.midas.habitflow.ads.AppOpenAdSource
+import com.midas.habitflow.ads.RewardedAdEvents
+import com.midas.habitflow.ads.RewardedAdSource
 import com.midas.habitflow.data.prefs.DebugAdOverrides
 import com.midas.habitflow.data.prefs.DebugOverrideState
 import com.midas.habitflow.domain.model.AppFlags
@@ -18,6 +24,7 @@ import com.midas.habitflow.domain.repository.ClockStateRepository
 import com.midas.habitflow.domain.repository.FeatureFlagRepository
 import com.midas.habitflow.domain.repository.HabitRepository
 import com.midas.habitflow.domain.repository.PaywallRepository
+import com.midas.habitflow.domain.repository.RewardSlotRepository
 import com.midas.habitflow.domain.repository.UserPreferencesRepository
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -209,14 +216,17 @@ class FakeUserPreferencesRepository(
     initialOnboardingCompleted: Boolean = true,
     initialSoftPromptShown: Boolean = false,
     initialLastInterstitialShownAt: Long? = null,
+    initialLastAppOpenShownAt: Long? = null,
 ) : UserPreferencesRepository {
     private val onboarding = MutableStateFlow(initialOnboardingCompleted)
     private val softPromptShown = MutableStateFlow(initialSoftPromptShown)
     private val lastInterstitial = MutableStateFlow(initialLastInterstitialShownAt)
+    private val lastAppOpen = MutableStateFlow(initialLastAppOpenShownAt)
 
     override val onboardingCompleted: Flow<Boolean> = onboarding
     override val paywallSoftPromptShown: Flow<Boolean> = softPromptShown
     override val lastInterstitialShownAt: Flow<Long?> = lastInterstitial
+    override val lastAppOpenShownAt: Flow<Long?> = lastAppOpen
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         onboarding.value = completed
@@ -228,6 +238,85 @@ class FakeUserPreferencesRepository(
 
     override suspend fun setLastInterstitialShownAt(epochMillis: Long) {
         lastInterstitial.value = epochMillis
+    }
+
+    override suspend fun setLastAppOpenShownAt(epochMillis: Long) {
+        lastAppOpen.value = epochMillis
+    }
+}
+
+class FakeRewardSlotRepository : RewardSlotRepository {
+    private val slotsByDate = mutableMapOf<LocalDate, Int>()
+
+    override suspend fun bonusSlotsFor(localDate: LocalDate): Int =
+        (slotsByDate[localDate] ?: 0).coerceIn(0, RewardSlotRepository.MAX_BONUS_SLOTS_PER_DAY)
+
+    override suspend fun grantBonusSlot(localDate: LocalDate) {
+        val current = slotsByDate[localDate] ?: 0
+        slotsByDate[localDate] = (current + 1).coerceAtMost(RewardSlotRepository.MAX_BONUS_SLOTS_PER_DAY)
+    }
+}
+
+class FakeAppOpenSource(
+    override val networkId: String = "admob",
+    var loadBehavior: suspend () -> AdLoadResult = { AdLoadResult.Loaded },
+    var showBehavior: suspend (AdShowEvents) -> AdShowOutcome = { events ->
+        events.onImpression()
+        events.onClicked()
+        AdShowOutcome.Dismissed
+    },
+) : AppOpenAdSource {
+    private var loaded = false
+    var loadCalls = 0
+    var showCalls = 0
+    var destroyed = 0
+
+    override fun hasLoadedAd(): Boolean = loaded
+
+    override suspend fun load(flags: AppFlags): AdLoadResult {
+        loadCalls++
+        val result = loadBehavior()
+        if (result == AdLoadResult.Loaded) loaded = true
+        return result
+    }
+
+    override suspend fun show(activity: Activity, events: AdShowEvents): AdShowOutcome {
+        showCalls++
+        loaded = false
+        return showBehavior(events)
+    }
+
+    override fun destroy() {
+        destroyed++
+        loaded = false
+    }
+}
+
+class FakeRewardedSource(
+    override val networkId: String = "admob",
+    var loadBehavior: suspend () -> AdLoadResult = { AdLoadResult.Loaded },
+    var showBehavior: suspend (RewardedAdEvents) -> AdShowOutcome = { events ->
+        events.onImpression()
+        events.onReward("bonus_slot", 1)
+        AdShowOutcome.Dismissed
+    },
+) : RewardedAdSource {
+    var loadCalls = 0
+    var showCalls = 0
+    var destroyed = 0
+
+    override suspend fun load(flags: AppFlags): AdLoadResult {
+        loadCalls++
+        return loadBehavior()
+    }
+
+    override suspend fun show(activity: Activity, events: RewardedAdEvents): AdShowOutcome {
+        showCalls++
+        return showBehavior(events)
+    }
+
+    override fun destroy() {
+        destroyed++
     }
 }
 
@@ -266,6 +355,22 @@ class FakeDebugAdOverrides(
 
     override suspend fun setAdsEnabled(value: Boolean?) {
         state.value = state.value.copy(adsEnabled = value)
+    }
+
+    override suspend fun setInterstitialOpenEnabled(value: Boolean?) {
+        state.value = state.value.copy(interstitialOpenEnabled = value)
+    }
+
+    override suspend fun setInterstitialInAppEnabled(value: Boolean?) {
+        state.value = state.value.copy(interstitialInAppEnabled = value)
+    }
+
+    override suspend fun setAppOpenEnabled(value: Boolean?) {
+        state.value = state.value.copy(appOpenEnabled = value)
+    }
+
+    override suspend fun setRewardedEnabled(value: Boolean?) {
+        state.value = state.value.copy(rewardedEnabled = value)
     }
 
     override suspend fun setNativeHomeEnabled(value: Boolean?) {

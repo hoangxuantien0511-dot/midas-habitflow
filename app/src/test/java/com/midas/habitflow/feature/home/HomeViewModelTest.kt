@@ -1,5 +1,11 @@
 package com.midas.habitflow.feature.home
 
+import com.midas.habitflow.ads.AdClock
+import com.midas.habitflow.ads.AdGapGate
+import com.midas.habitflow.ads.AppOpenAdCoordinator
+import com.midas.habitflow.ads.NetworkStatus
+import com.midas.habitflow.ads.RewardedAdCoordinator
+import com.midas.habitflow.ads.RewardedAdOutcome
 import com.midas.habitflow.domain.model.AppFlags
 import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.domain.usecase.ArchiveHabitUseCase
@@ -10,12 +16,16 @@ import com.midas.habitflow.domain.usecase.EvaluateSoftPromptUseCase
 import com.midas.habitflow.domain.usecase.ObserveTodayHabitsUseCase
 import com.midas.habitflow.domain.usecase.ReconcileClockUseCase
 import com.midas.habitflow.domain.usecase.ToggleCheckInUseCase
+import com.midas.habitflow.testing.FakeAdConsentGate
+import com.midas.habitflow.testing.FakeAppOpenSource
 import com.midas.habitflow.testing.FakeBridgeRepository
 import com.midas.habitflow.testing.FakeCheckInRepository
 import com.midas.habitflow.testing.FakeClockStateRepository
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakeHabitRepository
 import com.midas.habitflow.testing.FakePaywallRepository
+import com.midas.habitflow.testing.FakeRewardSlotRepository
+import com.midas.habitflow.testing.FakeRewardedSource
 import com.midas.habitflow.testing.FakeTimeProvider
 import com.midas.habitflow.testing.FakeUserPreferencesRepository
 import com.midas.habitflow.testing.MainDispatcherRule
@@ -49,6 +59,7 @@ class HomeViewModelTest {
     private val preferences = FakeUserPreferencesRepository(initialOnboardingCompleted = true)
     private val analytics = RecordingAnalyticsTracker()
     private val paywall = FakePaywallRepository()
+    private val rewardSlots = FakeRewardSlotRepository()
     private var flags = FakeFeatureFlagRepository(AppFlags.defaults)
     private val timeProvider = FakeTimeProvider(
         initialInstant = Instant.parse("2026-12-23T15:00:00Z"),
@@ -57,6 +68,34 @@ class HomeViewModelTest {
 
     private fun createViewModel(): HomeViewModel {
         val reconcile = ReconcileClockUseCase(clockStateRepository, bridgeRepository, timeProvider, analytics)
+        val adClock = object : AdClock {
+            override fun nowMs(): Long = 0L
+        }
+        val networkStatus = object : NetworkStatus {
+            override fun isOnline(): Boolean = true
+        }
+        val appOpenCoordinator = AppOpenAdCoordinator(
+            featureFlagRepository = flags,
+            paywallRepository = paywall,
+            userPreferencesRepository = preferences,
+            analyticsTracker = analytics,
+            timeProvider = timeProvider,
+            adClock = adClock,
+            networkStatus = networkStatus,
+            consentGate = FakeAdConsentGate(),
+            adGapGate = AdGapGate(preferences, timeProvider),
+            source = FakeAppOpenSource(),
+        )
+        val rewardedCoordinator = RewardedAdCoordinator(
+            featureFlagRepository = flags,
+            paywallRepository = paywall,
+            analyticsTracker = analytics,
+            adClock = adClock,
+            networkStatus = networkStatus,
+            consentGate = FakeAdConsentGate(),
+            appOpenAdCoordinator = appOpenCoordinator,
+            source = FakeRewardedSource(),
+        )
         return HomeViewModel(
             observeTodayHabitsUseCase = ObserveTodayHabitsUseCase(
                 habitRepository,
@@ -70,6 +109,7 @@ class HomeViewModelTest {
                 paywall,
                 timeProvider,
                 analytics,
+                rewardSlots,
             ),
             toggleCheckInUseCase = ToggleCheckInUseCase(
                 checkInRepository,
@@ -90,6 +130,9 @@ class HomeViewModelTest {
             paywallRepository = paywall,
             featureFlagRepository = flags,
             timeProvider = timeProvider,
+            rewardedAdCoordinator = rewardedCoordinator,
+            rewardSlotRepository = rewardSlots,
+            analyticsTracker = analytics,
         )
     }
 
@@ -151,7 +194,8 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `free limit opens paywall with habit_limit placement`() = runTest {
+    fun `free limit opens paywall with habit_limit placement when rewarded is disabled`() = runTest {
+        flags = FakeFeatureFlagRepository(AppFlags(rewardedEnabled = false))
         seedHabit("Drink water", 1)
         seedHabit("Walk for 5 minutes", 2)
         seedHabit("Read 10 pages", 3)
@@ -165,8 +209,157 @@ class HomeViewModelTest {
         val state = vm.awaitState { it.paywallPlacement != null }
         assertEquals("habit_limit", state.paywallPlacement)
         assertFalse(state.createOpen)
+        assertFalse(state.limitDialogVisible)
         vm.consumePaywallPlacement()
         assertNull(vm.uiState.value.paywallPlacement)
+        job.cancel()
+    }
+
+    @Test
+    fun `free limit opens rewarded limit dialog when rewarded ad is enabled`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.openCreateDialog()
+        vm.createHabit("Stretch", "custom", true)
+
+        val state = vm.awaitState { it.limitDialogVisible }
+        assertEquals(3, state.freeHabitLimit)
+        assertFalse(state.createOpen)
+        assertNull(state.paywallPlacement)
+        assertNull(state.limitMessage)
+        job.cancel()
+    }
+
+    @Test
+    fun `watching rewarded ad grants bonus slot and creates pending habit`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.createHabit("Stretch", "custom", true)
+        vm.awaitState { it.limitDialogVisible }
+
+        vm.confirmWatchRewardedWith { RewardedAdOutcome.Rewarded }
+
+        val state = vm.awaitState { !it.limitDialogVisible && it.habits.size == 4 }
+        assertEquals("Bonus slot unlocked — Stretch added!", state.message)
+        assertTrue(state.habits.any { it.habit.name == "Stretch" })
+        assertEquals(1, rewardSlots.bonusSlotsFor(LocalDate.of(2026, 12, 23)))
+        val granted = analytics.eventsNamed("reward_granted").single()
+        assertEquals("extra_habit_slot", granted.params["placement"])
+        assertEquals("custom", granted.params["source"])
+        assertEquals(1, granted.params["bonus_slots"])
+        assertEquals(true, granted.params["granted"])
+        job.cancel()
+    }
+
+    @Test
+    fun `dismissed rewarded ad keeps dialog with a hint message`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.createHabit("Stretch", "custom", true)
+        vm.awaitState { it.limitDialogVisible }
+
+        vm.confirmWatchRewardedWith { RewardedAdOutcome.Dismissed }
+
+        val state = vm.awaitState { !it.rewardLoading && it.limitMessage != null }
+        assertEquals("Watch the full video to unlock today's bonus slot.", state.limitMessage)
+        assertTrue(state.limitDialogVisible)
+        assertEquals(3, state.habits.size)
+        assertEquals(0, rewardSlots.bonusSlotsFor(LocalDate.of(2026, 12, 23)))
+        job.cancel()
+    }
+
+    @Test
+    fun `unavailable rewarded ad shows fallback message without granting slot`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.createHabit("Stretch", "custom", true)
+        vm.awaitState { it.limitDialogVisible }
+
+        vm.confirmWatchRewardedWith { RewardedAdOutcome.Unavailable("timeout") }
+
+        val state = vm.awaitState { !it.rewardLoading && it.limitMessage != null }
+        assertEquals("No video available right now. Try again or go Pro.", state.limitMessage)
+        assertEquals(3, state.habits.size)
+        assertEquals(0, rewardSlots.bonusSlotsFor(LocalDate.of(2026, 12, 23)))
+        job.cancel()
+    }
+
+    @Test
+    fun `go pro from limit dialog opens paywall and closes dialog`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.createHabit("Stretch", "custom", true)
+        vm.awaitState { it.limitDialogVisible }
+
+        vm.openPaywallFromLimit()
+
+        val state = vm.awaitState { it.paywallPlacement != null }
+        assertEquals("habit_limit", state.paywallPlacement)
+        assertFalse(state.limitDialogVisible)
+        job.cancel()
+    }
+
+    @Test
+    fun `already used daily bonus slot goes straight to paywall`() = runTest {
+        rewardSlots.grantBonusSlot(LocalDate.of(2026, 12, 23))
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        seedHabit("Meditate", 4)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 4 }
+
+        vm.createHabit("Stretch", "custom", true)
+
+        val state = vm.awaitState { it.paywallPlacement != null }
+        assertEquals("habit_limit", state.paywallPlacement)
+        assertFalse(state.limitDialogVisible)
+        job.cancel()
+    }
+
+    @Test
+    fun `dismissing limit dialog closes it without creating habit`() = runTest {
+        seedHabit("Drink water", 1)
+        seedHabit("Walk for 5 minutes", 2)
+        seedHabit("Read 10 pages", 3)
+        val vm = createViewModel()
+        val job = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.uiState.collect { } }
+        vm.awaitState { !it.loading && it.habits.size == 3 }
+
+        vm.createHabit("Stretch", "custom", true)
+        vm.awaitState { it.limitDialogVisible }
+
+        vm.dismissLimitDialog()
+
+        val state = vm.awaitState { !it.limitDialogVisible }
+        assertEquals(3, state.habits.size)
+        assertNull(state.message)
         job.cancel()
     }
 

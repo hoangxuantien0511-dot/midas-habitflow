@@ -33,6 +33,49 @@ class DebugOverriddenFeatureFlagRepositoryTest {
         )
         assertTrue(nativeOff.adsEnabled)
         assertFalse(nativeOff.nativeHomeEnabled)
+
+        val placementsOff = DebugOverriddenFeatureFlagRepository.applyOverrides(
+            flags,
+            DebugOverrideState(
+                interstitialOpenEnabled = false,
+                interstitialInAppEnabled = false,
+                appOpenEnabled = false,
+                rewardedEnabled = false,
+            ),
+        )
+        assertFalse(placementsOff.interstitialOpenEnabled)
+        assertFalse(placementsOff.interstitialInAppEnabled)
+        assertFalse(placementsOff.appOpenEnabled)
+        assertFalse(placementsOff.rewardedEnabled)
+        assertTrue(placementsOff.adsEnabled)
+        assertTrue(placementsOff.nativeHomeEnabled)
+    }
+
+    @Test
+    fun `repository applies per placement debug overrides`() = runTest {
+        val delegate = FakeFeatureFlagRepository(AppFlags.defaults)
+        val overrides = FakeDebugAdOverrides()
+        val repository = DebugOverriddenFeatureFlagRepository(delegate, overrides)
+
+        overrides.setInterstitialOpenEnabled(false)
+        overrides.setInterstitialInAppEnabled(false)
+        overrides.setAppOpenEnabled(false)
+        overrides.setRewardedEnabled(false)
+
+        val updated = repository.flags.first {
+            !it.interstitialOpenEnabled &&
+                !it.interstitialInAppEnabled &&
+                !it.appOpenEnabled &&
+                !it.rewardedEnabled
+        }
+        assertTrue(updated.adsEnabled)
+        assertTrue(updated.nativeHomeEnabled)
+
+        overrides.clear()
+        val cleared = repository.flags.first { it.appOpenEnabled }
+        assertTrue(cleared.rewardedEnabled)
+        assertTrue(cleared.interstitialOpenEnabled)
+        assertTrue(cleared.interstitialInAppEnabled)
     }
 
     @Test

@@ -11,15 +11,23 @@ class RemoteConfigFlagsTest {
     @Test
     fun `defaults map covers every documented remote config key`() {
         val map = RemoteConfigFlags.defaultsMap()
-        assertEquals(22, map.size)
+        assertEquals(30, map.size)
         val expectedKeys = setOf(
             "ads_enabled",
             "interstitial_open_enabled",
+            "interstitial_inapp_enabled",
+            "app_open_enabled",
+            "rewarded_enabled",
             "interstitial_on_first_launch",
             "interstitial_open_min_interval_sec",
+            "inter_ad_gap_sec",
+            "open_ad_gap_sec",
+            "open_ad_inter_ad_gap_sec",
             "interstitial_preload_buffer_size",
             "ad_network_priority",
             "admob_interstitial_unit_id",
+            "admob_app_open_unit_id",
+            "admob_rewarded_unit_id",
             "unity_game_id",
             "unity_interstitial_placement_id",
             "admob_native_unit_ids",
@@ -43,6 +51,12 @@ class RemoteConfigFlagsTest {
         assertEquals(true, map["native_home_enabled"])
         assertEquals(0L, map["native_home_reload_gap_sec"])
         assertEquals(5000L, map["ad_load_timeout_ms"])
+        assertEquals(true, map["interstitial_inapp_enabled"])
+        assertEquals(true, map["app_open_enabled"])
+        assertEquals(true, map["rewarded_enabled"])
+        assertEquals(30L, map["inter_ad_gap_sec"])
+        assertEquals(7L, map["open_ad_gap_sec"])
+        assertEquals(7L, map["open_ad_inter_ad_gap_sec"])
     }
 
     @Test
@@ -55,11 +69,19 @@ class RemoteConfigFlagsTest {
         val values = mapOf(
             "ads_enabled" to "false",
             "interstitial_open_enabled" to "false",
+            "interstitial_inapp_enabled" to "false",
+            "app_open_enabled" to "false",
+            "rewarded_enabled" to "false",
             "interstitial_on_first_launch" to "true",
             "interstitial_open_min_interval_sec" to "120",
+            "inter_ad_gap_sec" to "45",
+            "open_ad_gap_sec" to "12",
+            "open_ad_inter_ad_gap_sec" to "9",
             "interstitial_preload_buffer_size" to "3",
             "ad_network_priority" to "admob,unity",
             "admob_interstitial_unit_id" to "unit-1",
+            "admob_app_open_unit_id" to "open-1",
+            "admob_rewarded_unit_id" to "rewarded-1",
             "unity_game_id" to "game-1",
             "unity_interstitial_placement_id" to "placement-1",
             "admob_native_unit_ids" to "native-1,native-2",
@@ -79,11 +101,19 @@ class RemoteConfigFlagsTest {
         val flags = RemoteConfigFlags.fromLookup { values[it] }
         assertFalse(flags.adsEnabled)
         assertFalse(flags.interstitialOpenEnabled)
+        assertFalse(flags.interstitialInAppEnabled)
+        assertFalse(flags.appOpenEnabled)
+        assertFalse(flags.rewardedEnabled)
         assertTrue(flags.interstitialOnFirstLaunch)
         assertEquals(120L, flags.interstitialOpenMinIntervalSec)
+        assertEquals(45L, flags.interAdGapSec)
+        assertEquals(12L, flags.openAdGapSec)
+        assertEquals(9L, flags.openAdInterAdGapSec)
         assertEquals(3L, flags.interstitialPreloadBufferSize)
         assertEquals("admob,unity", flags.adNetworkPriority)
         assertEquals("unit-1", flags.admobInterstitialUnitId)
+        assertEquals("open-1", flags.admobAppOpenUnitId)
+        assertEquals("rewarded-1", flags.admobRewardedUnitId)
         assertEquals("game-1", flags.unityGameId)
         assertEquals("placement-1", flags.unityInterstitialPlacementId)
         assertEquals("native-1,native-2", flags.admobNativeUnitIds)
@@ -106,6 +136,10 @@ class RemoteConfigFlagsTest {
         val values = mapOf(
             "ads_enabled" to "maybe",
             "interstitial_open_min_interval_sec" to "-5",
+            "inter_ad_gap_sec" to "-5",
+            "open_ad_gap_sec" to "99999",
+            "open_ad_inter_ad_gap_sec" to "nope",
+            "rewarded_enabled" to "maybe",
             "interstitial_preload_buffer_size" to "99",
             "free_habit_limit" to "0",
             "paywall_soft_prompt_after_checkins" to "abc",
@@ -117,6 +151,10 @@ class RemoteConfigFlagsTest {
         val flags = RemoteConfigFlags.fromLookup { values[it] }
         assertTrue(flags.adsEnabled)
         assertEquals(0L, flags.interstitialOpenMinIntervalSec)
+        assertEquals(0L, flags.interAdGapSec)
+        assertEquals(3600L, flags.openAdGapSec)
+        assertEquals(7L, flags.openAdInterAdGapSec)
+        assertTrue(flags.rewardedEnabled)
         assertEquals(5L, flags.interstitialPreloadBufferSize)
         assertEquals(1L, flags.freeHabitLimit)
         assertEquals(0L, flags.paywallSoftPromptAfterCheckins)
@@ -143,7 +181,7 @@ class RemoteConfigFlagsTest {
                 "unknown_key" to "ignored",
             )
         )
-        assertEquals(22, merged.size)
+        assertEquals(30, merged.size)
         assertEquals(false, merged["ads_enabled"])
         assertEquals(true, merged["native_home_enabled"])
         assertEquals(180L, merged["native_home_reload_gap_sec"])
