@@ -29,6 +29,7 @@ for k in [
     "Couldn't save your check-in. Try again.", "Couldn't archive this habit. Try again.",
     "Couldn't delete this habit. Try again.", "Couldn't save this look. Try again.",
     "Couldn't add that habit. Try again.",
+    "Couldn't save the reminder. Try again.",
     "Watch the full video to unlock today's bonus slot.",
     "No video available right now. Try again or go Pro.",
     "Type a habit name first.",
