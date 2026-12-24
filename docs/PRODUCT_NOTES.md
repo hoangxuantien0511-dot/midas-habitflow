@@ -13,7 +13,20 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 
 Định vị đầy đủ: `docs/PRODUCT_STRATEGY.md`, `docs/MARKET_RESEARCH.md`; PRD: `docs/PRD.md`.
 
-## 2. Tính năng
+## 2. Cách tôi làm sản phẩm — từ ý tưởng đến bản nộp
+
+1. **Đọc đề & chốt bài toán sản phẩm:** chuyển PDF đề bài thành acceptance criteria `R1–R16` trong `docs/REQUIREMENTS.md`; xác định thị trường Mỹ 18–30 tuổi, traffic TikTok Ads, monetize hybrid IAA + IAP, core bắt buộc (tạo habit, check-in ngày, streak đúng timezone) và các phần được phép tự quyết (onboarding, ad placement, gói giá, event).
+2. **Nghiên cứu & định vị:** rà soát nhóm habit tracker phổ biến (Streaks, Habitify, Finch, Habitica, Fabulous, HabitKit, Onrise, Atoms) về onboarding, streak, ads/paywall; chọn khoảng trống **"tiny wins, low-guilt" + timezone-safe streak** cho người trẻ hay đi du lịch (`docs/MARKET_RESEARCH.md`, `docs/PRODUCT_STRATEGY.md`).
+3. **Biến định vị thành PRD, flow & thuật toán:** viết `docs/PRD.md` (persona, user stories), `docs/UI_UX.md` (onboarding 3 bước có Skip, Home, tạo habit, Habit detail, Insights, Settings, Paywall), `docs/TIMEZONE_STRATEGY.md` (check-in lưu `Instant` + `localDate` + `zoneId` + `utcOffsetSeconds`; bridge ngày bị nhảy khi bay về phía đông; không cộng trùng ngày khi bay về phía tây; ngày bỏ lỡ thật phá streak).
+4. **Chốt kiến trúc trước khi code:** một module `app` với Kotlin + Jetpack Compose + Material 3, MVVM + Clean Architecture, Hilt, Room, DataStore, Coroutines/Flow/StateFlow; domain thuần Kotlin để test timezone; offline-first, Room là source of truth; trade-off ghi trong `docs/ARCHITECTURE.md`.
+5. **Chia phase và làm theo gate:** Phase 0 (tài liệu, môi trường, AI workflow) → Phase 1 (domain + streak + test) → Phase 2 (onboarding, Home, check-in/undo, Habit detail, Insights, Settings, mock paywall) → Phase 3 (GMA Next-Gen, multi-network router, Remote Config + Analytics, dev fallback) → Phase 4 (unit/instrumented/UI tests, manual matrix, accessibility, security) → Phase 5 (đóng gói APK, README, product notes, checklist nộp). Mỗi phase có bằng chứng kiểm chứng và chỉ sang phase sau khi PO duyệt.
+6. **Thiết kế & lặp UI theo phản hồi:** bản đầu → UI Polish Pass (icon/màu habit 12×8, celebration khi check-in, minh họa onboarding/empty state, badge "Save X%" tính từ giá) → thử Neo-brutalist → chốt **Playful bento editorial** (nền off-white ấm, card pastel phẳng, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen, dark mode riêng) sau khi so sánh với app thị trường; giữ nguyên flow, copy tích cực, semantics cho test và analytics trong mọi lần đổi.
+7. **Làm monetization theo lớp:** dựng mock paywall `HabitFlow Pro` trước (Weekly $4.99, Annual $29.99; không gọi Google Play Billing; ghi rõ "Demo only. No payment or subscription.") → interstitial test AdMob ngay khi mở app bằng GMA Next-Gen Preloading → thêm UMP consent làm cổng cho mọi ad request → router đa mạng AdMob/Unity (Unity bỏ qua an toàn nếu chưa có game ID) → mở rộng thành 5 vị trí (launch interstitial trên splash, in-app interstitial khi đóng paywall không mua, app open, rewarded +1 habit slot/ngày, native collapsible ở Home) với gap gate 3 chiều và cờ Remote Config riêng cho từng vị trí.
+8. **Đo lường & A/B test:** định nghĩa taxonomy 41 event + funnel/KPI trong `docs/ANALYTICS.md`; mỗi biến số sản phẩm (giá, variant annual-first/weekly-first, soft prompt sau N check-in, onboarding rút gọn, launch interstitial) đi qua Remote Config để đổi variant không cần build lại; thiết kế thí nghiệm E1–E4 + ngưỡng cảnh báo trong `docs/AB_TESTING.md`; khi chưa có Firebase app chạy local/default flags + logcat (không giả lập Firebase).
+9. **Kiểm chứng liên tục & sửa lỗi:** unit test (227 pass), instrumented test Room/migration/DataStore/Compose UI (13 pass), lint (0 error), manual matrix trên emulator (Honolulu ↔ Kiritimati, airplane mode, dark/light, font 200%, cold launch ×10, process death, rotation, reboot, 20 habit, touch target ≥48dp); bug phát hiện được ghi và sửa trong `docs/PROGRESS.md` (ví dụ BF-01 message onboarding còn treo, BF-02 thiếu launcher icon).
+10. **Firebase thật & đóng gói nộp bài:** PO tạo project `habitflow-4c968`, publish 30 key Remote Config từ `tools/firebase/remote_config_template.json`; file `app/google-services.json` thật đặt local (gitignored, không commit); build sạch APK kèm Firebase thật; verify `remote_config_fetched success=true source=firebase`, Settings `Firebase: Configured`, Refresh snackbar + Analytics SDK khởi tạo; đóng gói README, product notes, APK + SHA-256, checklist cấp Firebase Viewer & email nộp trong `docs/SUBMISSION.md`.
+
+## 3. Tính năng
 
 | Tính năng | Mô tả | Kiểm chứng |
 |---|---|---|
@@ -31,7 +44,7 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 | Accessibility & theme | Material 3 light/dark, touch target ≥48dp, content-desc cho toggle/options/7-day strip, chịu font scale 200% | Manual (dump UI + ảnh) |
 | Ngôn ngữ thị giác | **Playful bento editorial**: nền off-white ấm `#FAF7F0`, card pastel phẳng (butter/lilac/peach/mint/sky/rose) không viền/shadow, số poster cỡ lớn, sticker/stamp xoay nhẹ, CTA pill đen; dark mode `#141310`; minh họa phẳng Canvas; giữ nguyên flow/copy/analytics (`docs/UI_UX.md` §13) | Manual light/dark + UI test + 227 unit + lint |
 
-## 3. Kiến trúc & kỹ thuật
+## 4. Kiến trúc & kỹ thuật
 
 - **Stack:** Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01) + Material 3, MVVM + Clean Architecture, Hilt 2.54, Room 2.6.1, DataStore 1.1.1, Coroutines/Flow/StateFlow; AGP 8.13.2, Gradle 8.14, `minSdk 26`, `compileSdk/targetSdk 37`.
 - **Module đơn** `app`, package: `core/` (theme, time), `domain/` (model, repository interface, use case, streak engine thuần Kotlin), `data/` (Room, DataStore, Firebase adapters, dev fallbacks), `ads/` (coordinator, router, GMA + Unity sources), `feature/` (onboarding, home, habit detail, insights, settings, paywall), `navigation/`.
@@ -39,9 +52,9 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 - **Offline-first:** Room là source of truth; DataStore cho preferences/paywall; mọi tính năng core chạy không cần mạng.
 - **Quyết định kỹ thuật & trade-off:** ghi trong `docs/ARCHITECTURE.md`, `docs/TIMEZONE_STRATEGY.md`, `docs/PROGRESS.md` (ví dụ: không dùng UTC epoch day làm "ngày"; Firebase BoM 34.5.0 vì 35.3.0 kéo Kotlin metadata 2.4.0 vượt Kotlin 2.1.0; không thêm mediation adapter khi chưa có tài khoản thật).
 
-## 4. Monetization
+## 5. Monetization
 
-### 4.1 IAA — Ads
+### 5.1 IAA — Ads
 
 - **SDK:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0` + Preloading API (`InterstitialAdPreloader.start`/`pollAd` → gán `adEventCallback` → `show`); **UMP** `com.google.android.ump:user-messaging-platform:4.0.0` làm cổng consent cho mọi ad request (Giai đoạn A).
 - **Init + consent:** `AdsInitializer` xử lý `requestConsentInfoUpdate` → `loadAndShowConsentFormIfRequired` → `MobileAds.initialize` trên background thread; chỉ load ad khi `canRequestAds()` (trạng thái `ALLOWED`). Từ chối consent → app vẫn đủ tính năng, không ads (`ad_skipped reason=consent/consent_pending`). Settings có `Privacy options` khi UMP yêu cầu; debug build có dialog `Ads debug` (override trên máy) và `-PumpDebugEea=true` để test form EEA (không dùng cho bản nộp).
@@ -51,7 +64,7 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 - **Đa mạng:** `AdNetworkRouter` chọn network theo `ad_network_priority` (ví dụ `admob,unity`), fallback network kế tiếp khi lỗi/no-fill; `GmaInterstitialSource` + `UnityInterstitialSource` (direct, chỉ bật khi có `unity_game_id`/`unity_interstitial_placement_id`; mặc định trống → bỏ qua an toàn). Native Home đi AdMob waterfall theo `admob_native_unit_ids` (`AdWaterfall`). Không thêm mediation adapter vì cần tài khoản/mediation group thật; kiến trúc cho phép bổ sung sau qua Remote Config.
 - **Test IDs:** app `ca-app-pub-3940256099942544~3347511713`, interstitial `ca-app-pub-3940256099942544/1033173712`, native `ca-app-pub-3940256099942544/2247696110`, app open `ca-app-pub-3940256099942544/9257395921`, rewarded `ca-app-pub-3940256099942544/5224354917`. Đây là ID công khai của Google, không phải secret.
 
-### 4.2 IAP — Mock paywall
+### 5.2 IAP — Mock paywall
 
 - **Gói:** Weekly `$4.99/week`, Annual `$29.99/year` (Best value); mặc định annual-first, có variant `weekly_first`.
 - **Không dùng Google Play Billing thật:** entitlement lưu bằng DataStore (`premium_status = free | pro_mock`); `Simulate purchase` mô phỏng processing 350ms rồi cấp Pro; có cancel giữa processing, restore ("already active"), reset demo. UI ghi rõ "Demo only. No payment or subscription."
@@ -59,9 +72,9 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 - **Free limit:** 3 habit (`free_habit_limit`); đổi qua Remote Config.
 - **Nguyên tắc UX:** không chặn core loop (check-in luôn miễn phí), không shaming, paywall có `Not now`/`Close`.
 
-## 5. A/B testing & monitoring
+## 6. A/B testing & monitoring
 
-### 5.1 Hạ tầng thí nghiệm
+### 6.1 Hạ tầng thí nghiệm
 
 - Tất cả biến số nằm trong **Firebase Remote Config** (fallback local/defaults khi chưa có `google-services.json`), không cần phát hành build mới để đổi variant.
 - Khi user thấy variant lần đầu → log `experiment_exposure { experiment, variant, placement }` để phân tích; event funnel có `experiment_variant` để so sánh.
@@ -96,7 +109,7 @@ Ngày: 2026-12-24 (cập nhật sau kiểm chứng Firebase thật) · Bài test
 
 Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí nghiệm: `docs/AB_TESTING.md`.
 
-### 5.2 Thí nghiệm ưu tiên
+### 6.2 Thí nghiệm ưu tiên
 
 | ID | Giả thuyết | Variant | Metric chính |
 |---|---|---|---|
@@ -105,7 +118,7 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 | E3 | Onboarding ngắn hơn tăng completion | `onboarding_steps_enabled` | `onboarding_completed` / `onboarding_started` |
 | E4 | Launch interstitial ảnh hưởng activation/retention thế nào | `interstitial_open_enabled`, `interstitial_open_min_interval_sec` | Activation rate (`habit_created` + `habit_checked_in` session đầu), D1 retention, ad latency |
 
-### 5.3 Monitoring
+### 6.3 Monitoring
 
 - **Event funnel chính:** `onboarding_started → onboarding_step_viewed → onboarding_completed/skipped → habit_created → habit_checked_in → (streak) → paywall_viewed → experiment_exposure → purchase_mock_started → purchase_mock_completed/cancelled`; nhánh ads: `network_selected → ad_requested → ad_loaded → ad_impression → ad_dismissed` (hoặc `ad_failed`/`ad_skipped`); nhánh timezone: `timezone_changed`, `travel_bridge_created`.
 - **KPI theo dõi:** activation rate, onboarding completion, check-in rate ngày, D1/D7 retention, paywall view rate, mock conversion, launch ad latency, ad failure rate theo network (`docs/ANALYTICS.md` §KPIs).
@@ -113,7 +126,7 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 - **Chất lượng dữ liệu & riêng tư:** không gửi tên habit/email/tên người dùng; `habit_id` là ID nội bộ; logcat chỉ bật cho dev; mọi thay đổi flag có thể rollback tức thời qua Remote Config.
 - **Trạng thái hiện tại (2026-12-24):** đã kiểm chứng **Firebase thật** với project `habitflow-4c968`: `google-services.json` thật đặt local (gitignored, không commit), 30 key Remote Config đã publish, app log `remote_config_fetched params={success=true, updated=true, source=firebase}`, Settings hiện `Firebase: Configured` + nút `Refresh remote config` → snackbar `Remote config refreshed from Firebase.` + log `updated=false, source=firebase`, Analytics SDK khởi tạo (`FA: App measurement initialized`), event vừa ghi logcat vừa gửi qua `Firebase.analytics.logEvent`. **Chưa kiểm chứng:** xem event trên Console DebugView (cần đăng nhập Console), đổi flag trên Console → Refresh để thấy giá trị mới, báo cáo Realtime/Events tổng hợp. Chi tiết `docs/PROGRESS.md` §28.
 
-## 6. Kiểm chứng chất lượng (2026-12-24, build sạch từ `clean`)
+## 7. Kiểm chứng chất lượng (2026-12-24, build sạch từ `clean`)
 
 | Hạng mục | Kết quả |
 |---|---|
@@ -126,14 +139,14 @@ Danh mục đầy đủ + quy ước: `docs/ANALYTICS.md`; thiết kế thí ngh
 
 Bằng chứng chi tiết (command, log, số liệu): `docs/PROGRESS.md` §12–§28 và `docs/TEST_PLAN.md` §9/§12.
 
-## 7. Giới hạn & việc cần làm cho production
+## 8. Giới hạn & việc cần làm cho production
 
 - **Đã kiểm chứng Firebase thật (2026-12-24):** Remote Config fetch/activate (`success=true, source=firebase`), Settings `Firebase: Configured` + Refresh snackbar `Remote config refreshed from Firebase.` (`updated=false`) + Analytics SDK init trên Pixel_4 với project `habitflow-4c968`; **chưa kiểm chứng:** event realtime trên Console DebugView, đổi flag trên Console → Refresh áp dụng giá trị mới, báo cáo tổng hợp, fetch-fail khi airplane với project thật.
 - **Chưa kiểm chứng (khác):** UMP consent form thật với AdMob account (chỉ test form qua `ConsentDebugSettings` EEA ở debug build; lưu ý UMP testing phase có thể trả `canRequestAds()=true` dù chọn "Do not consent"), Unity Ads fill thật/mediation đa mạng (thiếu game ID/tài khoản), ad native thật (mới chạy AdMob **test** native kèm validator overlay; nhánh native fail → ẩn strip mới có unit test), ad production cho launch/in-app interstitial/app open/rewarded (mới chạy **test ads**), airplane-specific cho native Home, font 200%/TalkBack cho thẻ ad mới/splash/dialog `Free slots full`, kịch bản skipped-day bridge thủ công (đã có unit + Room test), TalkBack phát âm, thiết bị thật/tablet (thẻ lớn dùng `widthIn(max=620.dp)`; landscape đã chuyển sang strip), release build/R8, xoay màn hình/process death đúng lúc ad đang load hoặc show, nhánh mua xong không show in-app interstitial (code-verified); reminder: `MY_PACKAGE_REPLACED`/`TIME_SET`, Doze trên máy thật. Chi tiết `docs/ADS_PLAN.md` §16.5 và `docs/PROGRESS.md` §27.3, §28.3.
 - **Trước khi phát hành thật:** thay AdMob test ID bằng ID production; tạo UMP Privacy & messaging form trên AdMob account; thay mock paywall bằng Play Billing thật (hoặc backend entitlement) nếu muốn thu tiền; giữ `app/google-services.json` là file local không commit + publish thay đổi Remote Config trên Firebase Console; tài khoản Unity/mediation; ký release keystore (không commit); kiểm tra trên thiết bị thật.
 - **File nháp:** `Home.kt`/`LaunchAds.kt` (draft Phase 0) đã được loại khỏi source set và APK, lưu ở `archive/phase0-drafts/` (gitignored); `HabitCompatibility.kt` đã xoá.
 
-## 8. Demo script ngắn
+## 9. Demo script ngắn
 
 1. Cài `dist/habitflow-debug.apk` → mở lần đầu → onboarding → `Start my streak`.
 2. `New habit` → tạo habit → check-in → undo → check-in → thấy streak.
