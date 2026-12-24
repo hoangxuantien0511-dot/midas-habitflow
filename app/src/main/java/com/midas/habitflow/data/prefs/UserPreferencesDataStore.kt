@@ -13,6 +13,7 @@ val Context.userPreferencesDataStore: DataStore<Preferences> by preferencesDataS
 
 object PreferenceKeys {
     val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+    val LANGUAGE_CODE = stringPreferencesKey("language_code")
     val PREMIUM_MOCK = booleanPreferencesKey("premium_mock")
     val PREMIUM_PLAN_ID = stringPreferencesKey("premium_plan_id")
     val PREMIUM_ACTIVATED_AT = longPreferencesKey("premium_activated_at")

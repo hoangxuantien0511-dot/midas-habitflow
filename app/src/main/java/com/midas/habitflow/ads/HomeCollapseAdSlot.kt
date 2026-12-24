@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.android.libraries.ads.mobile.sdk.nativead.MediaView
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAd
 import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
+import com.midas.habitflow.core.i18n.tr
 import kotlinx.coroutines.launch
 
 // Template mirrored from Mixora's collapsible native ad; CTA keeps HabitFlow's lilac accent.
@@ -149,6 +150,7 @@ fun HomeCollapseAdOverlay(
 ) {
     val ad = (state as? HomeCollapseAdState.Large)?.ad ?: return
     if (isLandscape()) return
+    val minimizeLabel = tr("Minimize ad")
     val context = LocalContext.current
     val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
     val cardWidthDp = minOf(screenWidthDp, MAX_CARD_WIDTH_DP)
@@ -197,7 +199,7 @@ fun HomeCollapseAdOverlay(
                             onCollapse()
                         }
                     }
-                    .semantics { contentDescription = "Minimize ad" },
+                    .semantics { contentDescription = minimizeLabel },
                 contentAlignment = Alignment.Center,
             ) {
                 Box(

@@ -15,6 +15,9 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override val onboardingCompleted: Flow<Boolean> =
         dataStore.data.map { prefs -> prefs[PreferenceKeys.ONBOARDING_COMPLETED] ?: false }
 
+    override val languageCode: Flow<String?> =
+        dataStore.data.map { prefs -> prefs[PreferenceKeys.LANGUAGE_CODE] }
+
     override val paywallSoftPromptShown: Flow<Boolean> =
         dataStore.data.map { prefs -> prefs[PreferenceKeys.PAYWALL_SOFT_PROMPT_SHOWN] ?: false }
 
@@ -27,6 +30,12 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.ONBOARDING_COMPLETED] = completed
+        }
+    }
+
+    override suspend fun setLanguageCode(code: String) {
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.LANGUAGE_CODE] = code
         }
     }
 

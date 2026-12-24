@@ -50,12 +50,11 @@ import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.BentoRose
 import com.midas.habitflow.core.designsystem.EmptyStateScene
 import com.midas.habitflow.core.designsystem.HabitIconBadge
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.rememberDateFormatter
+import com.midas.habitflow.core.i18n.t
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.domain.model.HabitAppearance
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val DayLetter = DateTimeFormatter.ofPattern("E", Locale.US)
-private val FullDay = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)
 
 @Composable
 fun InsightsScreen(
@@ -81,7 +80,7 @@ fun InsightsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Insights",
+                    text = tr("Insights"),
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f),
@@ -107,14 +106,14 @@ fun InsightsScreen(
                                 .size(width = 190.dp, height = 140.dp),
                         )
                         Text(
-                            text = "Your progress will show up here",
+                            text = tr("Your progress will show up here"),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
                         )
                         Text(
-                            text = "After your first check-in, you'll see your 7-day rhythm and wins.",
+                            text = tr("After your first check-in, you'll see your 7-day rhythm and wins."),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -128,13 +127,13 @@ fun InsightsScreen(
                 ) {
                     InsightStat(
                         value = "${state.completionRatePercent}%",
-                        label = "Completion (7 days)",
+                        label = tr("Completion (7 days)"),
                         color = BentoButter,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                     InsightStat(
                         value = state.totalCheckIns.toString(),
-                        label = "Total check-ins",
+                        label = tr("Total check-ins"),
                         color = BentoPeach,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
@@ -159,14 +158,14 @@ fun InsightsScreen(
                             )
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = "TOP HABIT",
+                                    text = tr("TOP HABIT"),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 1.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
-                                    text = name,
+                                    text = tr(name),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.ExtraBold,
@@ -188,7 +187,7 @@ fun InsightsScreen(
                                     modifier = Modifier.size(13.dp),
                                 )
                                 Text(
-                                    text = "${state.bestHabitStreak}-day streak",
+                                    text = tr("{0}-day streak", state.bestHabitStreak),
                                     color = BentoInk,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.ExtraBold,
@@ -210,7 +209,7 @@ fun InsightsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                text = "Last 7 days",
+                                text = tr("Last 7 days"),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.ExtraBold,
@@ -265,6 +264,9 @@ private fun InsightStat(
 @Composable
 private fun WeekBars(week: List<DayInsight>) {
     val maxTotal = week.maxOfOrNull { it.total }?.coerceAtLeast(1) ?: 1
+    val fullDay = rememberDateFormatter("EEEE, MMM d")
+    val dayLetter = rememberDateFormatter("EEEEE")
+    val strings = LocalStrings.current
     Row(
         modifier = Modifier.fillMaxWidth().height(150.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -283,7 +285,7 @@ private fun WeekBars(week: List<DayInsight>) {
                     .weight(1f)
                     .clearAndSetSemantics {
                         contentDescription =
-                            "${day.date.format(FullDay)}: ${day.done} of ${day.total} habits done"
+                            strings.t("{0}: {1} of {2} habits done", day.date.format(fullDay), day.done, day.total)
                     },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
@@ -304,7 +306,7 @@ private fun WeekBars(week: List<DayInsight>) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = day.date.format(DayLetter).take(1),
+                    text = day.date.format(dayLetter),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (isToday) FontWeight.Black else FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

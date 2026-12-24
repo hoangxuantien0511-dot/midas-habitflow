@@ -50,9 +50,12 @@ import com.midas.habitflow.ads.HomeCollapseAdOverlay
 import com.midas.habitflow.ads.HomeCollapseAdStrip
 import com.midas.habitflow.ads.HomeCollapseAdViewModel
 import com.midas.habitflow.core.findActivity
+import com.midas.habitflow.core.i18n.ProvideAppLanguage
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.feature.habitdetail.HabitDetailScreen
 import com.midas.habitflow.feature.home.HomeScreen
 import com.midas.habitflow.feature.insights.InsightsScreen
+import com.midas.habitflow.feature.language.LanguageScreen
 import com.midas.habitflow.feature.onboarding.OnboardingScreen
 import com.midas.habitflow.feature.paywall.PaywallScreen
 import com.midas.habitflow.feature.settings.SettingsScreen
@@ -60,6 +63,7 @@ import com.midas.habitflow.feature.settings.SettingsScreen
 private const val ROUTE_HOME = "home"
 private const val ROUTE_INSIGHTS = "insights"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_LANGUAGE = "language"
 private const val ROUTE_HABIT_DETAIL = "habit/{habitId}"
 private const val ROUTE_PAYWALL = "paywall/{placement}"
 
@@ -76,18 +80,22 @@ fun HabitFlowRoot(appViewModel: AppViewModel = hiltViewModel()) {
     val onboardingCompleted by appViewModel.onboardingCompleted.collectAsStateWithLifecycle()
     val launchGateDone by appViewModel.launchGateDone.collectAsStateWithLifecycle()
     val pendingPaywallPlacement by appViewModel.pendingPaywallPlacement.collectAsStateWithLifecycle()
-    when {
-        !launchGateDone -> LaunchSplashScreen()
-        onboardingCompleted == null -> Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = MaterialTheme.colorScheme.background,
-        ) {}
-        onboardingCompleted == false -> OnboardingScreen()
-        else -> MainScaffold(
-            pendingPaywallPlacement = pendingPaywallPlacement,
-            onPendingPaywallConsumed = appViewModel::consumePendingPaywall,
-            onPaywallClosedWithoutPurchase = appViewModel::onPaywallClosedWithoutPurchase,
-        )
+    val languageState by appViewModel.languageState.collectAsStateWithLifecycle()
+    ProvideAppLanguage(storedCode = languageState.code) {
+        when {
+            !launchGateDone -> LaunchSplashScreen()
+            !languageState.loaded || onboardingCompleted == null -> Surface(
+                modifier = Modifier.fillMaxSize(),
+                color = MaterialTheme.colorScheme.background,
+            ) {}
+            languageState.code == null -> LanguageScreen(firstRun = true, onDone = {})
+            onboardingCompleted == false -> OnboardingScreen()
+            else -> MainScaffold(
+                pendingPaywallPlacement = pendingPaywallPlacement,
+                onPendingPaywallConsumed = appViewModel::consumePendingPaywall,
+                onPaywallClosedWithoutPurchase = appViewModel::onPaywallClosedWithoutPurchase,
+            )
+        }
     }
 }
 
@@ -167,7 +175,7 @@ private fun MainScaffold(
                                     )
                                     Spacer(Modifier.size(3.dp))
                                     Text(
-                                        text = tab.label,
+                                        text = tr(tab.label),
                                         color = contentColor,
                                         fontSize = 11.sp,
                                         fontWeight = if (selected) FontWeight.Black else FontWeight.SemiBold,
@@ -208,6 +216,14 @@ private fun MainScaffold(
                 composable(ROUTE_SETTINGS) {
                     SettingsScreen(
                         onOpenPaywall = { placement -> navController.navigate("paywall/$placement") },
+                        onOpenLanguage = { navController.navigate(ROUTE_LANGUAGE) },
+                    )
+                }
+                composable(ROUTE_LANGUAGE) {
+                    LanguageScreen(
+                        firstRun = false,
+                        onDone = { navController.popBackStack() },
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(

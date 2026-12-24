@@ -52,14 +52,20 @@ import com.midas.habitflow.core.designsystem.BentoLilac
 import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.BentoSoftButton
 import com.midas.habitflow.core.findActivity
+import com.midas.habitflow.core.i18n.AppLanguage
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.localizedMessage
+import com.midas.habitflow.core.i18n.tr
 
 @Composable
 fun SettingsScreen(
     onOpenPaywall: (String) -> Unit,
+    onOpenLanguage: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val strings = LocalStrings.current
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     var dialog by rememberSaveable { mutableStateOf<String?>(null) }
@@ -68,7 +74,7 @@ fun SettingsScreen(
     LaunchedEffect(state.message) {
         val message = state.message
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(strings.localizedMessage(message))
             viewModel.clearMessage()
         }
     }
@@ -95,7 +101,7 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Settings",
+                        text = tr("Settings"),
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.weight(1f),
@@ -108,7 +114,7 @@ fun SettingsScreen(
                     onGoPro = { onOpenPaywall("settings") },
                 )
 
-                SectionTitle("About")
+                SectionTitle(tr("About"))
                 BentoCard(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
@@ -116,14 +122,21 @@ fun SettingsScreen(
                     contentPadding = PaddingValues(vertical = 4.dp),
                 ) {
                     Column(Modifier.fillMaxWidth()) {
-                        SettingRow("Privacy policy", onClick = { dialog = "privacy" })
+                        val languageName = AppLanguage.fromCode(LocalStrings.current.languageCode)?.englishName
+                            ?: AppLanguage.ENGLISH.englishName
+                        SettingRow(tr("Language"), value = languageName, onClick = onOpenLanguage)
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
+                        )
+                        SettingRow(tr("Privacy policy"), onClick = { dialog = "privacy" })
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                         )
                         if (state.privacyOptionsRequired) {
                             SettingRow(
-                                "Privacy options",
+                                tr("Privacy options"),
                                 onClick = { context.findActivity()?.let(viewModel::showPrivacyOptions) },
                             )
                             HorizontalDivider(
@@ -131,12 +144,12 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             )
                         }
-                        SettingRow("Terms of use", onClick = { dialog = "terms" })
+                        SettingRow(tr("Terms of use"), onClick = { dialog = "terms" })
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                         )
-                        SettingRow("Version", value = state.versionName)
+                        SettingRow(tr("Version"), value = state.versionName)
                     }
                 }
 
@@ -204,13 +217,13 @@ fun SettingsScreen(
 
     when (dialog) {
         "privacy" -> InfoDialog(
-            title = "Privacy policy",
-            body = "HabitFlow keeps your habits and check-ins on this device. This demo build shows ads through Google AdMob (test ads) and sends anonymous usage events to Firebase Analytics — never your habit names. Where required, you can change your ad consent choices with Privacy options.",
+            title = tr("Privacy policy"),
+            body = tr("HabitFlow keeps your habits and check-ins on this device. This demo build shows ads through Google AdMob (test ads) and sends anonymous usage events to Firebase Analytics — never your habit names. Where required, you can change your ad consent choices with Privacy options."),
             onDismiss = { dialog = null },
         )
         "terms" -> InfoDialog(
-            title = "Terms of use",
-            body = "This demo build is for evaluation only. Purchases are simulated and no real charges are made. Use your own judgment when building lasting habits.",
+            title = tr("Terms of use"),
+            body = tr("This demo build is for evaluation only. Purchases are simulated and no real charges are made. Use your own judgment when building lasting habits."),
             onDismiss = { dialog = null },
         )
     }
@@ -318,17 +331,17 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = if (state.premium) "HabitFlow Pro (demo)" else "Free plan",
+                text = if (state.premium) tr("HabitFlow Pro (demo)") else tr("Free plan"),
                 style = MaterialTheme.typography.titleLarge,
                 color = titleColor,
                 fontWeight = FontWeight.Black,
             )
             Text(
                 text = when {
-                    state.premium && state.planId == "weekly" -> "Weekly demo plan active. Unlimited habits unlocked."
-                    state.premium -> "Annual demo plan active. Unlimited habits unlocked."
-                    state.paywallEnabled -> "Up to ${state.freeHabitLimit} habits and every core feature. Pro unlocks unlimited habits."
-                    else -> "Pro is unavailable right now. Enjoy every core feature for free."
+                    state.premium && state.planId == "weekly" -> tr("Weekly demo plan active. Unlimited habits unlocked.")
+                    state.premium -> tr("Annual demo plan active. Unlimited habits unlocked.")
+                    state.paywallEnabled -> tr("Up to {0} habits and every core feature. Pro unlocks unlimited habits.", state.freeHabitLimit)
+                    else -> tr("Pro is unavailable right now. Enjoy every core feature for free.")
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
@@ -340,7 +353,7 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
                     enabled = state.paywallEnabled,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text("Manage plan", fontWeight = FontWeight.ExtraBold, color = BentoInk)
+                    Text(tr("Manage plan"), fontWeight = FontWeight.ExtraBold, color = BentoInk)
                 }
             } else {
                 BentoButton(
@@ -348,7 +361,7 @@ private fun PlanCard(state: SettingsUiState, onGoPro: () -> Unit) {
                     enabled = state.paywallEnabled,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
-                    Text("Go Pro", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text(tr("Go Pro"), fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                 }
             }
         }
@@ -395,7 +408,7 @@ private fun SettingRow(label: String, value: String? = null, onClick: (() -> Uni
         if (onClick != null) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Open $label",
+                contentDescription = tr("Open {0}", label),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }
@@ -433,7 +446,7 @@ private fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
         text = { Text(body) },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Close"), fontWeight = FontWeight.ExtraBold)
             }
         },
     )

@@ -78,18 +78,20 @@ import com.midas.habitflow.core.designsystem.HabitAppearancePicker
 import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.bentoHabitPastel
 import com.midas.habitflow.core.designsystem.habitColor
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.localizedMessage
+import com.midas.habitflow.core.i18n.t
+import com.midas.habitflow.core.i18n.rememberDateFormatter
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.model.StreakSummary
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 import com.midas.habitflow.domain.usecase.RenameHabitError
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val MonthLabel = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.US)
-private val DayLabel = DateTimeFormatter.ofPattern("MMM d", Locale.US)
+import java.time.format.TextStyle
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,6 +101,7 @@ fun HabitDetailScreen(
     viewModel: HabitDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val strings = LocalStrings.current
     val snackbarHostState = remember { SnackbarHostState() }
     var menuOpen by remember { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
@@ -109,7 +112,7 @@ fun HabitDetailScreen(
     LaunchedEffect(state.message) {
         val message = state.message
         if (message != null) {
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(strings.localizedMessage(message))
             viewModel.clearMessage()
         }
     }
@@ -128,14 +131,14 @@ fun HabitDetailScreen(
                 ),
                 title = {
                     Text(
-                        text = state.habit?.name ?: "Habit",
+                        text = state.habit?.let { tr(it.name) } ?: tr("Habit"),
                         maxLines = 1,
                         style = MaterialTheme.typography.titleLarge,
                     )
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
                 actions = {
@@ -144,26 +147,26 @@ fun HabitDetailScreen(
                             IconButton(
                                 onClick = { menuOpen = true },
                                 modifier = Modifier.clearAndSetSemantics {
-                                    contentDescription = "Habit options"
+                                    contentDescription = strings.t("Habit options")
                                 },
                             ) {
                                 Icon(Icons.Default.MoreVert, contentDescription = null)
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Change icon & color") },
+                                    text = { Text(tr("Change icon & color")) },
                                     onClick = { menuOpen = false; viewModel.openAppearance() },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Edit name") },
+                                    text = { Text(tr("Edit name")) },
                                     onClick = { menuOpen = false; viewModel.openRename() },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Archive") },
+                                    text = { Text(tr("Archive")) },
                                     onClick = { menuOpen = false; viewModel.archive() },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text("Delete") },
+                                    text = { Text(tr("Delete")) },
                                     onClick = { menuOpen = false; deleting = true },
                                 )
                             }
@@ -186,13 +189,13 @@ fun HabitDetailScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "We couldn't find this habit.",
+                    text = tr("We couldn't find this habit."),
                     style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(12.dp))
                 BentoButton(onClick = onBack) {
-                    Text("Back to Today", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Back to Today"), fontWeight = FontWeight.ExtraBold)
                 }
             }
             else -> DetailContent(
@@ -229,8 +232,8 @@ fun HabitDetailScreen(
                 onDismissRequest = { deleting = false },
                 containerColor = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(30.dp),
-                title = { Text("Delete habit?", fontWeight = FontWeight.ExtraBold) },
-                text = { Text("“${habit.name}” and its check-in history will be permanently deleted.") },
+                title = { Text(tr("Delete habit?"), fontWeight = FontWeight.ExtraBold) },
+                text = { Text(tr("“{0}” and its check-in history will be permanently deleted.", tr(habit.name))) },
                 confirmButton = {
                     TextButton(
                         onClick = {
@@ -238,12 +241,12 @@ fun HabitDetailScreen(
                             viewModel.delete()
                         },
                     ) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Delete"), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.ExtraBold)
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { deleting = false }) {
-                        Text("Cancel", fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Cancel"), fontWeight = FontWeight.ExtraBold)
                     }
                 },
             )
@@ -265,6 +268,7 @@ private fun DetailContent(
 ) {
     val accent = habitColor(habit.colorKey)
     val pastel = bentoHabitPastel(habit.colorKey)
+    val monthLabel = rememberDateFormatter("MMMM yyyy")
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -291,16 +295,16 @@ private fun DetailContent(
                     )
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = habit.name,
+                            text = tr(habit.name),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Black,
                             color = BentoInk,
                         )
                         Text(
                             text = when {
-                                streak.current > 0 -> "${streak.current}-day streak"
-                                streak.checkedToday -> "Day one starts now"
-                                else -> "Start your streak today"
+                                streak.current > 0 -> tr("{0}-day streak", streak.current)
+                                streak.checkedToday -> tr("Day one starts now")
+                                else -> tr("Start your streak today")
                             },
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -319,10 +323,10 @@ private fun DetailContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     if (streak.checkedToday) {
-                        DetailTag(text = "Checked in today")
+                        DetailTag(text = tr("Checked in today"))
                     }
                     DetailTag(
-                        text = "Timezone-safe",
+                        text = tr("Timezone-safe"),
                         leading = {
                             GlobeGlyph(
                                 tint = BentoInk,
@@ -332,7 +336,7 @@ private fun DetailContent(
                     )
                 }
                 Text(
-                    text = "Streaks follow your local timezone — even when you travel.",
+                    text = tr("Streaks follow your local timezone — even when you travel."),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.SemiBold,
                     color = BentoInk.copy(alpha = 0.75f),
@@ -346,23 +350,23 @@ private fun DetailContent(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             StatCard(
-                title = "Current streak",
+                title = tr("Current streak"),
                 value = streak.current.toString(),
-                unit = if (streak.current == 1) "day" else "days",
+                unit = if (streak.current == 1) tr("day") else tr("days"),
                 color = BentoButter,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             StatCard(
-                title = "Best streak",
+                title = tr("Best streak"),
                 value = streak.best.toString(),
-                unit = if (streak.best == 1) "day" else "days",
+                unit = if (streak.best == 1) tr("day") else tr("days"),
                 color = BentoPeach,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             StatCard(
-                title = "Total check-ins",
+                title = tr("Total check-ins"),
                 value = streak.totalCheckIns.toString(),
-                unit = "all time",
+                unit = tr("all time"),
                 color = BentoSky,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
@@ -376,7 +380,7 @@ private fun DetailContent(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
-                    text = "Travel day — your streak is safe.",
+                    text = tr("Travel day — your streak is safe."),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.ExtraBold,
                     color = BentoInk,
@@ -395,12 +399,12 @@ private fun DetailContent(
                     IconButton(onClick = onPreviousMonth) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                            contentDescription = "Previous month",
+                            contentDescription = tr("Previous month"),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                     Text(
-                        text = month.format(MonthLabel),
+                        text = month.format(monthLabel),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
@@ -409,15 +413,16 @@ private fun DetailContent(
                     IconButton(onClick = onNextMonth) {
                         Icon(
                             Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Next month",
+                            contentDescription = tr("Next month"),
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                    listOf("M", "T", "W", "T", "F", "S", "S").forEach { label ->
+                    val strings = LocalStrings.current
+                    DayOfWeek.entries.forEach { day ->
                         Text(
-                            text = label,
+                            text = day.getDisplayName(TextStyle.NARROW, strings.locale),
                             modifier = Modifier.weight(1f),
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.labelMedium,
@@ -438,16 +443,16 @@ private fun DetailContent(
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    LegendDot(accent, "Done")
-                    LegendDot(BentoButter, "Travel day")
-                    LegendDot(Color.White, "Today", outlined = true)
+                    LegendDot(accent, tr("Done"))
+                    LegendDot(BentoButter, tr("Travel day"))
+                    LegendDot(Color.White, tr("Today"), outlined = true)
                 }
             }
         }
 
         if (streak.totalCheckIns == 0) {
             Text(
-                text = "Day one starts with one tap.",
+                text = tr("Day one starts with one tap."),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -461,7 +466,7 @@ private fun DetailContent(
                 contentColor = if (streak.checkedToday) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary,
             ) {
                 Text(
-                    text = if (streak.checkedToday) "Undo today's check-in" else "Check in today",
+                    text = if (streak.checkedToday) tr("Undo today's check-in") else tr("Check in today"),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold,
                 )
@@ -526,7 +531,7 @@ private fun StatCard(
                 color = BentoInk.copy(alpha = 0.70f),
             )
             Text(
-                text = title.uppercase(),
+                text = title.uppercase(LocalStrings.current.locale),
                 fontSize = 9.sp,
                 fontWeight = FontWeight.ExtraBold,
                 letterSpacing = 0.6.sp,
@@ -547,9 +552,11 @@ private fun CalendarGrid(
     accent: Color,
 ) {
     val leading = month.atDay(1).dayOfWeek.value - 1
+    val dayLabel = rememberDateFormatter("MMM d")
     val daysInMonth = month.lengthOfMonth()
     val totalCells = ((leading + daysInMonth + 6) / 7) * 7
     val scheme = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
     val onAccent = if (accent.luminance() > 0.42f) BentoInk else Color.White
     Column(modifier = Modifier.padding(top = 8.dp)) {
         for (weekStart in 0 until totalCells step 7) {
@@ -577,18 +584,18 @@ private fun CalendarGrid(
                             else -> scheme.onSurface
                         }
                         val status = when {
-                            done -> "done"
-                            bridge -> "travel day"
-                            isToday -> "today"
-                            date.isAfter(today) -> "upcoming"
-                            else -> "not checked in"
+                            done -> tr("done")
+                            bridge -> tr("travel day")
+                            isToday -> tr("today")
+                            date.isAfter(today) -> tr("upcoming")
+                            else -> tr("not checked in")
                         }
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp)
                                 .clearAndSetSemantics {
-                                    contentDescription = "${date.format(DayLabel)}, $status"
+                                    contentDescription = strings.t("{0}, {1}", date.format(dayLabel), status)
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
@@ -662,7 +669,7 @@ private fun AppearanceDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(30.dp),
-        title = { Text("Icon & color", fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("Icon & color"), fontWeight = FontWeight.ExtraBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
@@ -671,7 +678,7 @@ private fun AppearanceDialog(
                 ) {
                     HabitIconBadge(iconKey = iconKey, colorKey = colorKey, size = 48.dp)
                     Text(
-                        text = habit.name,
+                        text = tr(habit.name),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -687,12 +694,12 @@ private fun AppearanceDialog(
         },
         confirmButton = {
             BentoButton(onClick = { onSave(iconKey, colorKey) }) {
-                Text("Save", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Save"), fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Cancel"), fontWeight = FontWeight.ExtraBold)
             }
         },
     )
@@ -711,17 +718,17 @@ private fun RenameHabitDialog(
         trimmed.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH &&
         trimmed != currentName
     val errorText = when (error) {
-        RenameHabitError.EMPTY_NAME -> "Give your habit a name."
-        RenameHabitError.TOO_LONG -> "Keep it under 40 characters."
-        RenameHabitError.DUPLICATE -> "Already on your list."
-        RenameHabitError.STORAGE_ERROR -> "Couldn't rename. Try again."
+        RenameHabitError.EMPTY_NAME -> tr("Give your habit a name.")
+        RenameHabitError.TOO_LONG -> tr("Keep it under 40 characters.")
+        RenameHabitError.DUPLICATE -> tr("Already on your list.")
+        RenameHabitError.STORAGE_ERROR -> tr("Couldn't rename. Try again.")
         RenameHabitError.NOT_FOUND, null -> null
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(30.dp),
-        title = { Text("Edit habit name", fontWeight = FontWeight.ExtraBold) },
+        title = { Text(tr("Edit habit name"), fontWeight = FontWeight.ExtraBold) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -729,7 +736,7 @@ private fun RenameHabitDialog(
                     if (it.length <= CreateHabitUseCase.MAX_HABIT_NAME_LENGTH) name = it
                 },
                 singleLine = true,
-                label = { Text("Habit name") },
+                label = { Text(tr("Habit name")) },
                 isError = errorText != null,
                 supportingText = {
                     Text(errorText ?: "${name.length}/${CreateHabitUseCase.MAX_HABIT_NAME_LENGTH}")
@@ -743,12 +750,12 @@ private fun RenameHabitDialog(
                 onClick = { onRename(trimmed) },
                 enabled = valid,
             ) {
-                Text("Save", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Save"), fontWeight = FontWeight.ExtraBold)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", fontWeight = FontWeight.ExtraBold)
+                Text(tr("Cancel"), fontWeight = FontWeight.ExtraBold)
             }
         },
     )

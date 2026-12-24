@@ -64,6 +64,9 @@ import com.midas.habitflow.core.designsystem.BentoMint
 import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.BentoStamp
 import com.midas.habitflow.core.designsystem.drawBrandLandscape
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.localizedMessage
+import com.midas.habitflow.core.i18n.tr
 
 private val Benefits = listOf(
     "Unlimited habits",
@@ -79,6 +82,7 @@ fun PaywallScreen(
     viewModel: PaywallViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val strings = LocalStrings.current
 
     LaunchedEffect(state.finished) {
         if (state.finished) onClose(state.purchaseCompleted)
@@ -108,7 +112,7 @@ fun PaywallScreen(
                 ) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = "Close",
+                        contentDescription = tr("Close"),
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }
@@ -130,7 +134,7 @@ fun PaywallScreen(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     ) {
                         Text(
-                            text = "Pro demo is active on this device.",
+                            text = tr("Pro demo is active on this device."),
                             color = BentoInk,
                             fontWeight = FontWeight.ExtraBold,
                         )
@@ -164,7 +168,7 @@ fun PaywallScreen(
                                     )
                                 }
                                 Text(
-                                    text = benefit,
+                                    text = tr(benefit),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     fontWeight = FontWeight.SemiBold,
@@ -176,17 +180,17 @@ fun PaywallScreen(
 
                 val savings = annualSavingsPercent(state.annualPrice, state.weeklyPrice)
                 PlanOption(
-                    title = "Annual",
+                    title = tr("Annual"),
                     price = state.annualPrice,
-                    subtitle = "Billed yearly",
-                    badge = if (savings != null) "Best value · Save $savings%" else "Best value",
+                    subtitle = tr("Billed yearly"),
+                    badge = if (savings != null) tr("Best value · Save {0}%", savings) else tr("Best value"),
                     selected = state.selectedPlan == "annual",
                     onClick = { viewModel.selectPlan("annual") },
                 )
                 PlanOption(
-                    title = "Weekly",
+                    title = tr("Weekly"),
                     price = state.weeklyPrice,
-                    subtitle = "Billed weekly",
+                    subtitle = tr("Billed weekly"),
                     badge = null,
                     selected = state.selectedPlan == "weekly",
                     onClick = { viewModel.selectPlan("weekly") },
@@ -194,7 +198,7 @@ fun PaywallScreen(
 
                 state.message?.let { message ->
                     Text(
-                        text = message,
+                        text = strings.localizedMessage(message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -215,14 +219,14 @@ fun PaywallScreen(
                     )
                 } else {
                     Text(
-                        text = if (state.premium) "Pro demo active" else "Simulate purchase",
+                        text = if (state.premium) tr("Pro demo active") else tr("Simulate purchase"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
                 }
             }
             Text(
-                text = "Demo only. No payment or subscription.",
+                text = tr("Demo only. No payment or subscription."),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -234,10 +238,10 @@ fun PaywallScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TextButton(onClick = viewModel::restore) {
-                    Text("Restore purchase", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Restore purchase"), fontWeight = FontWeight.ExtraBold)
                 }
                 TextButton(onClick = { viewModel.dismiss("not_now") }) {
-                    Text("Not now", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Not now"), fontWeight = FontWeight.ExtraBold)
                 }
             }
         }
@@ -281,7 +285,7 @@ private fun ProHeroCard() {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Keep every streak going with unlimited habits and deeper insights.",
+                text = tr("Keep every streak going with unlimited habits and deeper insights."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = BentoInk.copy(alpha = 0.75f),
                 fontWeight = FontWeight.SemiBold,

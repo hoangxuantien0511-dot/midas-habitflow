@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.midas.habitflow.core.designsystem.BentoButter
 import com.midas.habitflow.core.designsystem.BentoInk
 import com.midas.habitflow.core.designsystem.BentoMint
+import com.midas.habitflow.core.i18n.tr
 
 /**
  * Shown while the launch ad flow runs (load or display). The Home/Onboarding UI appears once the
@@ -71,7 +72,7 @@ fun LaunchSplashScreen(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Small wins, every day.",
+                text = tr("Small wins, every day."),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
             )

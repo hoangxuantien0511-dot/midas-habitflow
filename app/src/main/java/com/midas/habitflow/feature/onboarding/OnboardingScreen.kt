@@ -63,6 +63,9 @@ import com.midas.habitflow.core.designsystem.BentoPeach
 import com.midas.habitflow.core.designsystem.HabitIconBadge
 import com.midas.habitflow.core.designsystem.OnboardingScene
 import com.midas.habitflow.core.designsystem.bentoHabitPastel
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.localizedMessage
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.domain.model.HabitAppearance
 import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 
@@ -73,6 +76,7 @@ fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val strings = LocalStrings.current
     var customInput by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
@@ -96,7 +100,7 @@ fun OnboardingScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = viewModel::skip, enabled = !state.submitting) {
-                    Text("Skip", fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Skip"), fontWeight = FontWeight.ExtraBold)
                 }
             }
             ProgressDots(
@@ -152,7 +156,7 @@ fun OnboardingScreen(
 
             state.message?.let { message ->
                 Text(
-                    text = message,
+                    text = strings.localizedMessage(message),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -172,7 +176,7 @@ fun OnboardingScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceVariant,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                     ) {
-                        Text("Back", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Back"), fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
                 BentoButton(
@@ -183,7 +187,7 @@ fun OnboardingScreen(
                     modifier = Modifier.weight(1.6f).heightIn(min = 56.dp),
                 ) {
                     Text(
-                        text = if (state.step < OnboardingViewModel.LAST_STEP) "Continue" else "Start my streak",
+                        text = if (state.step < OnboardingViewModel.LAST_STEP) tr("Continue") else tr("Start my streak"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                     )
@@ -228,12 +232,12 @@ private fun GoalStep(
     onSelectGoal: (String) -> Unit,
 ) {
     Text(
-        text = "Small habits, big momentum.",
+        text = tr("Small habits, big momentum."),
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
     Text(
-        text = "Pick one goal so we can keep things simple. You can change your mind anytime.",
+        text = tr("Pick one goal so we can keep things simple. You can change your mind anytime."),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 10.dp, bottom = 24.dp),
@@ -268,12 +272,12 @@ private fun HabitsStep(
     onRemove: (String) -> Unit,
 ) {
     Text(
-        text = "Pick your first habits",
+        text = tr("Pick your first habits"),
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
     Text(
-        text = "Start tiny. Pick up to ${state.maxHabits} on the Free plan, or write your own.",
+        text = tr("Start tiny. Pick up to {0} on the Free plan, or write your own.", state.maxHabits),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
@@ -295,7 +299,7 @@ private fun HabitsStep(
     val customSelected = state.selected.filter { it.isCustom }
     if (customSelected.isNotEmpty()) {
         Text(
-            text = "Your own",
+            text = tr("Your own"),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
@@ -325,7 +329,7 @@ private fun HabitsStep(
             onValueChange = onCustomInputChange,
             modifier = Modifier.weight(1f),
             singleLine = true,
-            label = { Text("Write my own") },
+            label = { Text(tr("Write my own")) },
             supportingText = { Text("${customInput.length}/${CreateHabitUseCase.MAX_HABIT_NAME_LENGTH}") },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { onAddCustom() }),
@@ -335,7 +339,7 @@ private fun HabitsStep(
             enabled = customInput.trim().isNotEmpty() && state.selected.size < state.maxHabits,
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Text("Add", fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
+            Text(tr("Add"), fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -343,19 +347,19 @@ private fun HabitsStep(
 @Composable
 private fun ReadyStep(state: OnboardingUiState) {
     Text(
-        text = "Ready for your first tiny win?",
+        text = tr("Ready for your first tiny win?"),
         style = MaterialTheme.typography.headlineMedium,
         color = MaterialTheme.colorScheme.onBackground,
     )
     Text(
-        text = "One tap a day is enough. Here's what we'll add to your Today list:",
+        text = tr("One tap a day is enough. Here's what we'll add to your Today list:"),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.padding(top = 10.dp, bottom = 20.dp),
     )
     if (state.selected.isEmpty()) {
         Text(
-            text = "No habits selected yet — you can create one on the Today screen after you start.",
+            text = tr("No habits selected yet — you can create one on the Today screen after you start."),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -381,7 +385,7 @@ private fun ReadyStep(state: OnboardingUiState) {
                         )
                         Spacer(modifier = Modifier.size(12.dp))
                         Text(
-                            text = habit.name,
+                            text = if (habit.isCustom) habit.name else tr(habit.name),
                             style = MaterialTheme.typography.titleMedium,
                             color = com.midas.habitflow.core.designsystem.BentoInk,
                         )

@@ -42,6 +42,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.t
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.t
+import com.midas.habitflow.core.i18n.tr
 import com.midas.habitflow.domain.model.HabitAppearance
 
 fun habitColor(colorKey: String?): Color = when (colorKey) {
@@ -300,8 +305,9 @@ fun HabitAppearancePicker(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val strings = LocalStrings.current
     Column(modifier) {
-        Text("Icon", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text(tr("Icon"), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -316,7 +322,7 @@ fun HabitAppearancePicker(
                     modifier = Modifier
                         .size(48.dp)
                         .semantics {
-                            contentDescription = "Icon $key"
+                            contentDescription = strings.t("Icon {0}", key)
                             selected = isSelected
                         },
                 ) {
@@ -331,7 +337,7 @@ fun HabitAppearancePicker(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Color", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+        Text(tr("Color"), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -345,7 +351,7 @@ fun HabitAppearancePicker(
                         .clip(CircleShape)
                         .clickable { onColorSelected(key) }
                         .semantics {
-                            contentDescription = "Color $key"
+                            contentDescription = strings.t("Color {0}", key)
                             selected = isSelected
                         },
                     contentAlignment = Alignment.Center,

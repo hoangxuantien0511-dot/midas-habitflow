@@ -17,9 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+data class LanguageState(val loaded: Boolean = false, val code: String? = null)
 
 @HiltViewModel
 class AppViewModel @Inject constructor(
@@ -34,6 +37,10 @@ class AppViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val launchGateDone: StateFlow<Boolean> = launchAdCoordinator.launchGateDone
+
+    val languageState: StateFlow<LanguageState> = userPreferencesRepository.languageCode
+        .map { code -> LanguageState(loaded = true, code = code) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LanguageState())
 
     private val _pendingPaywallPlacement = MutableStateFlow<String?>(null)
     val pendingPaywallPlacement: StateFlow<String?> = _pendingPaywallPlacement.asStateFlow()
@@ -93,6 +100,10 @@ class AppViewModel @Inject constructor(
                 previous = completed
             }
         }
+    }
+
+    fun selectLanguage(code: String) {
+        viewModelScope.launch { userPreferencesRepository.setLanguageCode(code) }
     }
 
     fun consumePendingPaywall() {

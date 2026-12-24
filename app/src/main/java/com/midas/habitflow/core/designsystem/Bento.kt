@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.midas.habitflow.core.i18n.LocalStrings
+import com.midas.habitflow.core.i18n.tr
 
 val BentoInk = Color(0xFF17150F)
 val BentoPaper = Color(0xFFFAF7F0)
@@ -131,8 +133,9 @@ fun BentoBadge(
     background: Color = BentoButter,
     rotation: Float = -3f,
 ) {
+    val strings = LocalStrings.current
     Text(
-        text = text.uppercase(),
+        text = strings.lookup(text).uppercase(strings.locale),
         color = BentoInk,
         fontSize = 10.sp,
         fontWeight = FontWeight.ExtraBold,
@@ -156,7 +159,9 @@ fun BentoStamp(
     size: Dp = 64.dp,
     rotation: Float = 8f,
 ) {
-    val multiline = text.contains('\n')
+    val strings = LocalStrings.current
+    val localized = strings.lookup(text)
+    val multiline = localized.contains('\n')
     Box(
         modifier = modifier.size(size).graphicsLayer { rotationZ = rotation },
         contentAlignment = Alignment.Center,
@@ -179,7 +184,7 @@ fun BentoStamp(
             drawPath(path, color)
         }
         Text(
-            text = text.uppercase(),
+            text = localized.uppercase(strings.locale),
             color = BentoInk,
             fontSize = if (multiline) 9.sp else 11.sp,
             lineHeight = if (multiline) 10.sp else 12.sp,
@@ -239,7 +244,7 @@ fun BentoChoiceChip(
             )
         }
         Text(
-            text = label,
+            text = tr(label),
             color = if (selected) BentoInk else scheme.onSurface,
             fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
