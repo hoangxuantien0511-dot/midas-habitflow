@@ -123,6 +123,7 @@ Defaults phải có trong code (`AppFlags.defaults`) và `res/xml/remote_config_
 | `habit_archived` | Archive habit | `habit_id` | |
 | `habit_deleted` | Xóa habit | `habit_id` | |
 | `habit_detail_viewed` | Mở chi tiết habit | `habit_id` | |
+| `habit_reminder_set` | Bật/tắt/đổi giờ nhắc nhở trong Habit detail (lưu thành công) | `habit_id`, `enabled` (bool) | Thêm 2026-12-24 (local reminder); không log giờ nhắc cụ thể |
 | `habit_checked_in` | Check-in thành công | `habit_id`, `streak_count` (sau check-in), `local_date`, `zone_id`, `is_after_travel` (bool) | Event quan trọng nhất của core |
 | `check_in_undone` | Undo check-in hôm nay | `habit_id`, `local_date` | |
 | `streak_updated` | Sau mỗi check-in/undo (có thể gộp với habit_checked_in; tách nếu muốn phân tích riêng) | `habit_id`, `current_streak`, `best_streak` | Cân nhắc không log trùng quá nhiều; ưu tiên `habit_checked_in` + `streak_milestone` |

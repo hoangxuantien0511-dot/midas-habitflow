@@ -83,13 +83,16 @@ com.midas.habitflow
 │   ├── model/
 │   ├── repository/
 │   ├── usecase/
-│   └── streak/                  # StreakCalculator, TravelReconciler (pure)
+│   ├── reminder/                 # ReminderSchedule (pure), ReminderScheduler
+│   └── streak/                   # StreakCalculator, TravelReconciler (pure)
 ├── data/
 │   ├── local/                   # HabitFlowDatabase, entities, DAOs, converters
 │   ├── prefs/                   # UserPreferencesDataStore
 │   ├── repository/
 │   ├── ads/
 │   └── firebase/
+├── reminder/                    # AlarmReminderScheduler, ReminderReceiver,
+│                                # ReminderRescheduleReceiver, ReminderNotifier
 ├── di/                          # AppModule, DatabaseModule, TimeModule, AdsModule…
 └── feature/
     ├── onboarding/
@@ -115,6 +118,7 @@ com.midas.habitflow
 | `createdLocalDate` | String (ISO `yyyy-MM-dd`) | ngày địa phương lúc tạo |
 | `archivedAt` | Long? | null = đang active |
 | `sortOrder` | Int | thứ tự hiển thị |
+| `reminderMinuteOfDay` | Int? | P1 (2026-12-24): phút kể từ 00:00 giờ địa phương, 0..1439; null = không nhắc; thêm bằng `MIGRATION_1_2` |
 
 **`check_ins`**
 | Cột | Kiểu | Ghi chú |
@@ -147,6 +151,8 @@ Unique index: `(localDate, reason)`.
 | `observedZoneId` | String | zone lúc quan sát |
 
 > Lý do lưu `observedLocalDate` tách khỏi `check_ins`: cần biết user đã "ở" ngày nào trước khi bay để phát hiện ngày bị nhảy, kể cả khi họ không check-in.
+
+> **Room schema hiện tại: version 2** (`app/schemas/com.midas.habitflow.data.local.HabitFlowDatabase/2.json`). `MIGRATION_1_2` chạy `ALTER TABLE habits ADD COLUMN reminderMinuteOfDay INTEGER` (nullable, không mất dữ liệu); đã có `HabitFlowMigrationTest` (androidTest) kiểm tra migration 1→2.
 
 ### 5.2 DataStore keys
 - `onboarding_completed: Boolean`
@@ -275,7 +281,7 @@ MainActivity.onCreate
 - Domain trả `Result<T>` hoặc exception có kiểu; repository map lỗi Room/IO thành lỗi domain; ViewModel hiển thị thông báo thân thiện, không lộ stack trace.
 - Firebase/Ads lỗi: fallback default, không crash, không chặn UI.
 - Process death: state quan trọng nằm trong Room/DataStore; `rememberSaveable` cho state UI tạm (dialog, tab).
-- Database: export schema (`room.schemaLocation`) để chuẩn bị migration; ở P0 chỉ có version 1, viết migration khi đổi schema.
+- Database: export schema (`room.schemaLocation`) để chuẩn bị migration; hiện tại schema version 2 (`MIGRATION_1_2` thêm cột nullable `reminderMinuteOfDay`, có test migration 1→2).
 
 ## 12. Testing architecture
 

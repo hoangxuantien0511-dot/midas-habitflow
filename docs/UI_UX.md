@@ -317,3 +317,11 @@ Kiểm chứng: xem `docs/PROGRESS.md` §20.
 - Thay CTA full-width trong bottomBar bằng **floating pill** góc dưới-phải overlay trên `LazyColumn` (căn `BottomEnd` trong cột max 620dp, padding end/start 20dp, bottom 14dp); `LazyColumn` tăng `contentPadding` bottom lên 96dp để card cuối không bị FAB che.
 - **Trạng thái:** đứng yên → pill `+ New habit` (icon Add + label, `minHeight = 58.dp`, `horizontalPadding = 22.dp`); đang cuộn (`listState.isScrollInProgress` qua `derivedStateOf`) → thu còn nút tròn `+` (`horizontalPadding = 17.dp`, `animateContentSize`, label `AnimatedVisibility` fade + shrink ngang, icon Add vẫn giữ `contentDescription = tr("New habit")` khi collapsed để accessibility/test bấm được); ngừng cuộn → tự giãn lại thành pill. `contentDescription` của FAB giữ nguyên `New habit` nên test hiện có (`HabitFlowUiTest`) vẫn pass.
 - Trong RTL (Arabic) FAB mirror sang góc dưới-trái theo `LocalLayoutDirection` (hành vi chuẩn Compose).
+
+## 15. Nhắc nhở hằng ngày trong Habit detail (2026-12-24)
+
+- **`ReminderCard`** (`BentoMint` BentoCard) nằm trong Habit detail (ẩn nếu habit đã archive): hàng `Daily reminder` với `Switch` (semantics `Role.Switch`, contentDescription = label), dòng phụ `Every day at {0}` (định dạng giờ theo locale thiết bị, ví dụ `9:00 AM`) khi đã đặt hoặc `Get a gentle nudge to check in.` khi chưa, và nút `BentoSoftButton` `Change time`.
+- **Chọn giờ:** Material3 `TimePicker` trong `AlertDialog` tiêu đề `Reminder time` (mặc định `09:00`), nút `Cancel` / `Save`. Lưu thành công → cập nhật card + hẹn alarm + log `habit_reminder_set`.
+- **Quyền thông báo (Android 13+):** bật switch lần đầu sẽ xin `POST_NOTIFICATIONS`; nếu bị từ chối hoặc thông báo đang tắt ở hệ thống → snackbar `Notifications are off. Turn them on in system settings to get reminders.`.
+- **Settings:** hàng đầu tiên `Notifications` (trạng thái `On`/`Off`, refresh khi resume) mở `Settings.ACTION_APP_NOTIFICATION_SETTINGS`.
+- **Notification:** icon nhỏ `ic_notification` (vector một nét), channel `habit_reminders` (IMPORTANCE_HIGH, tên/mô tả đã dịch), tiêu đề tên habit, body theo streak (`Keep your {0}-day streak going — tap to check in.` hoặc `A tiny win is waiting — tap to check in.`), `BigTextStyle`, `autoCancel`; tap mở `MainActivity` (singleTop) và điều hướng `habit/{id}`. Copy tiếng Anh, đã có bản dịch 16 ngôn ngữ (tổng 212 key).
