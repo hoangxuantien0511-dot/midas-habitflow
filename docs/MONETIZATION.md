@@ -119,7 +119,7 @@ Nguồn: quick start, ad-preloading, interstitial, test-ads (link ở README).
   - **A. Direct SDK (đơn giản, không cần tài khoản AdMob mediation):** Unity Ads SDK (`com.unity3d.ads:unity-ads`, bootstrap đang dùng `4.16.2`; phiên bản mới hơn cần kiểm tra tương thích) với `UnityAds.initialize/load/show`; cần `Unity Game ID` + placement ID (có thể truyền qua `gradle.properties`/BuildConfig, không commit giá trị thật; để trống thì bỏ qua network này). Mặc định dùng test mode (`testMode=true` trong debug). Đây là hướng bootstrap hiện đang đi (`LaunchAds.kt`).
   - **B. AdMob Mediation adapter (khuyến nghị nếu PO có tài khoản AdMob):** dùng mediation để AdMob tự đấu giá/waterfall giữa Google và mạng thứ ba. Adapter Next-Gen đã xác minh với `ads-mobile-sdk:1.7.0`:
     - **Meta Audience Network** (bidding-only): `com.google.ads.mediation:facebook:6.22.1.0` (Meta SDK 6.22.1); hỗ trợ banner/interstitial/rewarded/native.
-    - **Pangle:** cần thêm repo `https://artifact.bytedance.com/repository/pangle/` trong `settings.gradle.kts`; `com.google.ads.mediation:pangle:8.5.0.2.0`; hỗ trợ bidding + waterfall.
+    - **Pangle:** cần thêm repo `https://artifact.bytedance.com/repository/pangle/` trong `settings.gradle`; `com.google.ads.mediation:pangle:8.5.0.2.0`; hỗ trợ bidding + waterfall.
     - **Unity Ads:** `com.unity3d.ads:unity-ads:4.22.0` + `com.google.ads.mediation:unity:4.22.0.0` (bidding-only); adapter có `UnityMediationAdapter.setTestMode()`.
     - **AppLovin:** `com.google.ads.mediation:applovin:13.7.1.0` (bidding + waterfall).
     - Khi thêm adapter phải loại trừ toàn cục legacy SDK:

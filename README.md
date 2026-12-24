@@ -27,7 +27,7 @@ HabitFlow là ứng dụng habit tracker cho người dùng Mỹ 18–30 tuổi,
 ## Kiến trúc & công nghệ
 
 - **Stack:** Kotlin 2.1.0, Jetpack Compose (BOM 2024.12.01) + Material 3, MVVM + Clean Architecture, Hilt 2.54, Room 2.6.1, DataStore 1.1.1, Coroutines/Flow/StateFlow.
-- **SDK:** AGP 8.13.2, Gradle 8.14, `compileSdk/targetSdk 37`, `minSdk 26`, `versionCode 1`, `versionName "1.0"`; GMA Next-Gen `ads-mobile-sdk:1.7.0`, Unity Ads `4.16.2` (tùy chọn), Firebase BoM `34.5.0` (chỉ bật khi có `app/google-services.json`).
+- **SDK:** AGP 8.13.2, Gradle 8.14, `compileSdk/targetSdk 37`, `minSdk 26`, `versionCode 1`, `versionName "1.0"`; **Gradle Groovy DSL** (`settings.gradle`, `app/build.gradle` — không dùng `.kts`/Kotlin DSL); GMA Next-Gen `ads-mobile-sdk:1.7.0`, Unity Ads `4.16.2` (tùy chọn), Firebase BoM `34.5.0` (chỉ bật khi có `app/google-services.json`).
 - **Module đơn** `app` với ranh giới package rõ ràng:
   - `core/` — design system (theme light/dark), time provider (broadcast đổi timezone/midnight ticker), `i18n/` (`AppLanguage` 18 ngôn ngữ, `AppStrings` nạp `assets/i18n/<code>.json`, `tr(...)`/`LocalStrings`, `localizedMessage`)
   - `domain/` — model, repository interfaces, use case, `StreakCalculator` + `TravelReconciler` (pure Kotlin), `reminder/` (`ReminderSchedule` tính giờ nhắc theo local wall-clock/DST, `ReminderScheduler`)
