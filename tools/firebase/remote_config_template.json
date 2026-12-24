@@ -1,0 +1,215 @@
+{
+  "conditions": [],
+  "parameters": {
+    "ads_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Master switch for all ads."
+    },
+    "interstitial_open_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Show launch interstitial on cold start (on splash)."
+    },
+    "interstitial_inapp_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Show in-app interstitial after closing the paywall without purchase."
+    },
+    "app_open_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Show app open ad when the app returns to foreground."
+    },
+    "rewarded_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Show rewarded ad in the free habit limit dialog for a bonus slot."
+    },
+    "interstitial_on_first_launch": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Allow interstitial on the very first launch after onboarding."
+    },
+    "interstitial_open_min_interval_sec": {
+      "defaultValue": {
+        "value": "0"
+      },
+      "valueType": "NUMBER",
+      "description": "Minimum seconds between two launch interstitial shows (0 = off)."
+    },
+    "inter_ad_gap_sec": {
+      "defaultValue": {
+        "value": "30"
+      },
+      "valueType": "NUMBER",
+      "description": "Minimum gap in seconds between interstitial ads (launch and in-app). 0 = off."
+    },
+    "open_ad_gap_sec": {
+      "defaultValue": {
+        "value": "7"
+      },
+      "valueType": "NUMBER",
+      "description": "Minimum gap in seconds between app open ads."
+    },
+    "open_ad_inter_ad_gap_sec": {
+      "defaultValue": {
+        "value": "7"
+      },
+      "valueType": "NUMBER",
+      "description": "Minimum gap in seconds between interstitial and app open ads (both directions)."
+    },
+    "interstitial_preload_buffer_size": {
+      "defaultValue": {
+        "value": "2"
+      },
+      "valueType": "NUMBER",
+      "description": "GMA Next-Gen interstitial preloader buffer size (clamped 1-5)."
+    },
+    "ad_network_priority": {
+      "defaultValue": {
+        "value": "admob"
+      },
+      "valueType": "STRING",
+      "description": "Comma-separated ad network priority, e.g. admob,unity."
+    },
+    "admob_interstitial_unit_id": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "AdMob interstitial unit ID; blank = built-in test ID fallback."
+    },
+    "admob_app_open_unit_id": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "AdMob app open unit ID; blank = built-in test ID fallback."
+    },
+    "admob_rewarded_unit_id": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "AdMob rewarded unit ID; blank = built-in test ID fallback."
+    },
+    "unity_game_id": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "Unity Ads Game ID (only needed when Unity is in ad_network_priority)."
+    },
+    "unity_interstitial_placement_id": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "Unity interstitial placement ID."
+    },
+    "admob_native_unit_ids": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "CSV of AdMob native unit IDs for the Home collapse ad; blank = test native ID."
+    },
+    "native_home_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable native collapsible ad on Home (strip under bottom nav)."
+    },
+    "native_home_reload_gap_sec": {
+      "defaultValue": {
+        "value": "0"
+      },
+      "valueType": "NUMBER",
+      "description": "Auto reload gap in seconds for Home native ad (0 = reload only when returning to Home)."
+    },
+    "ad_load_timeout_ms": {
+      "defaultValue": {
+        "value": "5000"
+      },
+      "valueType": "NUMBER",
+      "description": "Native Home ad load timeout in milliseconds (clamped 1000-15000)."
+    },
+    "paywall_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable paywall; false unlocks the Pro demo."
+    },
+    "free_habit_limit": {
+      "defaultValue": {
+        "value": "3"
+      },
+      "valueType": "NUMBER",
+      "description": "Maximum active habits on the free plan."
+    },
+    "paywall_show_onboarding_offer": {
+      "defaultValue": {
+        "value": "false"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Show paywall offer at the end of onboarding."
+    },
+    "paywall_soft_prompt_after_checkins": {
+      "defaultValue": {
+        "value": "0"
+      },
+      "valueType": "NUMBER",
+      "description": "Show soft paywall after N check-ins (0 = off)."
+    },
+    "paywall_experiment_variant": {
+      "defaultValue": {
+        "value": "control"
+      },
+      "valueType": "STRING",
+      "description": "Paywall experiment variant: control / weekly_first / onboarding_short."
+    },
+    "paywall_default_plan": {
+      "defaultValue": {
+        "value": "annual"
+      },
+      "valueType": "STRING",
+      "description": "Default selected plan: annual or weekly."
+    },
+    "paywall_annual_price": {
+      "defaultValue": {
+        "value": "$29.99/year"
+      },
+      "valueType": "STRING",
+      "description": "Display price for annual plan (mock)."
+    },
+    "paywall_weekly_price": {
+      "defaultValue": {
+        "value": "$4.99/week"
+      },
+      "valueType": "STRING",
+      "description": "Display price for weekly plan (mock)."
+    },
+    "onboarding_steps_enabled": {
+      "defaultValue": {
+        "value": "goal,habits,ready"
+      },
+      "valueType": "STRING",
+      "description": "Comma-separated onboarding steps enabled (default goal,habits,ready)."
+    }
+  }
+}

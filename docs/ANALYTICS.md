@@ -54,6 +54,7 @@ firebaseAnalytics.logEvent("habit_checked_in") {
 - Repo **không** chứa `google-services.json` (gitignore + quy tắc bảo mật). Build dev dùng `LocalFeatureFlagRepository` (defaults dưới đây, có thể override trong debug) và `LogcatAnalyticsTracker` (log event dạng `ANALYTICS_EVENT name=... params={...}`).
 - Khi PO/ứng viên có Firebase project: tạo Android app với package `com.midas.habitflow`, tải `google-services.json` đặt tại `app/google-services.json` (không commit), plugin Google Services tự bật (bootstrap đã cấu hình conditional apply), thêm implementation Firebase (nếu chưa có) và bind `FirebaseFeatureFlagRepository`/`FirebaseAnalyticsTracker`.
 - Cùng một event contract và flag keys cho cả hai implementation; khác biệt duy nhất là nơi ghi/đọc.
+- **Cách cấu hình chi tiết + kiểm chứng:** xem [`docs/FIREBASE_SETUP.md`](FIREBASE_SETUP.md); file mẫu Remote Config 30 key để import trên Console: `tools/firebase/remote_config_template.json`.
 - Không giả lập Firebase trong bản production; nếu thiếu config, ghi rõ trong báo cáo/build notes.
 - Không có `firebase`/`gcloud` CLI trong môi trường hiện tại → không thể tự tạo project/upload config; cần PO cung cấp.
 
