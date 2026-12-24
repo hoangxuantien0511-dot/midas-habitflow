@@ -24,6 +24,7 @@ import com.midas.habitflow.testing.FakeClockStateRepository
 import com.midas.habitflow.testing.FakeFeatureFlagRepository
 import com.midas.habitflow.testing.FakeHabitRepository
 import com.midas.habitflow.testing.FakePaywallRepository
+import com.midas.habitflow.testing.FakeReminderScheduler
 import com.midas.habitflow.testing.FakeRewardSlotRepository
 import com.midas.habitflow.testing.FakeRewardedSource
 import com.midas.habitflow.testing.FakeTimeProvider
@@ -58,6 +59,7 @@ class HomeViewModelTest {
     private val clockStateRepository = FakeClockStateRepository()
     private val preferences = FakeUserPreferencesRepository(initialOnboardingCompleted = true)
     private val analytics = RecordingAnalyticsTracker()
+    private val reminderScheduler = FakeReminderScheduler()
     private val paywall = FakePaywallRepository()
     private val rewardSlots = FakeRewardSlotRepository()
     private var flags = FakeFeatureFlagRepository(AppFlags.defaults)
@@ -118,8 +120,8 @@ class HomeViewModelTest {
                 timeProvider,
                 analytics,
             ),
-            archiveHabitUseCase = ArchiveHabitUseCase(habitRepository, timeProvider, analytics),
-            deleteHabitUseCase = DeleteHabitUseCase(habitRepository, analytics),
+            archiveHabitUseCase = ArchiveHabitUseCase(habitRepository, timeProvider, analytics, reminderScheduler),
+            deleteHabitUseCase = DeleteHabitUseCase(habitRepository, analytics, reminderScheduler),
             evaluateSoftPromptUseCase = EvaluateSoftPromptUseCase(
                 flags,
                 paywall,

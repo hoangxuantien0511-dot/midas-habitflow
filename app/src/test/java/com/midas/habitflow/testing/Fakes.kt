@@ -16,6 +16,7 @@ import com.midas.habitflow.domain.model.BridgeDay
 import com.midas.habitflow.domain.model.CheckIn
 import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.domain.model.ZoneObservation
+import com.midas.habitflow.domain.reminder.ReminderScheduler
 import com.midas.habitflow.domain.repository.AnalyticsEvent
 import com.midas.habitflow.domain.repository.AnalyticsTracker
 import com.midas.habitflow.domain.repository.BridgeRepository
@@ -386,6 +387,21 @@ class FakeDebugAdOverrides(
 
     override suspend fun clear() {
         state.value = DebugOverrideState()
+    }
+}
+
+class FakeReminderScheduler : ReminderScheduler {
+    val syncedIds = mutableListOf<Long>()
+    var rescheduleAllCalls = 0
+    var failOnSync = false
+
+    override suspend fun sync(habitId: Long) {
+        if (failOnSync) error("reminder sync failed")
+        syncedIds += habitId
+    }
+
+    override suspend fun rescheduleAll() {
+        rescheduleAllCalls++
     }
 }
 

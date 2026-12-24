@@ -2,6 +2,7 @@ package com.midas.habitflow.domain.usecase
 
 import com.midas.habitflow.domain.model.Habit
 import com.midas.habitflow.testing.FakeHabitRepository
+import com.midas.habitflow.testing.FakeReminderScheduler
 import com.midas.habitflow.testing.FakeTimeProvider
 import com.midas.habitflow.testing.RecordingAnalyticsTracker
 import kotlinx.coroutines.runBlocking
@@ -32,13 +33,15 @@ class ManageHabitUseCasesTest {
         val habits = FakeHabitRepository()
         val seeded = habits.seed(habit(0L, "Drink water"))
         val analytics = RecordingAnalyticsTracker()
-        val useCase = ArchiveHabitUseCase(habits, FakeTimeProvider(instant, ny), analytics)
+        val scheduler = FakeReminderScheduler()
+        val useCase = ArchiveHabitUseCase(habits, FakeTimeProvider(instant, ny), analytics, scheduler)
 
         useCase(seeded.id)
 
         val stored = habits.all().single()
         assertEquals(instant.toEpochMilli(), stored.archivedAt)
         assertTrue(stored.isArchived)
+        assertEquals(listOf(seeded.id), scheduler.syncedIds)
         val event = analytics.eventsNamed("habit_archived").single()
         assertEquals(seeded.id, event.params["habit_id"])
     }
@@ -48,11 +51,13 @@ class ManageHabitUseCasesTest {
         val habits = FakeHabitRepository()
         val seeded = habits.seed(habit(0L, "Stretch"))
         val analytics = RecordingAnalyticsTracker()
-        val useCase = DeleteHabitUseCase(habits, analytics)
+        val scheduler = FakeReminderScheduler()
+        val useCase = DeleteHabitUseCase(habits, analytics, scheduler)
 
         useCase(seeded.id)
 
         assertTrue(habits.all().isEmpty())
+        assertEquals(listOf(seeded.id), scheduler.syncedIds)
         val event = analytics.eventsNamed("habit_deleted").single()
         assertEquals(seeded.id, event.params["habit_id"])
     }
