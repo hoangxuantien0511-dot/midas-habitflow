@@ -757,3 +757,44 @@ PO yêu cầu: "Giai đoạn C ads: app open ad, in-app interstitial, rewarded �
 - Nhánh paywall mua xong **không** show in-app interstitial (`purchaseCompleted=true`): xác nhận bằng code (`HabitFlowRoot.kt`), chưa thao tác manual riêng.
 - Xoay màn hình/process death đúng lúc app open/in-app interstitial/rewarded đang load/show; font 200%/TalkBack cho splash, dialog `Free slots full`, App Open; tablet: chưa kiểm tra.
 - P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+
+## 25. Language screen (giống Mixora) + runtime i18n 18 ngôn ngữ + FAB "New habit" thu gọn + kiểm tra lại launch interstitial (2026-12-24)
+
+Yêu cầu PO: (a) cài thử Habit Diary & so sánh ads, kiểm tra lại vì sao không thấy interstitial khi qua splash như Mixora; (b) thêm màn Language giống Mixora; (c) nút "New habit" thành floating button góc phải, cuộn thì thu gọn thành nút tròn, đứng yên thì giãn lại như ban đầu.
+
+### 25.1 Đã làm
+
+- **Runtime i18n (`core/i18n/`):** `AppLanguage` 18 entry (`SYSTEM("")` theo ngôn ngữ thiết bị + `en es de pt hi vi ar fr id fil th zh ja ko it nl tr`), `AppStrings` nạp `assets/i18n/<code>.json` (key = chuỗi tiếng Anh → bản dịch, thiếu thì fallback về key), `LocalStrings`, `tr(key, args)` cho Compose, `AppStrings.t(...)` cho code thường, `localizedMessage(...)` cho message từ ViewModel (ViewModel vẫn phát chuỗi tiếng Anh, test không phụ thuộc locale), `rememberDateFormatter(pattern)` theo locale, RTL cho Arabic (`LocalLayoutDirection` + `android:supportsRtl="true"`).
+- **Language screen (`feature/language/`):** `LanguageScreen` + `LanguageViewModel`; chế độ first-run (tiêu đề "Choose your language" + nút `Start now`, không có nút Back) chạy **trước Onboarding** khi `language_code == null`; chế độ trong Settings (`Settings → Language`, header + Back + nút `Apply`). Hàng `Default language` (trạng thái SYSTEM, phụ đề `Device language`) + 17 ngôn ngữ (tên tiếng Anh + tên bản ngữ), hàng đang chọn nền Butter + dấu check, lưu `language_code` vào DataStore; đổi ngôn ngữ áp dụng tức thời không cần restart. `AndroidManifest` thêm `supportsRtl="true"`.
+- **Bản dịch:** 16 file `app/src/main/assets/i18n/<code>.json` (199 key/ngôn ngữ), sinh bởi pipeline `tools/i18n/`: `extract_keys.py` (quét `tr("...")` + danh sách key lookup-only → `keys.json`) → `translate.mjs` (Google Translate endpoint công khai, batch 20, kiểm tra đủ số đoạn, che placeholder `⟦n⟧`, retry 3, map `zh`→`zh-CN`, merge `tools/i18n/overrides/<code>.json`). Tiếng Việt được rà soát tay (~70 override trong `tools/i18n/overrides/vi.json`: STREAK→CHUỖI NGÀY, Check in→Điểm danh, Go Pro→Nâng cấp Pro, Journal→Viết nhật ký, Free slots full→Hết suất miễn phí, Movement→Vận động, Mobility→Giãn cơ, Tune up→Tinh chỉnh, …). 15 ngôn ngữ còn lại là bản dịch máy (xem 25.3).
+- **Thay chuỗi hardcode:** Onboarding, Home, Habit detail, Insights, Settings, Paywall, dialog tạo habit, Home collapse ad slot, LaunchSplashScreen dùng `tr(...)`; date label dùng `rememberDateFormatter`.
+- **FAB `+ New habit` (Home):** nổi góc dưới-phải (overlay `Box` trên `LazyColumn`, không nằm trong bottom nav), dạng pill có chữ; khi `listState.isScrollInProgress` (derivedStateOf) thu gọn còn nút tròn `+` (icon có `contentDescription = tr("New habit")`, chữ ẩn bằng `AnimatedVisibility`), đứng yên thì giãn lại pill; `animateContentSize`; bottom padding list 96dp để không che habit cuối; RTL tự lật sang góc dưới-trái.
+- **Launch interstitial:** nâng `CONSENT_BUDGET_MS` 4000 → 7000ms trong `LaunchAdCoordinator` (consent update ~1.4s + callback `MobileAds.initialize` ~2.7s từng vượt ngân sách 4s → `ad_skipped reason=consent` dù consent đã có); không đổi gap mặc định 30s (giống Mixora `KEY_INTER_AD_GAP = 30_000L`). Chi tiết điều tra + so sánh Habit Diary: `docs/ADS_PLAN.md` §17.
+- **Tài liệu:** `docs/UI_UX.md` §14, `docs/ADS_PLAN.md` §17, README, AGENTS §10.
+
+### 25.2 Bằng chứng kiểm chứng (2026-12-24)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch (`./gradlew --stop`; `rm -rf app/build build` — xoá sạch, không lỗi; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug --console=plain`) | **BUILD SUCCESSFUL in 2m 8s**; 95 actionable tasks: 95 executed |
+| `./gradlew testDebugUnitTest` | **215 pass, 0 failed/error/skipped** (29 XML; thêm `AppLanguageTest` 6 test) |
+| `./gradlew connectedDebugAndroidTest` | **12 pass, 0 failed/error/skipped** trên Pixel_4 API 37 (`emulator-5554`) (thêm `DataStoreUserPreferencesRepositoryTest.language_code_defaults_null_and_persists_round_trip`; `HabitFlowUiTest` cập nhật bước chọn ngôn ngữ first-run) |
+| `./gradlew lintDebug` | **0 error, 32 warning** |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,249,220 bytes |
+| APK & checksum | `dist/habitflow-debug.apk` 20,249,220 bytes, SHA-256 `f7ce5efa2d8daefeca65bfbc0c853860b8d31659ffe8677476fd9752ec2a0eb7`; `sha256sum -c dist/habitflow-debug.apk.sha256` → OK |
+| Smoke bản `dist` — cold launch + launch interstitial (fresh data) | `adb install -r dist/habitflow-debug.apk` → `pm clear` → `am start`: cold launch **2673ms**; `consent_info_updated {success=true, can_request_ads=true}` 12:26:52.511 → `ad_requested interstitial launch` 12:26:56.165 → `ad_loaded latency_ms=3224` → `ad_impression interstitial launch` 12:26:59.720 → `ad_paid`; ảnh chụp "This is an interstitial test ad." hiển thị trên splash trước màn Language |
+| Smoke bản `dist` — Language first-run → tiếng Việt | Đóng ad → màn `Choose your language` (Default language / Device language, English…Vietnamese, Arabic…); chọn `Tiếng Việt` → `Start now` → onboarding tiếng Việt (`Bỏ qua`, `Thói quen nhỏ, động lực lớn.`, `Cảm thấy khỏe mạnh hơn`, `Tập trung tốt hơn`, `Xây dựng thói quen`, `Chỉ cần khám phá`, `Tiếp tục`) |
+| Smoke bản `dist` — Home tiếng Việt + FAB | `Hôm nay`, `Thử Pro`, `MỤC TIÊU HÀNG NGÀY`, `CHUỖI NGÀY`, `Chuỗi ngày an toàn múi giờ`, `7 ngày qua`, weekday content-desc vi, tab `Hôm nay`/`Thống kê`/`Cài đặt`; native `home_collapse` thẻ lớn + validator AdMob test "No implementation issues found" → thu nhỏ thành strip dưới bottom nav; FAB pill `Thói quen mới`; bấm FAB → dialog vi (`Thói quen mới của bạn`, `Tên thói quen`, `Biểu tượng`, `Màu sắc`, `Chọn nhanh`, `Uống nước`, …, `Hủy`, `Tạo thói quen`) |
+| Smoke bản `dist` — Settings → Ngôn ngữ | `Ngôn ngữ` → header `Ngôn ngữ`, hàng SYSTEM `Ngôn ngữ mặc định` / `Ngôn ngữ thiết bị`, `Vietnamese` đang chọn (nền Butter + check), nút `Áp dụng` |
+| Manual trước đó — Language (trong phiên) | Đổi `English` ↔ tiếng Việt ↔ `العربية` áp dụng ngay trên Settings/Home; Arabic RTL lật bố cục (Settings, Home), phần debug giữ LTR; `Back` trong màn Language về Settings; first-run chỉ hiện 1 lần sau khi đã lưu ngôn ngữ |
+| Manual trước đó — FAB | Đứng yên: pill `+ New habit`; đang cuộn/giữ kéo: thu gọn còn nút tròn `+`; dừng cuộn: giãn lại pill; RTL: sang góc dưới-trái |
+| Secret scan | Không có secret/API key; chỉ AdMob **test** IDs công khai; không commit `factory/`, `google-services.json`, keystore, `local.properties` |
+
+### 25.3 Chưa kiểm chứng / giới hạn
+
+- **15 ngôn ngữ ngoài tiếng Việt là bản dịch máy** (Google Translate endpoint công khai, chưa có native speaker review); tiếng Việt đã rà soát tay. Cần review trước khi dùng cho UA test ngoài tiếng Việt/tiếng Anh.
+- **Habit Diary & Daily Planner** (`habittracker.todolist.tickit.daily.planner`) **không cài được trên emulator** (emulator không đăng nhập Google account, Play Store chặn tải; các mirror APK bị chặn) → so sánh trong `docs/ADS_PLAN.md` §17.2 dựa trên nghiên cứu (§16.1) + trang Play, **chưa phải quan sát trực tiếp**; cần PO cung cấp APK hoặc tài khoản Google trên emulator để đối chiếu live.
+- Launch interstitial: cơ chế gap 30s giữ nguyên theo Mixora; nếu relaunch trong vòng 30s sau lần hiện trước thì sẽ thấy `ad_skipped reason=gap` (chủ ý, không phải lỗi). Chưa kiểm chứng ad production/fill ngoài Google.
+- Chưa chụp lại font 200%/rotation/TalkBack cho màn Language mới; Arabic RTL mới kiểm tra Settings/Home/Language (chưa kiểm tra Habit detail/Insights/Paywall ở RTL).
+- `tools/i18n/translate.mjs` hiện chạy full-run (dịch lại toàn bộ key) vì bản patch incremental không áp dụng được; chỉ là công cụ dev, không vào APK.
+- P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.

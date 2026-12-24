@@ -302,3 +302,18 @@ PO phản hồi bản Neo-brutalist "phèn ỉa", chọn lại **mẫu thứ 3 �
 - Tương phản: chữ `BentoInk` trên mọi nền pastel (Butter/Lilac/Peach/Mint/Sky/Rose đều sáng); dark mode nền `#141310`, card pastel giữ nguyên màu sáng + chữ ink; surface tối `#201E1A` với chữ `#F5F0E6`; CTA dark dùng Butter + chữ ink.
 
 Kiểm chứng: xem `docs/PROGRESS.md` §20.
+
+## 14. Language screen + runtime i18n + FAB "New habit" thu gọn (2026-12-24)
+
+### 14.1 Màn hình chọn ngôn ngữ (giống Mixora)
+
+- **First run:** sau splash gate, trước onboarding — `LanguageScreen(firstRun = true)`: tiêu đề `Choose your language` (headline Black), subtitle `Pick the language you're most comfortable with. You can change it later in Settings.`, danh sách 18 dòng (mặc định hệ thống, English, Español, Deutsch, Português, हिन्दी, Tiếng Việt, العربية, Français, Bahasa Indonesia, Filipino, ไทย, 中文, 日本語, 한국어, Italiano, Nederlands, Türkçe) dạng card bo 22dp; dòng chọn nền `BentoButter` + check tròn ink; `Role.RadioButton` + `semantics { selected }`; nút `Start now` (BentoButton đen) chỉ hiện khi đã chọn (AnimatedVisibility). Chưa chọn thì chưa qua màn (lưu `language_code` vào DataStore; `null` = chưa chọn, `""` = theo ngôn ngữ thiết bị).
+- **Settings → Language:** cùng màn `firstRun = false`, header back + `Language`, preselect mã đang lưu (`""` nếu đang theo thiết bị), nút `Apply` luôn hiện (enabled khi DataStore đã load); đổi xong pop về Settings và toàn app đổi ngay. Row `Language` trong Settings hiển thị tên tiếng Anh của ngôn ngữ hiệu lực.
+- **i18n runtime không dùng appcompat/strings.xml:** `core/i18n/AppLanguage` (18 mã), `AppStrings` nạp `assets/i18n/<code>.json` (key = chuỗi tiếng Anh, thiếu key/bảng thì fallback tiếng Anh), `LocalStrings` + `tr(key, args)` cho Compose, `AppStrings.t(...)` cho semantics/lambda scope, `localizedMessage(...)` map message động từ ViewModel (Bonus slot, Pick limit), `rememberDateFormatter(pattern)` theo `LocalStrings.current.locale`. Arabic bật `LocalLayoutDirection.Rtl` + `android:supportsRtl="true"` (icon `ArrowBack` dùng bản AutoMirrored). ViewModel vẫn phát message tiếng Anh để unit test không phụ thuộc locale; debug section trong Settings giữ tiếng Anh có chủ đích.
+- **Bản dịch:** sinh tự động bằng `tools/i18n/translate.mjs` (Google Translate gtx, batch 20 key, kiểm tra placeholder `{0}`/`{1}`, fallback per-key, override tay tại `tools/i18n/overrides/<code>.json`) từ `tools/i18n/keys.json` (199 key, sinh bởi `tools/i18n/extract_keys.py`). Tiếng Việt đã được rà và override tay các thuật ngữ habit (Streak → Chuỗi ngày, Check in → Điểm danh, Insights → Thống kê, Go Pro → Nâng cấp Pro, Journal → Viết nhật ký, category labels…). 16 ngôn ngữ còn lại là bản máy dịch nháp, cần native review trước khi launch thật.
+
+### 14.2 FAB "New habit" (bottom-right, collapse khi scroll)
+
+- Thay CTA full-width trong bottomBar bằng **floating pill** góc dưới-phải overlay trên `LazyColumn` (căn `BottomEnd` trong cột max 620dp, padding end/start 20dp, bottom 14dp); `LazyColumn` tăng `contentPadding` bottom lên 96dp để card cuối không bị FAB che.
+- **Trạng thái:** đứng yên → pill `+ New habit` (icon Add + label, `minHeight = 58.dp`, `horizontalPadding = 22.dp`); đang cuộn (`listState.isScrollInProgress` qua `derivedStateOf`) → thu còn nút tròn `+` (`horizontalPadding = 17.dp`, `animateContentSize`, label `AnimatedVisibility` fade + shrink ngang, icon Add vẫn giữ `contentDescription = tr("New habit")` khi collapsed để accessibility/test bấm được); ngừng cuộn → tự giãn lại thành pill. `contentDescription` của FAB giữ nguyên `New habit` nên test hiện có (`HabitFlowUiTest`) vẫn pass.
+- Trong RTL (Arabic) FAB mirror sang góc dưới-trái theo `LocalLayoutDirection` (hành vi chuẩn Compose).

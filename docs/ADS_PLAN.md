@@ -440,3 +440,28 @@ Xem `docs/PROGRESS.md` §24 (build sạch, số test, logcat manual từng place
 - Xoay màn hình/process death đúng lúc app open/in-app interstitial/rewarded đang load hoặc show; font 200%/TalkBack cho dialog `Free slots full` và splash mới; tablet: chưa kiểm tra.
 - Nhánh `purchaseCompleted=true` (mua xong không hiện in-app interstitial) mới xác nhận bằng code (`HabitFlowRoot.kt`), chưa thao tác manual riêng.
 - P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+
+## 17. Kiểm tra lại launch interstitial + đối chiếu Habit Diary (2026-12-24)
+
+### 17.1 Vì sao PO "không thấy inter ad khi qua màn splash"
+
+Kiểm tra lại trên build hiện tại (fresh data `pm clear`) xác nhận launch interstitial **có** chạy: `consent_info_updated success=true, can_request_ads=true` → `consent_form_result status=obtained` → `ad_requested interstitial launch network=admob` → `ad_loaded latency_ms=1795–2514` → `ad_impression interstitial launch` → `ad_paid` (AdMob test interstitial hiện trên splash). Các lý do hợp lệ khiến lần mở app **không** thấy ad (đều là thiết kế, không phải ad "mất"):
+
+1. **Gap 30s (`inter_ad_gap_sec=30`):** mở lại app trong vòng 30s sau lần show interstitial gần nhất → `ad_skipped {ad_format=interstitial, placement=launch, reason=gap}`. Đây là cùng mặc định với Mixora (`KEY_INTER_AD_GAP = 30_000L`, `KEY_OPEN_AD_GAP = 7_000L`). Khi test cần đóng hẳn app (hoặc đợi >30s) rồi mở lại.
+2. **Consent + GMA init vượt ngân sách cũ 4000ms:** phát hiện trong lúc kiểm tra lại — sau khi cài mới, `consent_info_updated` ~1.4s + `MobileAds.initialize` callback ~2.7s > `CONSENT_BUDGET_MS = 4000ms` → `ad_skipped reason=consent` dù consent đã obtained. Đã nâng `CONSENT_BUDGET_MS = 7000L` (gồm cả thời gian GMA init callback, vẫn phải chờ init xong mới load theo tài liệu GMA). Sau khi sửa: fresh launch → `ad_requested` → `ad_loaded latency_ms=2514` → `ad_impression` + `ad_paid`, ad hiện trên splash.
+3. Các skip hợp lệ khác: `offline`, `premium`, `disabled` (RC/debug toggle tắt `interstitial_launch_enabled`), `first_launch` (chỉ khi `interstitial_on_first_launch=false`), `frequency_cap`, `busy`, `not_resumed`, hoặc load quá `LOAD_BUDGET_MS=8000`.
+4. `App open` chỉ dành cho warm resume sau khi đã onboarding xong; cold start dùng launch interstitial (xem §16.3).
+
+### 17.2 Đối chiếu Habit Diary (Leap Fitness) — `habittracker.todolist.tickit.daily.planner`
+
+**Giới hạn:** chưa cài được app trên emulator để quay màn hình đối chiếu trực tiếp — emulator không có tài khoản Google nên Play Store không cài được (`dumpsys account`: 0 account), các nguồn APK mirror (APKPure/APKFab/APKCombo/APKMirror/Aptoide) bị chặn/timeout/CAPTCHA và không có APK local. Đối chiếu dưới đây dựa trên research listing/review đã ghi ở §16.1 (chưa phải quan sát trực tiếp trên máy):
+
+| Hạng mục | Habit Diary (theo research §16.1) | HabitFlow hiện tại |
+|---|---|---|
+| Ads format | Full-screen video ad trước habit list khi mở app + rewarded để mở thêm habit | Launch interstitial (AdMob test, splash gate) + app open (warm resume) + in-app interstitial (đóng paywall không mua) + rewarded +1 slot/ngày + native Home collapse + banner |
+| Free limit | Giới hạn habit, xem video để mở thêm | 3 habit free, rewarded +1 slot/ngày, Pro unlimited |
+| Paywall | Premium sub năm + trial 7 ngày, $7.99–$29.99 | Mock paywall (annual $39.99 / weekly $4.99, `Best value · Save 88%`), không Play Billing thật |
+| Điểm yếu bị review chê | Ad chặn launch gây phàn nàn (69/1.416 review, 11,6%), chờ 30–40s/ad treo | Giảm đau bằng splash loading + `LOAD_BUDGET_MS=8000` + gap 30s/7s/7s + cờ RC tắt từng vị trí; rewarded opt-in |
+| Quy mô | 10M+ installs, 4.7★/136k review | MVP cho UA test |
+
+Đề xuất (chờ PO): giữ launch interstitial theo đề bài, không thêm video full-screen 30–40s kiểu Habit Diary; nếu PO muốn cài thử Habit Diary để so trực tiếp, cần thêm tài khoản Google vào emulator hoặc PO cung cấp APK.
