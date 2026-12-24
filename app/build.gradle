@@ -1,79 +1,89 @@
 plugins {
-    id 'com.android.application' version '8.13.2'
-    id 'org.jetbrains.kotlin.android' version '2.1.0'
-    id 'org.jetbrains.kotlin.plugin.compose' version '2.1.0'
-    id 'com.google.devtools.ksp' version '2.1.0-1.0.29'
-    id 'com.google.dagger.hilt.android' version '2.54'
-    id 'com.google.gms.google-services' version '4.6.0' apply false
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.google.services) apply false
 }
 if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
 android {
-    namespace 'com.midas.habitflow'
-    compileSdk 37
+    namespace = 'com.midas.habitflow'
+    compileSdk = 37
+    compileSdkMinor = 1
     defaultConfig {
-        applicationId 'com.midas.habitflow'
-        minSdk 26
-        targetSdk 37
-        versionCode 1
-        versionName '1.0'
-        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        applicationId = 'com.midas.habitflow'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0'
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
         buildConfigField 'String', 'UNITY_GAME_ID', groovy.json.JsonOutput.toJson(findProperty('unityGameId') ?: '')
         buildConfigField 'boolean', 'FIREBASE_ENABLED', "${file('google-services.json').exists()}"
         buildConfigField 'boolean', 'UMP_DEBUG_EEA', "${findProperty('umpDebugEea') == 'true'}"
     }
-    buildFeatures { compose true; buildConfig true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     sourceSets {
         androidTest.assets.srcDirs += files("$projectDir/schemas")
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 ksp {
     arg('room.schemaLocation', "$projectDir/schemas")
 }
 dependencies {
-    implementation platform('androidx.compose:compose-bom:2024.12.01')
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-core'
-    implementation 'androidx.activity:activity-compose:1.9.3'
+    constraints {
+        // Room 2.8.5's room-migration (androidTest) pulls kotlinx-serialization-json 1.8.1;
+        // align serialization artifacts on one version (Lifecycle otherwise pins core to 1.7.3
+        // via consistent resolution, causing an AbstractMethodError in MigrationTestHelper).
+        implementation(libs.kotlinx.serialization.core)
+    }
+    implementation platform(libs.compose.bom)
+    implementation libs.compose.material3
+    implementation libs.compose.material.icons.core
+    implementation libs.androidx.activity.compose
 
-    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7'
-    implementation 'androidx.lifecycle:lifecycle-process:2.8.7'
-    implementation 'androidx.navigation:navigation-compose:2.8.5'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.runtime.compose
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.lifecycle.process
+    implementation libs.androidx.navigation.compose
+    implementation libs.kotlinx.coroutines.android
 
-    implementation 'com.google.dagger:hilt-android:2.54'
-    ksp 'com.google.dagger:hilt-compiler:2.54'
-    implementation 'androidx.hilt:hilt-navigation-compose:1.2.0'
+    implementation libs.hilt.android
+    ksp libs.hilt.compiler
+    ksp libs.kotlin.metadata.jvm
+    implementation libs.androidx.hilt.navigation.compose
 
-    implementation 'androidx.room:room-runtime:2.6.1'
-    implementation 'androidx.room:room-ktx:2.6.1'
-    ksp 'androidx.room:room-compiler:2.6.1'
-    implementation 'androidx.datastore:datastore-preferences:1.1.1'
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.room.ktx
+    ksp libs.androidx.room.compiler
+    implementation libs.androidx.datastore.preferences
 
-    implementation 'com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0'
-    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
-    implementation 'com.unity3d.ads:unity-ads:4.16.2'
-    implementation platform('com.google.firebase:firebase-bom:34.5.0')
-    implementation 'com.google.firebase:firebase-config'
-    implementation 'com.google.firebase:firebase-analytics'
+    implementation libs.gma.ads.mobile.sdk
+    implementation libs.ump.user.messaging.platform
+    implementation libs.unity.ads
+    implementation platform(libs.firebase.bom)
+    implementation libs.firebase.config
+    implementation libs.firebase.analytics
 
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
-    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
-    androidTestImplementation 'androidx.test:runner:1.7.0'
-    androidTestImplementation 'androidx.test:core:1.7.0'
-    androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
-    androidTestImplementation platform('androidx.compose:compose-bom:2024.12.01')
-    androidTestImplementation 'androidx.compose.ui:ui-test-junit4'
-    androidTestImplementation 'androidx.room:room-ktx:2.6.1'
-    androidTestImplementation 'androidx.room:room-testing:2.6.1'
-    androidTestImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0'
-    androidTestImplementation 'androidx.datastore:datastore-preferences:1.1.1'
+    testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+    androidTestImplementation libs.androidx.test.ext.junit
+    androidTestImplementation libs.androidx.test.runner
+    androidTestImplementation libs.androidx.test.core
+    androidTestImplementation libs.androidx.test.espresso.core
+    androidTestImplementation platform(libs.compose.bom)
+    androidTestImplementation libs.compose.ui.test.junit4
+    androidTestImplementation libs.androidx.room.ktx
+    androidTestImplementation libs.androidx.room.testing
+    androidTestImplementation libs.kotlinx.coroutines.android
+    androidTestImplementation libs.kotlinx.serialization.json
+    androidTestImplementation libs.androidx.datastore.preferences
 }
