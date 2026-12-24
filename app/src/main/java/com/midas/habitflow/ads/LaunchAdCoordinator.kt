@@ -270,6 +270,7 @@ class LaunchAdCoordinator @Inject constructor(
         const val AD_FORMAT = "interstitial"
         const val PLACEMENT = "launch"
         const val LOAD_BUDGET_MS = 8000L
-        const val CONSENT_BUDGET_MS = 4000L
+        // Covers UMP consent update plus the GMA initialize callback (must finish before load).
+        const val CONSENT_BUDGET_MS = 7000L
     }
 }
