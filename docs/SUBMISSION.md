@@ -2,7 +2,7 @@
 
 Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-24 (đã push GitHub public + kiểm chứng Firebase thật) · Deadline nộp: **12h00 ngày 26/12/2026** · Nguồn: `.qoder/skills/release/SKILL.md`, `docs/REQUIREMENTS.md` (R14–R16), PDF đề bài.
 
-> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`, commit tại thời điểm kiểm tra `fd60038`, clone sạch build OK — chi tiết `docs/PROGRESS.md` §29). **Còn lại:** cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
+> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`, commit tại thời điểm kiểm tra `fd60038`, clone sạch build OK — chi tiết `docs/PROGRESS.md` §29). **Local chưa push (chờ PO duyệt):** commit `fe86ccd` thêm Gradle version catalog + nâng toàn bộ thư viện, APK mới 27,738,761 bytes / SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` — chi tiết `docs/PROGRESS.md` §30. **Trên GitHub `main` hiện vẫn là `fd60038` với APK cũ 20,307,201 bytes / SHA-256 `dd5024d0…`** nên phải push commit mới trước khi dùng hash mới trong email (nếu không push, dùng lại hash cũ). **Còn lại:** push commit nâng cấp (chờ PO duyệt), cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
 
 ## 1. Thông tin còn thiếu — PO điền trước khi thực hiện
 
@@ -50,16 +50,17 @@ cp app/build/outputs/apk/debug/app-debug.apk dist/habitflow-debug.apk
 # rồi commit lại dist/ nếu checksum thay đổi
 ```
 
-- [x] Build sạch (`./gradlew --stop`, xoá `app/build` + `build`, `testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`) — 2026-12-24, **BUILD SUCCESSFUL**
-- [x] `testDebugUnitTest` **227 pass** / 0 failed — 2026-12-24
-- [x] `connectedDebugAndroidTest` **13 pass** / 0 failed (Pixel_4 API 37) — 2026-12-24
-- [x] `lintDebug` **0 error / 33 warning** — 2026-12-24
-- [x] `dist/habitflow-debug.apk` (20,307,201 bytes) + `.sha256` khớp — 2026-12-24 (SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`)
-- [x] Firebase thật: build có resource `google_app_id`/`project_id`, log `remote_config_fetched params={success=true, updated=true, source=firebase}`, `FA: App measurement initialized, version: 199009` — 2026-12-24, chi tiết `docs/PROGRESS.md` §28
-- [x] Settings hiện `Firebase: Configured`; bấm **Refresh remote config** → snackbar `Remote config refreshed from Firebase.` + log `remote_config_fetched params={success=true, updated=false, source=firebase}` — 2026-12-24
-- [x] Cài đặt + cold launch smoke OK (launch 4340ms, onboarding hiển thị, không crash) — 2026-12-24
+- [x] Build sạch (`./gradlew --stop`, xoá `app/build` + `build`, `testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug`) — 2026-12-24, **BUILD SUCCESSFUL** (Firebase thật); sau nâng cấp catalog/toolchain (commit `fe86ccd`) build sạch lại **BUILD SUCCESSFUL in 1m 42s** — xem `docs/PROGRESS.md` §30
+- [x] `testDebugUnitTest` **227 pass** / 0 failed — 2026-12-24 (chạy lại sau nâng cấp)
+- [x] `connectedDebugAndroidTest` **13 pass** / 0 failed (Pixel_4 API 37) — 2026-12-24 (chạy lại sau nâng cấp)
+- [x] `lintDebug` **0 error / 6 warning (+2 hint)** — 2026-12-24 (sau nâng cấp; trước nâng cấp 0 error / 33 warning)
+- [x] `dist/habitflow-debug.apk` (27,738,761 bytes) + `.sha256` khớp — 2026-12-24 (SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168`; trước nâng cấp 20,307,201 bytes / `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`)
+- [x] Firebase thật: build có resource `google_app_id`/`project_id`, log `remote_config_fetched params={success=true, updated=true, source=firebase}`, `FA: App measurement initialized, version: 199009` — 2026-12-24, chi tiết `docs/PROGRESS.md` §28; kiểm chứng lại trên APK sau nâng cấp (BoM `35.3.0`): `remote_config_fetched success=true updated=true source=firebase`, launch interstitial `ad_impression`/`ad_paid`, native Home `ad_impression`/`ad_paid` — §30
+- [x] Settings hiện `Firebase: Configured`; bấm **Refresh remote config** → snackbar `Remote config refreshed from Firebase.` + log `remote_config_fetched params={success=true, updated=false, source=firebase}` — 2026-12-24 (trước nâng cấp)
+- [x] Cài đặt + cold launch smoke OK (sau nâng cấp: cold launch 3962ms; Language 18 ngôn ngữ → onboarding → Home native ad → tạo habit `Drink water` → check-in `1/1`, `1-day streak`) — 2026-12-24
+- [x] Clone sạch commit `fe86ccd` (không `google-services.json`/`local.properties`): `testDebugUnitTest assembleDebug` **BUILD SUCCESSFUL in 1m 21s**, 227 unit pass, APK dev fallback 27,736,657 bytes — 2026-12-24 (§30)
 - [x] Secret scan sạch — 2026-12-24 (`app/google-services.json` thật nằm ngoài git)
-- [x] Secret scan + `git status` chạy lại ngay trước khi push/commit docs (bắt buộc) — 2026-12-24
+- [ ] Push commit nâng cấp lên GitHub `main` + chạy lại secret scan ngay trước khi push (chờ PO duyệt)
 
 ## 3. Push GitHub — ĐÃ HOÀN THÀNH (2026-12-24)
 
@@ -101,6 +102,7 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 - [x] Repo đã push thành công, nhánh `main` xuất hiện trên remote
 - [x] Clone sạch kiểm tra: không secret, checksum APK OK, README + `docs/PRODUCT_NOTES.md` + `dist/` hiển thị; build sạch + 227 unit test pass (`docs/PROGRESS.md` §29)
 - [x] Ghi link repo thật vào email (thay `<REPO_URL>`)
+- [ ] Push commit nâng cấp (docs + `fe86ccd`) lên GitHub `main` (chờ PO duyệt) — sau đó email draft dùng hash APK mới; nếu chưa push dùng hash cũ trên `main`
 - [ ] PO duyệt nội dung email cuối cùng (họ tên/SĐT/trạng thái Firebase Viewer) trước khi gửi
 
 ## 4. Firebase access cho evaluator (PO thực hiện trên Firebase Console)
@@ -127,7 +129,9 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 
 - **To:** `hr@midasstudio.app` (xác nhận lại với PO)
 - **Subject:** `[Android Engineer Test - <Họ và tên>]`
-- **Attachments:** `dist/habitflow-debug.apk` (nếu PO chọn gắn trực tiếp) — **20,307,201 bytes (~19.4 MiB)**, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`.
+- **Attachments:** `dist/habitflow-debug.apk` (nếu PO chọn gắn trực tiếp) — **27,738,761 bytes (~26.5 MiB)**, SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168`.
+
+> **Lưu ý trước khi gửi:** kích thước/hash/README/product notes trên đây thuộc commit local `fe86ccd` sau nâng cấp toolchain (chưa push). Chỉ gửi email sau khi PO duyệt push commit này lên `main` (khi đó `raw/main/dist/habitflow-debug.apk` khớp hash mới). Nếu PO không push, dùng lại bản đang có trên `main`: 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`.
 
 ### Bản tiếng Việt
 
@@ -140,7 +144,7 @@ Em gửi bài test vị trí Android Engineer của mình cho dự án HabitFlow
 • Điện thoại (tùy chọn): <Số điện thoại>
 • GitHub repo: https://github.com/hoangxuantien0511-dot/midas-habitflow
 • APK (debug): https://github.com/hoangxuantien0511-dot/midas-habitflow/raw/main/dist/habitflow-debug.apk (đính kèm nếu có)
-  SHA-256: dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80
+  SHA-256: 4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168
 • Firebase project (quyền xem cho evaluator): habitflow-4c968
   <Nếu đã cấp Firebase Viewer, ghi rõ email evaluator được mời; nếu chưa, ghi rõ đang chờ email evaluator>
 • Tài liệu: README.md (build & test), docs/PRODUCT_NOTES.md (ý tưởng, tính năng,
@@ -153,8 +157,10 @@ Tóm tắt sản phẩm:
   celebration, streak đúng theo timezone người dùng kể cả khi bay sang timezone khác,
   habit detail, insights, settings, nhắc nhở hằng ngày theo giờ địa phương (local
   notification, bỏ qua khi đã check-in, reschedule khi reboot/đổi timezone).
-- Stack: Kotlin, Jetpack Compose + Material 3, MVVM + Clean Architecture, Hilt, Room
-  (v2 + migration), DataStore, Coroutines/Flow/StateFlow.
+- Stack: Kotlin 2.5.0, Jetpack Compose BOM 2026.12.00 + Material 3, MVVM + Clean
+  Architecture, Hilt 2.61, Room 2.8.5 (v2 + migration), DataStore 1.3.0,
+  Coroutines/Flow/StateFlow 1.11.0; AGP 9.5.3 + Gradle 9.9.4, Gradle version catalog
+  (gradle/libs.versions.toml).
 - Monetization: GMA Next-Gen SDK 1.7.0 + Preloading API + UMP consent (AdMob test ID),
   5 vị trí quảng cáo (launch interstitial trên splash, in-app interstitial khi đóng paywall
   không mua, app open, rewarded +1 habit slot/ngày, native collapsible Home), gap gate
@@ -166,10 +172,10 @@ Tóm tắt sản phẩm:
   google-services.json app tự chạy dev fallback với local/default flags (không giả lập
   Firebase).
 
-Kiểm chứng trên bản nộp (build sạch 2026-12-24):
+Kiểm chứng trên bản nộp (build sạch 2026-12-24, rebuild sau nâng cấp toolchain/version catalog):
 - Unit tests: 227 pass; Instrumented tests (Room, migration 1→2, DataStore, Compose UI
-  flow chính): 13 pass trên emulator Pixel_4 API 37; lint: 0 error (33 warning chủ yếu
-  gợi ý version).
+  flow chính): 13 pass trên emulator Pixel_4 API 37; lint: 0 error (6 warning + 2 hint;
+  trước nâng cấp 33 warning). Clone sạch không google-services.json vẫn build được (227 unit pass).
 - Manual trên emulator: timezone Honolulu ↔ Kiritimati (streak không mất/không cộng
   trùng), offline/airplane, dark/light, font 200%, cold launch ×10, process death,
   rotation, 20 habit, accessibility (touch target ≥48dp), reset demo; reminder: notification
@@ -211,7 +217,7 @@ Please find my Android Engineer Test submission for HabitFlow below.
 • Phone (optional): <Phone>
 • GitHub repo: https://github.com/hoangxuantien0511-dot/midas-habitflow
 • Debug APK: https://github.com/hoangxuantien0511-dot/midas-habitflow/raw/main/dist/habitflow-debug.apk (attached if applicable)
-  SHA-256: dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80
+  SHA-256: 4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168
 • Firebase project (evaluator read access): habitflow-4c968
   <If Firebase Viewer access is granted, state the invited evaluator email; otherwise state pending>
 • Docs: README.md (build & test), docs/PRODUCT_NOTES.md (idea, features, monetization,
@@ -224,8 +230,10 @@ Summary:
   celebration, timezone-correct streak including when flying across timezones, habit
   detail, insights, settings, daily local reminders (skip when already checked in,
   reschedule on reboot/timezone change).
-- Stack: Kotlin, Jetpack Compose + Material 3, MVVM + Clean Architecture, Hilt, Room
-  (v2 + migration), DataStore, Coroutines/Flow/StateFlow.
+- Stack: Kotlin 2.5.0, Jetpack Compose BOM 2026.12.00 + Material 3, MVVM + Clean
+  Architecture, Hilt 2.61, Room 2.8.5 (v2 + migration), DataStore 1.3.0,
+  Coroutines/Flow/StateFlow 1.11.0; AGP 9.5.3 + Gradle 9.9.4, Gradle version catalog
+  (gradle/libs.versions.toml).
 - Monetization: GMA Next-Gen SDK 1.7.0 + Preloading API + UMP consent (AdMob test IDs),
   5 ad placements (launch interstitial on splash, in-app interstitial after closing
   paywall without purchase, app open, rewarded +1 habit slot/day, native collapsible
@@ -237,9 +245,11 @@ Summary:
   google-services.json the app runs a dev fallback with local/default flags (Firebase
   is never simulated).
 
-Verified on the submitted build (clean build 2026-12-24):
+Verified on the submitted build (clean build 2026-12-24, rebuilt after toolchain/version catalog upgrade):
 - 227 unit tests pass; 13 instrumented tests pass on Pixel_4 API 37 (Room, migration
-  1→2, DataStore, main Compose UI flow); lint 0 errors / 33 warnings.
+  1→2, DataStore, main Compose UI flow); lint 0 errors / 6 warnings (+2 hints; 33 warnings
+  before the upgrade). A clean clone without google-services.json still builds and passes
+  227 unit tests (dev fallback).
 - Manual matrix on emulator: timezone travel (Honolulu ↔ Kiritimati), offline, dark/light,
   font 200%, cold launch ×10, process death, rotation, 20 habits, accessibility ≥48dp;
   reminders (on-time notification, skip after check-in, tap opens habit detail, survives

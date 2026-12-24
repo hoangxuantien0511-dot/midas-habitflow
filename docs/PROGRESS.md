@@ -1,6 +1,6 @@
 # Progress — HabitFlow
 
-Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày + push GitHub public) · Người cập nhật: Lead Orchestrator (Qoder)
+Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày + push GitHub public + nâng cấp toolchain/Gradle version catalog) · Người cập nhật: Lead Orchestrator (Qoder)
 
 ## 1. Trạng thái tổng quan
 
@@ -950,3 +950,60 @@ PO đã push repo lên GitHub từ Android Studio. Đã kiểm tra lại remote,
 - Cấp quyền **Firebase Viewer** cho email Google của evaluator trên project `habitflow-4c968` (Firebase Console → Project settings → Users and permissions → Add user; chưa có email evaluator).
 - Gửi email nộp bài tới `hr@midasstudio.app`, subject `[Android Engineer Test - Họ và tên]`, kèm link repo https://github.com/hoangxuantien0511-dot/midas-habitflow + APK + product notes (chờ PO xác nhận họ tên/SĐT + duyệt nội dung).
 - Cập nhật tài liệu link repo + trạng thái push (2026-12-24): `README.md`, `AGENTS.md`, `docs/SUBMISSION.md` (thay `<REPO_URL>` bằng URL thật), `docs/IMPLEMENTATION_PLAN.md` (P5.4a), `docs/ADS_PLAN.md`, `docs/PROGRESS.md`; commit docs và push lên `main`.
+
+## 30. Gradle version catalog + nâng toàn bộ thư viện lên bản mới nhất (2026-12-24, local — chưa push)
+
+PO yêu cầu tạo Gradle version catalog và nâng các thư viện lên bản mới nhất. Đã thực hiện trong commit local `fe86ccd41941185b9257b5e7842065ba3c407817` (`chore(build): add Gradle version catalog and upgrade dependencies`) trên `main`; `origin/main` vẫn đang ở `2b0a31b` (chưa push, chờ PO duyệt).
+
+### 30.1 Thay đổi
+
+- **`gradle/libs.versions.toml` (mới):** khối `[versions]`, `[libraries]`, `[plugins]`; `app/build.gradle` dùng alias `libs.*` (`libs.plugins.android.application`, `libs.plugins.kotlin.compose`, `libs.plugins.ksp`, `libs.plugins.hilt`, `libs.plugins.google.services`, `libs.compose.bom`, `libs.androidx.room.runtime`, …). Giữ **Groovy DSL** (`settings.gradle`, `app/build.gradle`), không chuyển `.kts`.
+- **Gradle wrapper:** `8.14 → 9.9.4` (`gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-wrapper.jar`, `gradle-wrapper.properties`).
+- **AGP:** `8.13.2 → 9.5.3` (built-in Kotlin: bỏ plugin `org.jetbrains.kotlin.android`, bỏ `kotlinOptions`); giữ `namespace = 'com.midas.habitflow'`, `applicationId`, `BuildConfig` fields (`UNITY_GAME_ID`, `FIREBASE_ENABLED`, `UMP_DEBUG_EEA`), điều kiện apply google-services như cũ.
+- **`gradle.properties`:** bỏ `android.suppressUnsupportedCompileSdk=37` (AGP 9.5.3 hỗ trợ SDK 37).
+- **`app/build.gradle`:** `compileSdk = 37` + `compileSdkMinor = 1`; `ksp libs.kotlin.metadata.jvm`; `constraints { implementation(libs.kotlinx.serialization.core) }` + `androidTestImplementation libs.kotlinx.serialization.json`.
+- **Compose:** 8 file đổi `import androidx.hilt.navigation.compose.hiltViewModel` → `import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel` (`HabitDetailScreen`, `HomeScreen`, `InsightsScreen`, `LanguageScreen`, `OnboardingScreen`, `PaywallScreen`, `SettingsScreen`, `HabitFlowRoot`).
+- **APK:** `dist/habitflow-debug.apk` + `.sha256` cập nhật bản build mới với `app/google-services.json` thật (local, gitignored).
+
+### 30.2 Version sau nâng cấp (toàn bộ trong `gradle/libs.versions.toml`)
+
+| Nhóm | Version |
+|---|---|
+| Build | Gradle `9.9.4`, AGP `9.5.3`, Kotlin/Compose plugin `2.5.0`, KSP `2.3.16`, google-services `4.6.0` |
+| UI | Compose BOM `2026.12.00` (Material3 `1.5.0`, Compose UI `1.13.1`), Activity Compose `1.13.1`, Lifecycle `2.11.1`, Navigation Compose `2.10.2` |
+| DI | Hilt `2.61` (`hilt-android`, `hilt-compiler`), hilt-navigation-compose `1.4.0`, kotlin-metadata-jvm `2.5.0` (KSP) |
+| Lưu trữ | Room `2.8.5` (`runtime`, `ktx`, `compiler`, `testing`), DataStore `1.3.0` |
+| Coroutines/Serialization | kotlinx-coroutines `1.11.0` (`android`, `test`), kotlinx-serialization `1.13.0` (`core`, `json`) |
+| Ads | GMA Next-Gen `1.7.0`, UMP `4.0.0`, Unity Ads `4.22.0` |
+| Firebase | BoM `35.3.0` (Analytics `24.0.0`, Remote Config `24.0.2`) |
+| Test | JUnit `4.13.2`, androidx.test.ext:junit `1.3.0`, runner `1.7.0`, core `1.7.0`, espresso-core `3.7.0` |
+
+### 30.3 Quyết định kỹ thuật & trade-off
+
+- **AGP 9.5.3 built-in Kotlin:** AGP 9 tự compile Kotlin nên bỏ plugin `org.jetbrains.kotlin.android` và block `kotlinOptions`; vẫn giữ plugin Compose `2.5.0`. AGP `9.5.3` yêu cầu Gradle tối thiểu `9.6.0` → nâng wrapper lên `9.9.4`. Tiếp tục dùng Groovy DSL theo cấu trúc repo.
+- **`compileSdkMinor = 1`:** Compose BOM `2026.12.00` kéo `foundation-android`/`ui-android` `1.13.1` yêu cầu `compileSdk >= 37.1`; SDK đã có platform `android-37.1`. Cú pháp Groovy cho AGP 9: `compileSdk = 37` + `compileSdkMinor = 1`; `targetSdk = 37` giữ nguyên.
+- **KSP + Hilt 2.61:** Hilt compiler `2.61` cần `kotlin-metadata-jvm` mới hơn; thêm `ksp libs.kotlin.metadata.jvm` (`org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0`).
+- **Lệch serialization trong androidTest:** Room `2.8.5` (`room-migration`) kéo `kotlinx-serialization-json:1.8.1` trong khi Lifecycle `2.11.1` consistent resolution pin `kotlinx-serialization-core:1.7.3` → `HabitFlowMigrationTest` fail `java.lang.AbstractMethodError` (`GeneratedSerializer.typeParametersSerializers…`, `FieldBundle$$serializer`). Đã align `kotlinx-serialization` về `1.13.0` (catalog dùng chung cho `core` + `json`; `constraints { implementation(libs.kotlinx.serialization.core) }` trong `app/build.gradle`; `androidTestImplementation libs.kotlinx.serialization.json`). Đây là dependency của test migration (`room-testing`), app runtime không dùng serialization trực tiếp; constraint giữ cả graph đồng nhất. Lint sau đó không còn gợi ý `NewerVersionAvailable`.
+- **Firebase BoM 35.3.0:** trước đây fail với Kotlin `2.1.0` vì `play-services-measurement-api/impl-24.0.0` compile bằng metadata `2.4.0`; sau khi nâng Kotlin `2.5.0` đã build xanh, nên nâng luôn BoM `34.5.0 → 35.3.0` và kiểm chứng lại Firebase thật.
+- **`hiltViewModel`:** chuyển sang package `androidx.hilt.lifecycle.viewmodel.compose` (package cũ deprecated ở Hilt Navigation Compose `1.4.0`), không đổi hành vi.
+- **Cảnh báo compile còn lại (không chặn build, log có 58 dòng `w:`):** `runCatching` unused return value; tên tham số callback GMA lệch supertype; Unity Ads `4.22.0` deprecate API legacy `UnityAds` init/load/show (`UnityInterstitialSource.kt` — chỉ chạy khi có game ID, cần migrate nếu dùng Unity thật); `quadraticBezierTo` → `quadraticTo`; constructor `Locale` trong test; `createEmptyComposeRule` deprecated trong androidTest (v2 dùng `StandardTestDispatcher`, cần rà soát đồng bộ test nếu migrate). Không tắt cảnh báo, không bỏ test.
+
+### 30.4 Bằng chứng kiểm chứng (2026-12-24)
+
+| Hạng mục | Kết quả |
+|---|---|
+| Clean build (`.\gradlew.bat --stop`; `.\gradlew.bat clean testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug --console=plain`, JDK 17, có `app/google-services.json` thật) | **BUILD SUCCESSFUL in 1m 42s**, 99 actionable tasks (98 executed, 1 up-to-date) |
+| `testDebugUnitTest` | **31 XML suite, 227 test, 0 failure/0 error/0 skipped** |
+| `connectedDebugAndroidTest` | **13 test, 0 failure/0 error/0 skipped** trên `Pixel_4(AVD) - 17` (`emulator-5554`, API 37) |
+| `lintDebug` | **0 error, 6 warning, 2 hint** (8 issue): `ConfigurationScreenWidthHeight` ×3, `DataExtractionRules`, `ObsoleteSdkInt` (`mipmap-anydpi-v26` do minSdk 26), `UnusedResources` (`remote_config_defaults.xml`); hint `AutoboxingStateCreation` ×2. Không còn `NewerVersionAvailable` (trước nâng cấp 33 warning, phần lớn là gợi ý version) |
+| `assembleDebug` + `dist` | APK **27,738,761 bytes**, SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168`; copy sang `dist/habitflow-debug.apk`, cập nhật `dist/habitflow-debug.apk.sha256`; `sha256sum -c habitflow-debug.apk.sha256` (Git Bash) → `habitflow-debug.apk: OK` |
+| Clone sạch commit `fe86ccd` (thư mục tạm, không `google-services.json`, không `local.properties`, không `factory/`) | `git clone . <tmp>`; `.\gradlew.bat testDebugUnitTest assembleDebug --console=plain` → **BUILD SUCCESSFUL in 1m 21s**, 52 tasks, 31 suite/**227 test pass, 0 failure**; APK dev fallback **27,736,657 bytes**, SHA-256 `69e13be85da97a06d6b592e456ff6ac966bb9e64303cacdd9e475d8afc50b0cf` (khác `dist` 27,738,761 bytes vì bản `dist` nhúng cấu hình Firebase thật) |
+| Manual emulator (`emulator-5554`, cài sạch APK mới, `app/google-services.json` thật) | Cold launch **3962ms**; logcat `FA: App measurement initialized, version: 199009`; `HabitFlowAnalytics`: `app_open` → `consent_info_updated` → **`remote_config_fetched params={success=true, updated=true, source=firebase}`** → `ad_requested launch` → `ad_loaded` 2936ms → `ad_impression` + `ad_paid` (AdMob test interstitial trên splash); `app_open` `ad_loaded` 2935ms → `ad_skipped onboarding`; Language screen hiển thị 18 ngôn ngữ → English → onboarding 3 bước → Skip → Home; native `home_collapse`: `ad_requested` (`unit_source=test`) → `ad_loaded` **1232ms** → `ad_impression` + `ad_paid`; chuyển sang Insights → strip native vẫn hiển thị dưới bottom nav; tạo habit `Drink water` qua `New habit` → Home `1 HABIT`; check-in → `1/1`, `All done! You're doing great.`, `Checked in Drink water. Tap to undo`, `1-day streak`, calendar hôm nay done |
+
+### 30.5 Chưa kiểm chứng / giới hạn sau nâng cấp
+
+- Chưa chạy lại toàn bộ manual matrix (timezone bay, notification nhắc nhở, EEA UMP form, dark mode, font 200%, rotation, process death, 20 habit perf) trên APK mới; các luồng này đã kiểm chứng trước nâng cấp và code domain/UI/ads không đổi ngoài import `hiltViewModel`. Đã chạy lại 13/13 instrumented test + manual các màn chính (Language, Onboarding, Home, Insights, tạo habit, check-in, native ad, launch interstitial, Firebase thật).
+- Chưa kiểm chứng runtime Unity Ads với API mới (legacy API deprecated nhưng còn compile; cần game ID + migrate).
+- APK debug tăng ~20.3 MB → ~27.7 MB do các thư viện mới (debug, chưa R8/minify).
+- **Chưa push GitHub** commit `fe86ccd` + commit docs; `origin/main` vẫn `2b0a31b`. Chờ PO duyệt push trước khi dùng hash/size APK mới trong email nộp bài.
+- P5.4 vẫn còn: cấp quyền **Firebase Viewer** cho email evaluator (chưa có email), PO duyệt nội dung email + gửi email tới `hr@midasstudio.app`.

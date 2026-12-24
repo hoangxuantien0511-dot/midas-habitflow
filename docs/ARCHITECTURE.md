@@ -264,7 +264,23 @@ MainActivity.onCreate
 
 ## 10. Dependency versions
 
-### Đã chốt và build/test thực tế (2026-12-23, Phase 1)
+### Cập nhật 2026-12-24 — Gradle version catalog & nâng toàn bộ thư viện (hiện hành)
+
+Toàn bộ version khai báo tập trung tại [`gradle/libs.versions.toml`](../gradle/libs.versions.toml) (Gradle version catalog, alias `libs.*` trong `app/build.gradle` Groovy DSL). Tổ hợp đã build/test thực tế:
+
+- **Build:** Gradle wrapper `9.9.4`, AGP `9.5.3` (built-in Kotlin: bỏ plugin `org.jetbrains.kotlin.android`, bỏ `kotlinOptions`), Kotlin/Compose plugin `2.5.0`, KSP `2.3.16`, google-services plugin `4.6.0` (vẫn chỉ apply khi có `app/google-services.json`). AGP `9.5.3` yêu cầu Gradle ≥ `9.6.0`, JDK `17`.
+- **SDK:** `compileSdk = 37` + `compileSdkMinor = 1` (Compose `1.13.1` yêu cầu API ≥ 37.1), `targetSdk = 37`, `minSdk = 26`, Java/JVM `17`; đã bỏ `android.suppressUnsupportedCompileSdk=37` vì AGP 9.5.3 hỗ trợ SDK 37.
+- **UI:** Compose BOM `2026.12.00` (`material3` → `1.5.0`, `ui` → `1.13.1`, `material-icons-core`), `activity-compose:1.13.1`, Lifecycle `2.11.1` (`runtime-ktx`, `runtime-compose`, `viewmodel-ktx`, `viewmodel-compose`, `process`), `navigation-compose:2.10.2`.
+- **DI:** Hilt `2.61` (`hilt-android`, `hilt-compiler`), `hilt-navigation-compose:1.4.0`; thêm `ksp kotlin-metadata-jvm:2.5.0` vì compiler Hilt `2.61` cần bản metadata mới. `hiltViewModel` chuyển sang import `androidx.hilt.lifecycle.viewmodel.compose` (import cũ `androidx.hilt.navigation.compose` bị deprecated).
+- **Lưu trữ:** Room `2.8.5` (`room-runtime`, `room-ktx`, KSP `room-compiler`, `room-testing`), DataStore Preferences `1.3.0`. Constraint `kotlinx-serialization-core:1.13.0` (catalog `libs.kotlinx.serialization.core`) + `androidTestImplementation libs.kotlinx.serialization.json` (`1.13.0`) để đồng bộ serialization: Room `2.8.5`'s `room-migration` kéo `kotlinx-serialization-json:1.8.1` trong khi Lifecycle consistent resolution pin `kotlinx-serialization-core:1.7.3`, gây `AbstractMethodError` trong `HabitFlowMigrationTest`; align cùng `1.13.0` thì test migration 1→2 pass. Lint cũng gợi ý `1.13.0` là bản mới nhất.
+- **Coroutines:** `kotlinx-coroutines-android:1.11.0`, `kotlinx-coroutines-test:1.11.0`.
+- **Ads:** GMA Next-Gen `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0`; UMP `com.google.android.ump:user-messaging-platform:4.0.0`; Unity Ads `com.unity3d.ads:unity-ads:4.22.0` (legacy `UnityAds` listener/init/show API trong `UnityInterstitialSource.kt` nay bị deprecated nhưng còn compile; chưa kiểm chứng runtime vì chưa có game ID).
+- **Firebase:** BoM `35.3.0` (`firebase-config` → Remote Config `24.0.2`, `firebase-analytics` → Analytics `24.0.0`) + plugin `4.6.0`. Trước đây BoM `35.3.0` fail với Kotlin `2.1.0` do metadata `2.4.0`; sau khi nâng Kotlin `2.5.0` đã build xanh và kiểm chứng lại Firebase thật (`remote_config_fetched success=true source=firebase`, `FA: App measurement initialized`). App chỉ dùng Firebase khi `app/google-services.json` tồn tại (`BuildConfig.FIREBASE_ENABLED`); thiếu file → `LocalFeatureFlagRepository` + `LogcatAnalyticsTracker` (dev fallback, không giả lập Firebase).
+- **Test:** JUnit `4.13.2`; `androidx.test.ext:junit:1.3.0`, `runner:1.7.0`, `core:1.7.0`, `espresso-core:3.7.0`; Compose BOM `2026.12.00` cho `ui-test-junit4`; Room `2.8.5`, DataStore `1.3.0`, Coroutines `1.11.0`, serialization-json `1.13.0` cho androidTest.
+
+Bằng chứng kiểm chứng (clean build, 227 unit pass, 13 androidTest pass, lint 0 error/6 warning/2 hint, APK hash, clone sạch, manual emulator): `docs/PROGRESS.md` §30. Ghi chú: danh sách dưới đây là snapshot lịch sử Phase 1 (2026-12-23), không còn là version hiện hành.
+
+### Đã chốt và build/test thực tế (2026-12-23, Phase 1 — lịch sử)
 - Build: Android Gradle Plugin `8.13.2` + Gradle `8.14` (nâng từ AGP `8.7.3`/Gradle `8.11.1` để hỗ trợ SDK 37 dạng minor platform `android-37.0`); Kotlin `2.1.0`; Compose plugin `2.1.0`; KSP `2.1.0-1.0.29`; google-services plugin `4.6.0` (luôn apply; Firebase chỉ bật khi có `app/google-services.json` qua `BuildConfig.FIREBASE_ENABLED`); compileSdk/targetSdk `37`; minSdk `26`; Java/JVM target `17`. Lint `lintDebug` 0 error, 31 warning (chủ yếu newer-version/thiếu app icon) — cập nhật Phase 3.
 - UI: Compose BOM `2024.12.01` (`material3`, `material-icons-core`), `activity-compose:1.9.3`, `lifecycle-runtime-ktx/runtime-compose/viewmodel-ktx/viewmodel-compose/process:2.8.7`, `navigation-compose:2.8.5`.
 - Coroutines: `kotlinx-coroutines-android:1.9.0`.

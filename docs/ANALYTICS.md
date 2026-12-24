@@ -9,13 +9,13 @@ Nguồn chính thức:
 - Analytics Android: https://firebase.google.com/docs/analytics/android/get-started
 - Release notes: https://firebase.google.com/support/release-notes/android
 
-**Phiên bản (chốt Phase 3, 2026-12-23):** Firebase BoM `34.5.0` + google-services plugin `4.6.0`. Đã thử nâng lên BoM `35.3.0` (Analytics `24.0.0`, Remote Config `24.0.2`, xem 2026-12-23) nhưng `:app:kspDebugKotlin` fail vì `play-services-measurement-api/impl-24.0.0` được compile bằng Kotlin metadata `2.4.0`, không tương thích Kotlin `2.1.0` của project (`Module was compiled with an incompatible version of Kotlin`). Trade-off: giữ `34.5.0` (Remote Config `23.x`) để build xanh với Kotlin 2.1.0; chỉ nâng lại khi nâng Kotlin ≥ 2.4 hoặc BoM mới tương thích. API dùng trong code (`Firebase.remoteConfig`, `Firebase.analytics`, `setDefaultsAsync`, `fetchAndActivate`, `logEvent`, `setUserProperty`) giống nhau ở cả hai bản. `minSdk` cho Analytics/Remote Config là 24+ (app dùng 26).
+**Phiên bản hiện hành (cập nhật 2026-12-24):** Firebase BoM `35.3.0` (Analytics `24.0.0`, Remote Config `24.0.2`) + google-services plugin `4.6.0`, khai báo qua Gradle version catalog (`libs.firebase.bom`, `libs.firebase.config`, `libs.firebase.analytics`). BoM `35.3.0` trước đây fail với Kotlin `2.1.0` vì `play-services-measurement-api/impl-24.0.0` compile bằng Kotlin metadata `2.4.0`; sau khi nâng Kotlin lên `2.5.0` (2026-12-24) đã build xanh và kiểm chứng lại với project thật (`remote_config_fetched success=true source=firebase`, `FA: App measurement initialized`). API dùng trong code (`Firebase.remoteConfig`, `Firebase.analytics`, `setDefaultsAsync`, `fetchAndActivate`, `logEvent`, `setUserProperty`) không đổi. `minSdk` cho Analytics/Remote Config là 24+ (app dùng 26). Lịch sử: Phase 3–Phase 4 dùng BoM `34.5.0` (Remote Config `23.x`) để tránh blocker metadata trên.
 
 ```kotlin
-// app/build.gradle (khi bật Firebase)
-implementation(platform("com.google.firebase:firebase-bom:34.5.0"))
-implementation("com.google.firebase:firebase-config")
-implementation("com.google.firebase:firebase-analytics")
+// app/build.gradle (khi bật Firebase) — version lấy từ gradle/libs.versions.toml
+implementation(platform(libs.firebase.bom)) // firebase-bom 35.3.0
+implementation(libs.firebase.config)
+implementation(libs.firebase.analytics)
 ```
 
 ```kotlin

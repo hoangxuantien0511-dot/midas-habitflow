@@ -7,7 +7,7 @@ Tài liệu này trả lời 2 câu hỏi:
 
 > **Trạng thái kiểm tra ngày 2026-12-24 (cập nhật sau khi PO cấu hình Firebase):** PO đã tạo Firebase project **`habitflow-4c968`** (bật Google Analytics), thêm Android app package `com.midas.habitflow`, đặt **`app/google-services.json` thật** vào máy local (đã gitignore, **không commit**) và publish Remote Config **30 tham số** từ `tools/firebase/remote_config_template.json`.
 >
-> **Đã kiểm chứng thật (2026-12-24)** trên Pixel_4 API 37: build sạch **BUILD SUCCESSFUL** (227 unit pass, 13 connected pass, lint 0 error/33 warning); `processDebugGoogleServices` sinh resource có `google_app_id`/`project_id`/`google_api_key`; cold launch log `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` + `FA: App measurement initialized, version: 199009` + DataStore `FirebaseHeartBeat…preferences_pb`; APK nộp `dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`. Chi tiết: `docs/PROGRESS.md` §28.
+> **Đã kiểm chứng thật (2026-12-24)** trên Pixel_4 API 37: build sạch **BUILD SUCCESSFUL** (lần đầu với BoM `34.5.0`: 227 unit pass, 13 connected pass, lint 0 error/33 warning; **sau nâng cấp toolchain/catalog + BoM `35.3.0`**: build sạch 1m 42s, 227 unit pass, 13 connected pass, lint 0 error/6 warning/2 hint); `processDebugGoogleServices` sinh resource có `google_app_id`/`project_id`/`google_api_key`; cold launch 3962ms → log `ANALYTICS_EVENT name=remote_config_fetched params={success=true, updated=true, source=firebase}` + `FA: App measurement initialized, version: 199009` + launch interstitial `ad_impression` + DataStore `FirebaseHeartBeat…preferences_pb`; APK nộp hiện hành `dist/habitflow-debug.apk` 27,738,761 bytes, SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` (bản trước nâng cấp: 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`). Chi tiết: `docs/PROGRESS.md` §28 và §30.
 >
 > **Còn thiếu phía Firebase Console:** cấp role **Firebase Viewer** cho email evaluator (chưa có email). **Chưa kiểm chứng:** xem event trên Console DebugView, đổi 1 flag trên Console rồi Refresh để thấy giá trị mới áp dụng (đã verify Settings `Firebase: Configured`, Refresh → snackbar `Remote config refreshed from Firebase.`, log `updated=false, source=firebase`), airplane-mode fetch-fail với project thật. File `app/google-services.json` thật chỉ tồn tại local, không được commit.
 >
@@ -67,9 +67,9 @@ buildConfigField 'boolean', 'FIREBASE_ENABLED', "${file('google-services.json').
 
 Khi có `app/google-services.json`:
 
-1. Plugin `com.google.gms.google-services:4.6.0` đọc file và sinh resource (`values.xml` chứa `google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`) tại `app/build/generated/res/processDebugGoogleServices/values/values.xml` (đường dẫn thực tế với AGP 8.13.2; tên task có thể khác giữa các variant/AGP).
+1. Plugin `com.google.gms.google-services:4.6.0` đọc file và sinh resource (`values.xml` chứa `google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`) tại `app/build/generated/res/processDebugGoogleServices/values/values.xml` (đường dẫn thực tế với AGP 9.5.3; tên task có thể khác giữa các variant/AGP).
 2. `BuildConfig.FIREBASE_ENABLED` chuyển thành `true`.
-3. Thư viện `firebase-common` (kéo theo từ BoM `34.5.0`) khai báo `FirebaseInitProvider`, tự khởi tạo default `FirebaseApp` từ resource trước khi `Application.onCreate()` chạy.
+3. Thư viện `firebase-common` (kéo theo từ BoM `35.3.0`) khai báo `FirebaseInitProvider`, tự khởi tạo default `FirebaseApp` từ resource trước khi `Application.onCreate()` chạy.
 
 Khi **không** có file: plugin không apply, `FIREBASE_ENABLED=false`, không có `google_app_id` → app dùng dev fallback (không giả lập Firebase, xem §2.4).
 
@@ -147,7 +147,7 @@ Checklist kiểm chứng tối thiểu (cập nhật 2026-12-24):
 
 ### 3.1 Sau khi kiểm chứng thành công
 
-- **Đã hoàn tất (2026-12-24):** rebuild APK bản nộp có Firebase thật (`dist/habitflow-debug.apk` 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`); đã ghi project ID `habitflow-4c968` và ngày kiểm chứng vào `docs/PROGRESS.md` §28, README và `docs/SUBMISSION.md`.
+- **Đã hoàn tất (2026-12-24):** rebuild APK bản nộp có Firebase thật; sau nâng cấp toolchain/version catalog (BoM `35.3.0`), APK hiện hành `dist/habitflow-debug.apk` 27,738,761 bytes, SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` (trước nâng cấp: 20,307,201 bytes, SHA-256 `dd5024d0ada430f02b24253d4e4d7ec0fe879e0597702277bab4f124e5bfed80`); đã ghi project ID `habitflow-4c968` và ngày kiểm chứng vào `docs/PROGRESS.md` §28, §30, README và `docs/SUBMISSION.md`.
 - **Không commit `app/google-services.json`.** APK có Firebase sẽ chứa `google-services.json` đã compile (API key client là công khai theo thiết kế của Firebase, nhưng vẫn tuân thủ quy tắc repo: không commit file gốc/không dán key vào tài liệu).
 - Ghi chú giới hạn: hiện chỉ build debug (fetch interval 60s); khi build release cần ký release + interval 3600s và kiểm chứng lại.
 
