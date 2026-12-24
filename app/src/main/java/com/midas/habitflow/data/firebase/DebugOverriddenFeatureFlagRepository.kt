@@ -22,6 +22,10 @@ class DebugOverriddenFeatureFlagRepository(
     companion object {
         fun applyOverrides(flags: AppFlags, overrides: DebugOverrideState): AppFlags = flags.copy(
             adsEnabled = overrides.adsEnabled ?: flags.adsEnabled,
+            interstitialOpenEnabled = overrides.interstitialOpenEnabled ?: flags.interstitialOpenEnabled,
+            interstitialInAppEnabled = overrides.interstitialInAppEnabled ?: flags.interstitialInAppEnabled,
+            appOpenEnabled = overrides.appOpenEnabled ?: flags.appOpenEnabled,
+            rewardedEnabled = overrides.rewardedEnabled ?: flags.rewardedEnabled,
             nativeHomeEnabled = overrides.nativeHomeEnabled ?: flags.nativeHomeEnabled,
         )
     }

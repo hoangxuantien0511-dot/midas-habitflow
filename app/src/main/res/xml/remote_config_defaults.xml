@@ -2,11 +2,19 @@
 <defaultsMap>
     <entry><key>ads_enabled</key><value>true</value></entry>
     <entry><key>interstitial_open_enabled</key><value>true</value></entry>
+    <entry><key>interstitial_inapp_enabled</key><value>true</value></entry>
+    <entry><key>app_open_enabled</key><value>true</value></entry>
+    <entry><key>rewarded_enabled</key><value>true</value></entry>
     <entry><key>interstitial_on_first_launch</key><value>true</value></entry>
     <entry><key>interstitial_open_min_interval_sec</key><value>0</value></entry>
+    <entry><key>inter_ad_gap_sec</key><value>30</value></entry>
+    <entry><key>open_ad_gap_sec</key><value>7</value></entry>
+    <entry><key>open_ad_inter_ad_gap_sec</key><value>7</value></entry>
     <entry><key>interstitial_preload_buffer_size</key><value>2</value></entry>
     <entry><key>ad_network_priority</key><value>admob</value></entry>
     <entry><key>admob_interstitial_unit_id</key><value></value></entry>
+    <entry><key>admob_app_open_unit_id</key><value></value></entry>
+    <entry><key>admob_rewarded_unit_id</key><value></value></entry>
     <entry><key>unity_game_id</key><value></value></entry>
     <entry><key>unity_interstitial_placement_id</key><value></value></entry>
     <entry><key>admob_native_unit_ids</key><value></value></entry>

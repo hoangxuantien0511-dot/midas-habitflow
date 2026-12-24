@@ -21,6 +21,9 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override val lastInterstitialShownAt: Flow<Long?> =
         dataStore.data.map { prefs -> prefs[PreferenceKeys.LAST_INTERSTITIAL_SHOWN_AT] }
 
+    override val lastAppOpenShownAt: Flow<Long?> =
+        dataStore.data.map { prefs -> prefs[PreferenceKeys.LAST_APP_OPEN_SHOWN_AT] }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.ONBOARDING_COMPLETED] = completed
@@ -36,6 +39,12 @@ class DataStoreUserPreferencesRepository @Inject constructor(
     override suspend fun setLastInterstitialShownAt(epochMillis: Long) {
         dataStore.edit { prefs ->
             prefs[PreferenceKeys.LAST_INTERSTITIAL_SHOWN_AT] = epochMillis
+        }
+    }
+
+    override suspend fun setLastAppOpenShownAt(epochMillis: Long) {
+        dataStore.edit { prefs ->
+            prefs[PreferenceKeys.LAST_APP_OPEN_SHOWN_AT] = epochMillis
         }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -17,7 +18,14 @@ object PreferenceKeys {
     val PREMIUM_ACTIVATED_AT = longPreferencesKey("premium_activated_at")
     val PAYWALL_SOFT_PROMPT_SHOWN = booleanPreferencesKey("paywall_soft_prompt_shown")
     val LAST_INTERSTITIAL_SHOWN_AT = longPreferencesKey("last_interstitial_shown_at")
+    val LAST_APP_OPEN_SHOWN_AT = longPreferencesKey("last_app_open_shown_at")
+    val REWARD_BONUS_DATE = stringPreferencesKey("reward_bonus_date")
+    val REWARD_BONUS_SLOTS = intPreferencesKey("reward_bonus_slots")
     val RC_LAST_GOOD = stringPreferencesKey("rc_last_good")
     val DEBUG_OVERRIDE_ADS_ENABLED = stringPreferencesKey("debug_override_ads_enabled")
+    val DEBUG_OVERRIDE_INTER_OPEN = stringPreferencesKey("debug_override_inter_open")
+    val DEBUG_OVERRIDE_INTER_INAPP = stringPreferencesKey("debug_override_inter_inapp")
+    val DEBUG_OVERRIDE_APP_OPEN = stringPreferencesKey("debug_override_app_open")
+    val DEBUG_OVERRIDE_REWARDED = stringPreferencesKey("debug_override_rewarded")
     val DEBUG_OVERRIDE_NATIVE_HOME = stringPreferencesKey("debug_override_native_home")
 }
