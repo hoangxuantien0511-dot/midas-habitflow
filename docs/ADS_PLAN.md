@@ -465,3 +465,13 @@ Kiểm tra lại trên build hiện tại (fresh data `pm clear`) xác nhận la
 | Quy mô | 10M+ installs, 4.7★/136k review | MVP cho UA test |
 
 Đề xuất (chờ PO): giữ launch interstitial theo đề bài, không thêm video full-screen 30–40s kiểu Habit Diary; nếu PO muốn cài thử Habit Diary để so trực tiếp, cần thêm tài khoản Google vào emulator hoặc PO cung cấp APK.
+
+## 18. Giữ native Home ad khi chuyển tab Today ↔ Insights ↔ Settings (2026-12-24)
+
+PO phản hồi: "lúc chuyển tab qua lại giữa page home, insights, settings thì vẫn phải giữ lại native ads chứ sao lại ẩn đi vậy".
+
+- **Nguyên nhân:** `HabitFlowRoot.MainScaffold` chỉ compose `HomeCollapseAdStrip` khi `currentRoute == ROUTE_HOME`. Chuyển sang Insights/Settings → strip rời composition → `DisposableEffect.onDispose` gọi `onHomeHidden()` → `teardown()` destroy `NativeAd` và ẩn slot; quay lại Home → load ad mới (shimmer rồi mở thẻ lớn lại). Trái với Mixora: `NativeCollapseAd` sống trong `BaseActivity` (container dưới bottom nav của Activity), nên đổi trang không destroy ad.
+- **Sửa:** bỏ điều kiện `currentRoute == ROUTE_HOME` — `HomeCollapseAdStrip` nằm trong `bottomBar` của `Scaffold` và hiển thị dưới bottom nav ở **cả 3 tab** (Today, Insights, Settings); `HomeCollapseAdViewModel` sống ở `MainScaffold` nên đổi tab không còn dispose/reload. Cùng một `NativeAd` được giữ nguyên: đang `Small` (strip) thì vẫn là strip ở tab mới và khi quay lại Home; đang `Large` (thẻ lớn overlay) thì thẻ lớn vẫn nổi trên tab mới cho tới khi người dùng bấm thu nhỏ (giống overlay gắn root của Mixora). Trở thành Premium / tắt cờ `native_home_enabled` / offline / hết fill → vẫn teardown + ẩn như cũ (`NativeAdPolicy`).
+- **Không đổi:** rời khỏi nhóm tab (Habit detail, Paywall, Language — bottom bar ẩn) hoặc app vào background (`ON_PAUSE`) vẫn teardown như trước; quay lại tab sẽ load ad mới. Phạm vi thay đổi chỉ là chuyển tab giữa 3 tab cấp cao nhất.
+- **Code:** `navigation/HabitFlowRoot.kt` (bỏ `if (currentRoute == ROUTE_HOME)`), comment `ads/HomeCollapseAdSlot.kt` + `ads/HomeCollapseAdViewModel.kt`; test mới `HomeCollapseAdViewModelTest.staying visible across tab switches keeps the same ad without reloading`.
+- **Kiểm chứng:** xem `docs/PROGRESS.md` §26.

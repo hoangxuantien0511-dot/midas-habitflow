@@ -798,3 +798,35 @@ Yêu cầu PO: (a) cài thử Habit Diary & so sánh ads, kiểm tra lại vì s
 - Chưa chụp lại font 200%/rotation/TalkBack cho màn Language mới; Arabic RTL mới kiểm tra Settings/Home/Language (chưa kiểm tra Habit detail/Insights/Paywall ở RTL).
 - `tools/i18n/translate.mjs` hiện chạy full-run (dịch lại toàn bộ key) vì bản patch incremental không áp dụng được; chỉ là công cụ dev, không vào APK.
 - P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
+
+## 26. Giữ native Home ad khi chuyển tab Today ↔ Insights ↔ Settings (2026-12-24)
+
+PO phản hồi: "lúc chuyển tab qua lại giữa page home, insights, settings thì vẫn phải giữ lại native ads chứ sao lại ẩn đi vậy".
+
+### 26.1 Đã làm
+
+- **Nguyên nhân:** `HabitFlowRoot.MainScaffold` chỉ compose `HomeCollapseAdStrip` khi `currentRoute == ROUTE_HOME`. Đổi sang Insights/Settings → strip rời composition → `DisposableEffect.onDispose` gọi `onHomeHidden()` → `teardown()` destroy `NativeAd` + ẩn slot; quay lại Home → load ad mới (shimmer rồi mở thẻ lớn lại). Khác Mixora: `NativeCollapseAd` sống ở `BaseActivity` (container dưới bottom nav) nên đổi trang không destroy ad.
+- **Sửa:** bỏ điều kiện `currentRoute == ROUTE_HOME` trong `navigation/HabitFlowRoot.kt` — `HomeCollapseAdStrip` nằm trong `bottomBar` của `Scaffold`, hiển thị dưới bottom nav ở **cả 3 tab** Today/Insights/Settings; `HomeCollapseAdViewModel` sống ở `MainScaffold` nên đổi tab không dispose/reload. Giữ nguyên cùng một `NativeAd`: đang `Small` (strip) → vẫn là strip ở tab mới và khi về Home (không shimmer, không load lại); đang `Large` (thẻ lớn overlay) → thẻ lớn vẫn nổi trên tab mới tới khi bấm thu nhỏ (giống overlay gắn root của Mixora). Premium / tắt `native_home_enabled` / offline / hết fill → vẫn teardown + ẩn như cũ (`NativeAdPolicy`).
+- **Không đổi:** rời nhóm tab (Habit detail, Paywall, Language — bottom bar ẩn) hoặc app vào background (`ON_PAUSE`) vẫn teardown; quay lại tab load ad mới.
+- **Test:** thêm `HomeCollapseAdViewModelTest.staying visible across tab switches keeps the same ad without reloading` (15 test trong class).
+- **Tài liệu:** `docs/ADS_PLAN.md` §18, `docs/MONETIZATION.md` §4, README, AGENTS §10.
+
+### 26.2 Bằng chứng kiểm chứng (2026-12-24)
+
+| Lệnh / kiểm tra | Kết quả |
+|---|---|
+| Build sạch (`./gradlew --stop`; `rm -rf app/build build`; `./gradlew testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug --console=plain`) | **BUILD SUCCESSFUL in 2m 10s**; 95 actionable tasks: 95 executed |
+| `./gradlew testDebugUnitTest` | **216 pass, 0 failed/error/skipped** (thêm 1 test tab-switch) |
+| `./gradlew connectedDebugAndroidTest` | **12 pass, 0 failed/error/skipped** trên Pixel_4 API 37 (`emulator-5554`) |
+| `./gradlew lintDebug` | **0 error, 32 warning** |
+| `./gradlew assembleDebug` | BUILD SUCCESSFUL; APK 20,249,220 bytes |
+| APK & checksum | `dist/habitflow-debug.apk` 20,249,220 bytes, SHA-256 `5a7c0c143df5d88ed74e3efe5f3eaf2f5ff4d230291bbddd1f324d27306a7c34`; `sha256sum -c dist/habitflow-debug.apk.sha256` → OK |
+| Manual — tab switch (fresh data, `app-debug.apk`) | Cold launch → launch interstitial (đóng) → Language `English` → `Start now` → Onboarding `Skip` → Home: native `home_collapse` `ad_requested` (13:35:26.787) → `ad_loaded` 13:35:28.056 → `ad_impression`/`ad_paid` 13:35:28.437, thẻ lớn + validator AdMob test "No implementation issues found" → bấm `Minimize ad` → strip dưới bottom nav (`Test Ad: Flood-It!` + `INSTALL`) → tab **Insights**: heading `Insights` + strip vẫn còn nguyên dưới bottom nav, không có shimmer → tab **Settings**: heading `Settings` + strip vẫn còn nguyên → tab **Today**: Home + strip vẫn còn nguyên (không mở lại thẻ lớn, không shimmer); tổng event `home_collapse` trong cả phiên: **1** `ad_requested`, **1** `ad_loaded`, **1** `ad_impression`, **1** `ad_paid` (không reload khi đổi tab). Ảnh chụp: `hf_tabs_insights.png` |
+| Secret scan | Không có secret/API key; chỉ AdMob **test** IDs công khai; không commit `factory/` |
+
+### 26.3 Chưa kiểm chứng / giới hạn
+
+- Chưa thao tác manual nhánh đang mở **thẻ lớn** rồi đổi tab (navigation từ Home sang tab khác khi overlay che bottom nav chỉ xảy ra qua nút Settings trên header Home); hành vi theo code là overlay giữ nguyên vì cùng state `Large` ở `MainScaffold`.
+- Rời tab sang Habit detail/Paywall/Language rồi quay lại vẫn teardown + load ad mới (giữ phạm vi thay đổi ở chuyển tab như PO yêu cầu); nếu PO muốn giữ ad cả khi mở chi tiết habit/paywall thì cần đổi thêm.
+- Chưa kiểm chứng RTL Arabic ở strip (layout strip do `NativeAdView`/LinearLayout tự vẽ); chưa kiểm chứng ad native thật (không validator), Firebase thật, fill ngoài Google.
+- P5.4 không đổi: **chưa push GitHub, chưa cấp quyền Firebase, chưa gửi email**.
