@@ -37,7 +37,12 @@ class HabitFlowUiTest {
             MainActivity::class.java,
         ).putExtra(MainActivity.EXTRA_DISABLE_ADS, true)
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->
-            composeRule.waitForText("Skip", timeoutMillis = 30_000)
+            composeRule.waitForText("Choose your language", timeoutMillis = 30_000)
+            composeRule.onNodeWithText("English").performClick()
+            composeRule.waitForText("Start now")
+            composeRule.onNodeWithText("Start now").performClick()
+
+            composeRule.waitForText("Skip", timeoutMillis = 15_000)
             composeRule.onNodeWithText("Skip").performClick()
 
             composeRule.waitForText("What's one small win?", timeoutMillis = 15_000)

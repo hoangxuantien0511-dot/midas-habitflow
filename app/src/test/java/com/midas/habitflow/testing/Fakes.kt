@@ -217,19 +217,26 @@ class FakeUserPreferencesRepository(
     initialSoftPromptShown: Boolean = false,
     initialLastInterstitialShownAt: Long? = null,
     initialLastAppOpenShownAt: Long? = null,
+    initialLanguageCode: String? = null,
 ) : UserPreferencesRepository {
     private val onboarding = MutableStateFlow(initialOnboardingCompleted)
+    private val language = MutableStateFlow(initialLanguageCode)
     private val softPromptShown = MutableStateFlow(initialSoftPromptShown)
     private val lastInterstitial = MutableStateFlow(initialLastInterstitialShownAt)
     private val lastAppOpen = MutableStateFlow(initialLastAppOpenShownAt)
 
     override val onboardingCompleted: Flow<Boolean> = onboarding
+    override val languageCode: Flow<String?> = language
     override val paywallSoftPromptShown: Flow<Boolean> = softPromptShown
     override val lastInterstitialShownAt: Flow<Long?> = lastInterstitial
     override val lastAppOpenShownAt: Flow<Long?> = lastAppOpen
 
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         onboarding.value = completed
+    }
+
+    override suspend fun setLanguageCode(code: String) {
+        language.value = code
     }
 
     override suspend fun setPaywallSoftPromptShown(shown: Boolean) {

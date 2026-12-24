@@ -84,6 +84,21 @@ class DataStoreUserPreferencesRepositoryTest {
     }
 
     @Test
+    fun language_code_defaults_null_and_persists_round_trip() = runBlocking {
+        assertEquals(null, repository.languageCode.first())
+
+        repository.setLanguageCode("")
+
+        assertEquals("", repository.languageCode.first())
+        assertEquals("", dataStore.data.first()[PreferenceKeys.LANGUAGE_CODE])
+
+        repository.setLanguageCode("vi")
+
+        assertEquals("vi", repository.languageCode.first())
+        assertEquals("vi", dataStore.data.first()[PreferenceKeys.LANGUAGE_CODE])
+    }
+
+    @Test
     fun last_app_open_persists_round_trip() = runBlocking {
         assertEquals(null, repository.lastAppOpenShownAt.first())
 
