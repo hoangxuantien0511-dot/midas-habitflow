@@ -19,6 +19,14 @@
     <entry><key>unity_interstitial_placement_id</key><value></value></entry>
     <entry><key>admob_native_unit_ids</key><value></value></entry>
     <entry><key>native_home_enabled</key><value>true</value></entry>
+    <entry><key>native_language_1_enabled</key><value>true</value></entry>
+    <entry><key>admob_native_language_1_unit_ids</key><value></value></entry>
+    <entry><key>native_language_2_enabled</key><value>true</value></entry>
+    <entry><key>admob_native_language_2_unit_ids</key><value></value></entry>
+    <entry><key>native_onboarding_full_enabled</key><value>true</value></entry>
+    <entry><key>admob_native_onboarding_unit_ids</key><value></value></entry>
+    <entry><key>banner_habit_detail_enabled</key><value>true</value></entry>
+    <entry><key>admob_banner_habit_detail_unit_ids</key><value></value></entry>
     <entry><key>native_home_reload_gap_sec</key><value>0</value></entry>
     <entry><key>ad_load_timeout_ms</key><value>5000</value></entry>
     <entry><key>paywall_enabled</key><value>true</value></entry>

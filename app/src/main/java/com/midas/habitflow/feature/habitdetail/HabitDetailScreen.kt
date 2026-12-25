@@ -82,6 +82,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.ads.HabitDetailBannerSlot
 import com.midas.habitflow.core.designsystem.BentoButton
 import com.midas.habitflow.core.designsystem.BentoButter
 import com.midas.habitflow.core.designsystem.BentoCard
@@ -175,6 +176,7 @@ fun HabitDetailScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = { HabitDetailBannerSlot() },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(

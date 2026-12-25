@@ -27,6 +27,10 @@ class DebugOverriddenFeatureFlagRepository(
             appOpenEnabled = overrides.appOpenEnabled ?: flags.appOpenEnabled,
             rewardedEnabled = overrides.rewardedEnabled ?: flags.rewardedEnabled,
             nativeHomeEnabled = overrides.nativeHomeEnabled ?: flags.nativeHomeEnabled,
+            nativeLanguage1Enabled = overrides.nativeLanguage1Enabled ?: flags.nativeLanguage1Enabled,
+            nativeLanguage2Enabled = overrides.nativeLanguage2Enabled ?: flags.nativeLanguage2Enabled,
+            nativeOnboardingFullEnabled = overrides.nativeOnboardingFullEnabled ?: flags.nativeOnboardingFullEnabled,
+            bannerHabitDetailEnabled = overrides.bannerHabitDetailEnabled ?: flags.bannerHabitDetailEnabled,
         )
     }
 }

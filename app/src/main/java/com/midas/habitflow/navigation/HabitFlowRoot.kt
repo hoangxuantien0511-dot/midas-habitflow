@@ -49,6 +49,7 @@ import androidx.navigation.navArgument
 import com.midas.habitflow.ads.HomeCollapseAdOverlay
 import com.midas.habitflow.ads.HomeCollapseAdStrip
 import com.midas.habitflow.ads.HomeCollapseAdViewModel
+import com.midas.habitflow.ads.OnboardingFullNativeAdViewModel
 import com.midas.habitflow.core.findActivity
 import com.midas.habitflow.core.i18n.ProvideAppLanguage
 import com.midas.habitflow.core.i18n.tr
@@ -92,8 +93,23 @@ fun HabitFlowRoot(
                 modifier = Modifier.fillMaxSize(),
                 color = MaterialTheme.colorScheme.background,
             ) {}
-            languageState.code == null -> LanguageScreen(firstRun = true, onDone = {})
-            onboardingCompleted == false -> OnboardingScreen()
+            languageState.code == null || onboardingCompleted == false -> {
+                val onboardingFullAdViewModel: OnboardingFullNativeAdViewModel =
+                    hiltViewModel(key = "onboarding_full_native_ad")
+                if (languageState.code == null) {
+                    LanguageScreen(
+                        firstRun = true,
+                        onDone = {},
+                        onPreloadOnboardingAd = if (onboardingCompleted == false) {
+                            onboardingFullAdViewModel::preloadIfEligible
+                        } else {
+                            null
+                        },
+                    )
+                } else {
+                    OnboardingScreen(fullAdViewModel = onboardingFullAdViewModel)
+                }
+            }
             else -> MainScaffold(
                 pendingPaywallPlacement = pendingPaywallPlacement,
                 onPendingPaywallConsumed = appViewModel::consumePendingPaywall,

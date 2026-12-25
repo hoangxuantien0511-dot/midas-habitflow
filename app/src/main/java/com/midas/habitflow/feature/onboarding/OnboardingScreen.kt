@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.ads.OnboardingFullAdState
+import com.midas.habitflow.ads.OnboardingFullNativeAdOverlay
+import com.midas.habitflow.ads.OnboardingFullNativeAdViewModel
 import com.midas.habitflow.core.designsystem.BentoButton
 import com.midas.habitflow.core.designsystem.BentoButter
 import com.midas.habitflow.core.designsystem.BentoCard
@@ -74,16 +77,20 @@ import com.midas.habitflow.domain.usecase.CreateHabitUseCase
 fun OnboardingScreen(
     modifier: Modifier = Modifier,
     viewModel: OnboardingViewModel = hiltViewModel(),
+    fullAdViewModel: OnboardingFullNativeAdViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val fullAdState by fullAdViewModel.state.collectAsStateWithLifecycle()
     val strings = LocalStrings.current
     var customInput by rememberSaveable { mutableStateOf("") }
 
     LaunchedEffect(Unit) {
         viewModel.restartIfFinished()
+        fullAdViewModel.preloadIfEligible()
     }
 
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Box(modifier = modifier.fillMaxSize()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -181,7 +188,14 @@ fun OnboardingScreen(
                 }
                 BentoButton(
                     onClick = {
-                        if (state.step < OnboardingViewModel.LAST_STEP) viewModel.next() else viewModel.finish()
+                        when {
+                            state.step == 1 -> {
+                                // Show full-screen native ad between onb2 (habits) and onb3 (ready) if ready.
+                                if (!fullAdViewModel.tryShowBetweenSteps()) viewModel.next()
+                            }
+                            state.step < OnboardingViewModel.LAST_STEP -> viewModel.next()
+                            else -> viewModel.finish()
+                        }
                     },
                     enabled = !state.submitting && (state.step != 1 || state.selected.isNotEmpty()),
                     modifier = Modifier.weight(1.6f).heightIn(min = 56.dp),
@@ -194,6 +208,17 @@ fun OnboardingScreen(
                 }
             }
         }
+    }
+    val showingAd = fullAdState as? OnboardingFullAdState.Showing
+    if (showingAd != null) {
+        OnboardingFullNativeAdOverlay(
+            ad = showingAd.ad,
+            onClose = {
+                fullAdViewModel.dismiss()
+                viewModel.next()
+            },
+        )
+    }
     }
 }
 

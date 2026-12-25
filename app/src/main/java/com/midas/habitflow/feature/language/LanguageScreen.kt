@@ -54,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.midas.habitflow.ads.LanguageNativeAdSlot
+import com.midas.habitflow.ads.LanguageNativeAdViewModel
 import com.midas.habitflow.core.designsystem.BentoButton
 import com.midas.habitflow.core.designsystem.BentoButter
 import com.midas.habitflow.core.designsystem.BentoInk
@@ -67,12 +69,18 @@ fun LanguageScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    onPreloadOnboardingAd: (() -> Unit)? = null,
     viewModel: LanguageViewModel = hiltViewModel(),
 ) {
     val stored by viewModel.storedCode.collectAsStateWithLifecycle()
+    val languageAdViewModel: LanguageNativeAdViewModel? = if (firstRun) hiltViewModel() else null
     val strings = LocalStrings.current
     var selected by rememberSaveable { mutableStateOf<String?>(if (firstRun) null else "") }
     var initialized by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(firstRun) {
+        if (firstRun) onPreloadOnboardingAd?.invoke()
+    }
 
     LaunchedEffect(stored.loaded) {
         if (!initialized && stored.loaded) {
@@ -149,7 +157,10 @@ fun LanguageScreen(
                             language = language,
                             selected = selected == language.code,
                             deviceLabel = tr("Device language"),
-                            onClick = { selected = language.code },
+                            onClick = {
+                                selected = language.code
+                                languageAdViewModel?.onLanguageTapped()
+                            },
                         )
                     }
                 }
@@ -177,6 +188,12 @@ fun LanguageScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
+                    }
+                    if (languageAdViewModel != null) {
+                        LanguageNativeAdSlot(
+                            viewModel = languageAdViewModel,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                 } else {
                     BentoButton(

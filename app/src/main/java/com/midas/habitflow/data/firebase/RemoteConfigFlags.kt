@@ -23,6 +23,14 @@ object RemoteConfigFlags {
         "unity_interstitial_placement_id" to flags.unityInterstitialPlacementId,
         "admob_native_unit_ids" to flags.admobNativeUnitIds,
         "native_home_enabled" to flags.nativeHomeEnabled,
+        "native_language_1_enabled" to flags.nativeLanguage1Enabled,
+        "admob_native_language_1_unit_ids" to flags.admobNativeLanguage1UnitIds,
+        "native_language_2_enabled" to flags.nativeLanguage2Enabled,
+        "admob_native_language_2_unit_ids" to flags.admobNativeLanguage2UnitIds,
+        "native_onboarding_full_enabled" to flags.nativeOnboardingFullEnabled,
+        "admob_native_onboarding_unit_ids" to flags.admobNativeOnboardingUnitIds,
+        "banner_habit_detail_enabled" to flags.bannerHabitDetailEnabled,
+        "admob_banner_habit_detail_unit_ids" to flags.admobBannerHabitDetailUnitIds,
         "native_home_reload_gap_sec" to flags.nativeHomeReloadGapSec,
         "ad_load_timeout_ms" to flags.adLoadTimeoutMs,
         "paywall_enabled" to flags.paywallEnabled,
@@ -93,6 +101,18 @@ object RemoteConfigFlags {
                 ?: d.unityInterstitialPlacementId,
             admobNativeUnitIds = lookup("admob_native_unit_ids")?.trim() ?: d.admobNativeUnitIds,
             nativeHomeEnabled = bool("native_home_enabled", d.nativeHomeEnabled),
+            nativeLanguage1Enabled = bool("native_language_1_enabled", d.nativeLanguage1Enabled),
+            admobNativeLanguage1UnitIds = lookup("admob_native_language_1_unit_ids")?.trim()
+                ?: d.admobNativeLanguage1UnitIds,
+            nativeLanguage2Enabled = bool("native_language_2_enabled", d.nativeLanguage2Enabled),
+            admobNativeLanguage2UnitIds = lookup("admob_native_language_2_unit_ids")?.trim()
+                ?: d.admobNativeLanguage2UnitIds,
+            nativeOnboardingFullEnabled = bool("native_onboarding_full_enabled", d.nativeOnboardingFullEnabled),
+            admobNativeOnboardingUnitIds = lookup("admob_native_onboarding_unit_ids")?.trim()
+                ?: d.admobNativeOnboardingUnitIds,
+            bannerHabitDetailEnabled = bool("banner_habit_detail_enabled", d.bannerHabitDetailEnabled),
+            admobBannerHabitDetailUnitIds = lookup("admob_banner_habit_detail_unit_ids")?.trim()
+                ?: d.admobBannerHabitDetailUnitIds,
             nativeHomeReloadGapSec = long(
                 "native_home_reload_gap_sec",
                 d.nativeHomeReloadGapSec,

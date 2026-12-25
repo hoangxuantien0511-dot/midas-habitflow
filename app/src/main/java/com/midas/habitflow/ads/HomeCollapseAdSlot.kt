@@ -23,6 +23,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,17 +76,7 @@ import com.google.android.libraries.ads.mobile.sdk.nativead.NativeAdView
 import com.midas.habitflow.core.i18n.tr
 import kotlinx.coroutines.launch
 
-// Template mirrored from Mixora's collapsible native ad; CTA keeps HabitFlow's lilac accent.
-private val AdBackground = Color(0xFF2C2C2C)
-private val AdShimmerBlock = Color(0xFF3D3D3D)
-private val AdShimmerHighlight = Color(0xFF565656)
-private val AdBadge = Color(0xFFFFC700)
-private val AdTitle = Color(0xFFFBFBFB)
-private val AdSecondaryText = Color(0xFF8C929C)
-private val AdCtaBackground = Color(0xFFCFC4F7)
-private val AdCtaText = Color(0xFF17150F)
 private val AdCloseCircle = Color(0x87878780)
-private val AdIconBacking = Color(0xFF3D3D3D)
 
 private const val MAX_CARD_WIDTH_DP = 620f
 private const val CLOSE_SLIDE_MS = 300
@@ -158,7 +149,10 @@ fun HomeCollapseAdOverlay(
     val mediaHeightPx = remember(cardWidthDp, context) {
         dp(context, maxOf(120f, cardWidthDp * 9f / 16f))
     }
-    val view = remember(ad, mediaHeightPx) { createLargeCollapseAdView(context, ad, mediaHeightPx) }
+    val palette = rememberAdPalette()
+    val view = remember(ad, mediaHeightPx, palette) {
+        createLargeCollapseAdView(context, ad, mediaHeightPx, palette)
+    }
     val slide = remember { Animatable(0f) }
     var cardHeight by remember { mutableIntStateOf(0) }
     var collapsing by remember { mutableStateOf(false) }
@@ -174,10 +168,11 @@ fun HomeCollapseAdOverlay(
                 .fillMaxWidth()
                 .graphicsLayer { translationY = slide.value }
                 .navigationBarsPadding()
-                .background(AdBackground)
+                .background(palette.surface)
+                .border(1.dp, palette.border)
                 .onSizeChanged { cardHeight = it.height },
         ) {
-            key(ad) {
+            key(ad, palette) {
                 AndroidView(
                     factory = { view },
                     modifier = Modifier.fillMaxWidth(),
@@ -221,6 +216,7 @@ fun HomeCollapseAdOverlay(
 
 @Composable
 private fun CollapseAdShimmer(modifier: Modifier = Modifier) {
+    val palette = rememberAdPalette()
     val transition = rememberInfiniteTransition(label = "ad_shimmer")
     val progress by transition.animateFloat(
         initialValue = 0f,
@@ -232,7 +228,10 @@ private fun CollapseAdShimmer(modifier: Modifier = Modifier) {
         label = "ad_shimmer_progress",
     )
     Box(
-        modifier = modifier.fillMaxWidth().background(AdBackground),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .border(0.5.dp, palette.border),
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -242,22 +241,22 @@ private fun CollapseAdShimmer(modifier: Modifier = Modifier) {
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp).shimmerBlock(progress))
+            Box(Modifier.size(48.dp).shimmerBlock(progress, palette))
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
-                Box(Modifier.fillMaxWidth().height(18.dp).shimmerBlock(progress))
+                Box(Modifier.fillMaxWidth().height(18.dp).shimmerBlock(progress, palette))
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth().height(24.dp).shimmerBlock(progress))
+                Box(Modifier.fillMaxWidth().height(24.dp).shimmerBlock(progress, palette))
             }
         }
     }
 }
 
-private fun Modifier.shimmerBlock(progress: Float): Modifier = drawWithCache {
+private fun Modifier.shimmerBlock(progress: Float, palette: AdPalette): Modifier = drawWithCache {
     val band = size.width * 0.7f
     val x = -band + progress * (size.width + band)
     val brush = Brush.linearGradient(
-        colors = listOf(AdShimmerBlock, AdShimmerHighlight, AdShimmerBlock),
+        colors = listOf(palette.shimmerBase, palette.shimmerHi, palette.shimmerBase),
         start = Offset(x, 0f),
         end = Offset(x + band, 0f),
     )
@@ -267,12 +266,16 @@ private fun Modifier.shimmerBlock(progress: Float): Modifier = drawWithCache {
 @Composable
 private fun CollapseAdSmallStrip(ad: NativeAd, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val view = remember(ad) { createSmallCollapseAdView(context, ad) }
+    val palette = rememberAdPalette()
+    val view = remember(ad, palette) { createSmallCollapseAdView(context, ad, palette) }
     Box(
-        modifier = modifier.fillMaxWidth().background(AdBackground),
+        modifier = modifier
+            .fillMaxWidth()
+            .background(palette.surface)
+            .border(0.5.dp, palette.border),
         contentAlignment = Alignment.Center,
     ) {
-        key(ad) {
+        key(ad, palette) {
             AndroidView(
                 factory = { view },
                 modifier = Modifier.widthIn(max = MAX_CARD_WIDTH_DP.dp).fillMaxWidth(),
@@ -281,25 +284,31 @@ private fun CollapseAdSmallStrip(ad: NativeAd, modifier: Modifier = Modifier) {
     }
 }
 
-private fun createLargeCollapseAdView(context: Context, ad: NativeAd, mediaHeightPx: Int): NativeAdView {
+private fun createLargeCollapseAdView(
+    context: Context,
+    ad: NativeAd,
+    mediaHeightPx: Int,
+    palette: AdPalette,
+): NativeAdView {
     val root = NativeAdView(context).apply {
-        setBackgroundColor(AdBackground.toArgb())
+        setBackgroundColor(palette.surface.toArgb())
     }
     val column = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         minimumHeight = dp(context, 50f)
         setPadding(0, 0, 0, dp(context, 4f))
-        setBackgroundColor(AdBackground.toArgb())
+        setBackgroundColor(palette.surface.toArgb())
     }
-    val media = ad.mediaContent?.let { mediaContent ->
-        if (mediaContent.hasVideoContent || mediaContent.mainImage != null) {
-            MediaView(context).apply {
-                imageScaleType = ImageView.ScaleType.CENTER_CROP
-                layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, mediaHeightPx)
-            }
-        } else {
-            null
+    val mediaContent = ad.mediaContent
+    val media = if (mediaContent.hasVideoContent || mediaContent.mainImage != null) {
+        MediaView(context).apply {
+            // Keep FIT_CENTER (no CENTER_CROP), matching m15-dj native_collapse_template.xml.
+            imageScaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(palette.mediaBacking.toArgb())
+            layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, mediaHeightPx)
         }
+    } else {
+        null
     }
     if (media != null) column.addView(media)
 
@@ -312,7 +321,7 @@ private fun createLargeCollapseAdView(context: Context, ad: NativeAd, mediaHeigh
             bottomMargin = dp(context, 8f)
         }
     }
-    val icon = createIconView(context, ad)
+    val icon = createIconView(context, ad, palette)
     infoRow.addView(icon)
     val textColumn = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -325,16 +334,16 @@ private fun createLargeCollapseAdView(context: Context, ad: NativeAd, mediaHeigh
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    headlineRow.addView(createAdBadge(context))
-    val headline = createHeadline(context, ad)
+    headlineRow.addView(createAdBadge(context, palette))
+    val headline = createHeadline(context, ad, palette)
     headlineRow.addView(headline)
     textColumn.addView(headlineRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    val body = createBody(context, ad)
+    val body = createBody(context, ad, palette)
     textColumn.addView(body, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     infoRow.addView(textColumn)
     column.addView(infoRow)
 
-    val cta = createCta(context, ad)
+    val cta = createCta(context, ad, palette)
     column.addView(
         cta,
         LinearLayout.LayoutParams(MATCH_PARENT, dp(context, 44f)).apply {
@@ -355,16 +364,20 @@ private fun createLargeCollapseAdView(context: Context, ad: NativeAd, mediaHeigh
     return root
 }
 
-private fun createSmallCollapseAdView(context: Context, ad: NativeAd): NativeAdView {
+private fun createSmallCollapseAdView(
+    context: Context,
+    ad: NativeAd,
+    palette: AdPalette,
+): NativeAdView {
     val root = NativeAdView(context).apply {
-        setBackgroundColor(AdBackground.toArgb())
+        setBackgroundColor(palette.surface.toArgb())
     }
     val row = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(context, 50f)
         setPadding(0, dp(context, 4f), 0, dp(context, 4f))
-        setBackgroundColor(AdBackground.toArgb())
+        setBackgroundColor(palette.surface.toArgb())
     }
     val left = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
@@ -374,7 +387,7 @@ private fun createSmallCollapseAdView(context: Context, ad: NativeAd): NativeAdV
             bottomMargin = dp(context, 6f)
         }
     }
-    val icon = createIconView(context, ad)
+    val icon = createIconView(context, ad, palette)
     left.addView(icon)
     val textColumn = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -387,16 +400,16 @@ private fun createSmallCollapseAdView(context: Context, ad: NativeAd): NativeAdV
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
     }
-    headlineRow.addView(createAdBadge(context))
-    val headline = createHeadline(context, ad)
+    headlineRow.addView(createAdBadge(context, palette))
+    val headline = createHeadline(context, ad, palette)
     headlineRow.addView(headline)
     textColumn.addView(headlineRow, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-    val body = createBody(context, ad)
+    val body = createBody(context, ad, palette)
     textColumn.addView(body, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
     left.addView(textColumn)
     row.addView(left)
 
-    val cta = createCta(context, ad)
+    val cta = createCta(context, ad, palette)
     row.addView(
         cta,
         LinearLayout.LayoutParams(0, dp(context, 44f), 1f).apply {
@@ -413,22 +426,22 @@ private fun createSmallCollapseAdView(context: Context, ad: NativeAd): NativeAdV
     return root
 }
 
-private fun createIconView(context: Context, ad: NativeAd): ImageView = ImageView(context).apply {
+private fun createIconView(context: Context, ad: NativeAd, palette: AdPalette): ImageView = ImageView(context).apply {
     layoutParams = LinearLayout.LayoutParams(dp(context, 48f), dp(context, 48f))
     scaleType = ImageView.ScaleType.CENTER_CROP
     clipToOutline = true
-    background = roundedRect(AdIconBacking.toArgb(), 6f, context)
+    background = roundedRect(palette.iconBacking.toArgb(), 6f, context)
     val drawable = ad.icon?.drawable
     setImageDrawable(drawable)
     visibility = if (drawable != null) View.VISIBLE else View.GONE
 }
 
 @SuppressLint("SetTextI18n")
-private fun createAdBadge(context: Context): TextView = TextView(context).apply {
+private fun createAdBadge(context: Context, palette: AdPalette): TextView = TextView(context).apply {
     text = "Ad"
     setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-    setTextColor(android.graphics.Color.BLACK)
-    background = roundedRect(AdBadge.toArgb(), 6f, context)
+    setTextColor(palette.badgeText.toArgb())
+    background = roundedRect(palette.badgeBg.toArgb(), 6f, context)
     setPadding(dp(context, 6f), dp(context, 2f), dp(context, 6f), dp(context, 2f))
     layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -436,36 +449,36 @@ private fun createAdBadge(context: Context): TextView = TextView(context).apply 
     }
 }
 
-private fun createHeadline(context: Context, ad: NativeAd): TextView = TextView(context).apply {
+private fun createHeadline(context: Context, ad: NativeAd, palette: AdPalette): TextView = TextView(context).apply {
     text = ad.headline.orEmpty()
     setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
     typeface = mediumTypeface()
-    setTextColor(AdTitle.toArgb())
+    setTextColor(palette.title.toArgb())
     maxLines = 1
     ellipsize = TextUtils.TruncateAt.END
     layoutParams = LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
 }
 
-private fun createBody(context: Context, ad: NativeAd): TextView = TextView(context).apply {
+private fun createBody(context: Context, ad: NativeAd, palette: AdPalette): TextView = TextView(context).apply {
     text = ad.body.orEmpty()
     setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
     typeface = mediumTypeface()
-    setTextColor(AdSecondaryText.toArgb())
+    setTextColor(palette.body.toArgb())
     maxLines = 1
     ellipsize = TextUtils.TruncateAt.END
     visibility = if (ad.body == null) View.GONE else View.VISIBLE
 }
 
-private fun createCta(context: Context, ad: NativeAd): TextView = TextView(context).apply {
+private fun createCta(context: Context, ad: NativeAd, palette: AdPalette): TextView = TextView(context).apply {
     text = ad.callToAction.orEmpty()
     setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
     typeface = mediumTypeface()
     isAllCaps = true
-    setTextColor(AdCtaText.toArgb())
+    setTextColor(palette.ctaText.toArgb())
     gravity = Gravity.CENTER
     maxLines = 1
     ellipsize = TextUtils.TruncateAt.END
-    background = roundedRect(AdCtaBackground.toArgb(), 100f, context)
+    background = roundedRect(palette.ctaBg.toArgb(), 100f, context)
     setPadding(dp(context, 16f), dp(context, 10f), dp(context, 16f), dp(context, 10f))
     visibility = if (ad.callToAction == null) View.GONE else View.VISIBLE
 }

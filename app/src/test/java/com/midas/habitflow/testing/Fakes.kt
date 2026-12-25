@@ -385,6 +385,22 @@ class FakeDebugAdOverrides(
         state.value = state.value.copy(nativeHomeEnabled = value)
     }
 
+    override suspend fun setNativeLanguage1Enabled(value: Boolean?) {
+        state.value = state.value.copy(nativeLanguage1Enabled = value)
+    }
+
+    override suspend fun setNativeLanguage2Enabled(value: Boolean?) {
+        state.value = state.value.copy(nativeLanguage2Enabled = value)
+    }
+
+    override suspend fun setNativeOnboardingFullEnabled(value: Boolean?) {
+        state.value = state.value.copy(nativeOnboardingFullEnabled = value)
+    }
+
+    override suspend fun setBannerHabitDetailEnabled(value: Boolean?) {
+        state.value = state.value.copy(bannerHabitDetailEnabled = value)
+    }
+
     override suspend fun clear() {
         state.value = DebugOverrideState()
     }

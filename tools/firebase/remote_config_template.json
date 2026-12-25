@@ -134,6 +134,62 @@
       "valueType": "BOOLEAN",
       "description": "Enable native collapsible ad on Home (strip under bottom nav)."
     },
+    "native_language_1_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable high-floor waterfall native ad on the first-run Language screen before first tap (m15-dj LANGUAGE_1)."
+    },
+    "admob_native_language_1_unit_ids": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "CSV of AdMob native unit IDs for Language 1 (high-floor first, then normal); blank = test native ID."
+    },
+    "native_language_2_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable high-floor waterfall native ad swapped in on first tap of a language item (m15-dj LANGUAGE_2)."
+    },
+    "admob_native_language_2_unit_ids": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "CSV of AdMob native unit IDs for Language 2 (high-floor first, then normal); blank = test native ID."
+    },
+    "native_onboarding_full_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable full-screen native ad between onboarding step 2 and step 3 (inspired by m15-dj)."
+    },
+    "admob_native_onboarding_unit_ids": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "CSV of AdMob native unit IDs for onboarding full-screen native ad (high-floor first, then normal); blank = test native ID."
+    },
+    "banner_habit_detail_enabled": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "valueType": "BOOLEAN",
+      "description": "Enable anchored adaptive banner at the bottom of Habit Detail screen."
+    },
+    "admob_banner_habit_detail_unit_ids": {
+      "defaultValue": {
+        "value": ""
+      },
+      "valueType": "STRING",
+      "description": "CSV of AdMob banner unit IDs for Habit Detail (high-floor first, then normal); blank = test banner ID."
+    },
     "native_home_reload_gap_sec": {
       "defaultValue": {
         "value": "0"

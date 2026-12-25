@@ -11,7 +11,7 @@ class RemoteConfigFlagsTest {
     @Test
     fun `defaults map covers every documented remote config key`() {
         val map = RemoteConfigFlags.defaultsMap()
-        assertEquals(30, map.size)
+        assertEquals(38, map.size)
         val expectedKeys = setOf(
             "ads_enabled",
             "interstitial_open_enabled",
@@ -32,6 +32,14 @@ class RemoteConfigFlagsTest {
             "unity_interstitial_placement_id",
             "admob_native_unit_ids",
             "native_home_enabled",
+            "native_language_1_enabled",
+            "admob_native_language_1_unit_ids",
+            "native_language_2_enabled",
+            "admob_native_language_2_unit_ids",
+            "native_onboarding_full_enabled",
+            "admob_native_onboarding_unit_ids",
+            "banner_habit_detail_enabled",
+            "admob_banner_habit_detail_unit_ids",
             "native_home_reload_gap_sec",
             "ad_load_timeout_ms",
             "paywall_enabled",
@@ -49,6 +57,14 @@ class RemoteConfigFlagsTest {
         assertEquals(AppFlags.defaults.adNetworkPriority, map["ad_network_priority"])
         assertEquals(AppFlags.defaults.paywallAnnualPrice, map["paywall_annual_price"])
         assertEquals(true, map["native_home_enabled"])
+        assertEquals(true, map["native_language_1_enabled"])
+        assertEquals("", map["admob_native_language_1_unit_ids"])
+        assertEquals(true, map["native_language_2_enabled"])
+        assertEquals("", map["admob_native_language_2_unit_ids"])
+        assertEquals(true, map["native_onboarding_full_enabled"])
+        assertEquals("", map["admob_native_onboarding_unit_ids"])
+        assertEquals(true, map["banner_habit_detail_enabled"])
+        assertEquals("", map["admob_banner_habit_detail_unit_ids"])
         assertEquals(0L, map["native_home_reload_gap_sec"])
         assertEquals(5000L, map["ad_load_timeout_ms"])
         assertEquals(true, map["interstitial_inapp_enabled"])
@@ -86,6 +102,14 @@ class RemoteConfigFlagsTest {
             "unity_interstitial_placement_id" to "placement-1",
             "admob_native_unit_ids" to "native-1,native-2",
             "native_home_enabled" to "false",
+            "native_language_1_enabled" to "false",
+            "admob_native_language_1_unit_ids" to "lang1-high,lang1-normal",
+            "native_language_2_enabled" to "false",
+            "admob_native_language_2_unit_ids" to "lang2-high,lang2-normal",
+            "native_onboarding_full_enabled" to "false",
+            "admob_native_onboarding_unit_ids" to "onb-high,onb-normal",
+            "banner_habit_detail_enabled" to "false",
+            "admob_banner_habit_detail_unit_ids" to "banner-high,banner-normal",
             "native_home_reload_gap_sec" to "30",
             "ad_load_timeout_ms" to "3500",
             "paywall_enabled" to "false",
@@ -118,6 +142,14 @@ class RemoteConfigFlagsTest {
         assertEquals("placement-1", flags.unityInterstitialPlacementId)
         assertEquals("native-1,native-2", flags.admobNativeUnitIds)
         assertFalse(flags.nativeHomeEnabled)
+        assertFalse(flags.nativeLanguage1Enabled)
+        assertEquals("lang1-high,lang1-normal", flags.admobNativeLanguage1UnitIds)
+        assertFalse(flags.nativeLanguage2Enabled)
+        assertEquals("lang2-high,lang2-normal", flags.admobNativeLanguage2UnitIds)
+        assertFalse(flags.nativeOnboardingFullEnabled)
+        assertEquals("onb-high,onb-normal", flags.admobNativeOnboardingUnitIds)
+        assertFalse(flags.bannerHabitDetailEnabled)
+        assertEquals("banner-high,banner-normal", flags.admobBannerHabitDetailUnitIds)
         assertEquals(30L, flags.nativeHomeReloadGapSec)
         assertEquals(3500L, flags.adLoadTimeoutMs)
         assertFalse(flags.paywallEnabled)
@@ -181,7 +213,7 @@ class RemoteConfigFlagsTest {
                 "unknown_key" to "ignored",
             )
         )
-        assertEquals(30, merged.size)
+        assertEquals(38, merged.size)
         assertEquals(false, merged["ads_enabled"])
         assertEquals(true, merged["native_home_enabled"])
         assertEquals(180L, merged["native_home_reload_gap_sec"])

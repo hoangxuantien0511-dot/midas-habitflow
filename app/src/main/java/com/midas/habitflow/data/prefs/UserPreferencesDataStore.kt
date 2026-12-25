@@ -30,5 +30,9 @@ object PreferenceKeys {
     val DEBUG_OVERRIDE_APP_OPEN = stringPreferencesKey("debug_override_app_open")
     val DEBUG_OVERRIDE_REWARDED = stringPreferencesKey("debug_override_rewarded")
     val DEBUG_OVERRIDE_NATIVE_HOME = stringPreferencesKey("debug_override_native_home")
+    val DEBUG_OVERRIDE_NATIVE_LANGUAGE_1 = stringPreferencesKey("debug_override_native_language_1")
+    val DEBUG_OVERRIDE_NATIVE_LANGUAGE_2 = stringPreferencesKey("debug_override_native_language_2")
+    val DEBUG_OVERRIDE_NATIVE_ONBOARDING_FULL = stringPreferencesKey("debug_override_native_onboarding_full")
+    val DEBUG_OVERRIDE_BANNER_HABIT_DETAIL = stringPreferencesKey("debug_override_banner_habit_detail")
     val REMINDER_SCHEDULED_IDS = stringSetPreferencesKey("reminder_scheduled_ids")
 }

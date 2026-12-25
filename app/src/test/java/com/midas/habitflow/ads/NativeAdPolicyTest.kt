@@ -44,4 +44,28 @@ class NativeAdPolicyTest {
         assertEquals(NativeAdDecision.Hide("offline"), decide(online = false))
         assertEquals(NativeAdDecision.Hide("consent_pending"), decide(online = false, consent = AdConsentStatus.UPDATING))
     }
+
+    @Test
+    fun `placement specific flag controls language and onboarding full ads`() {
+        assertEquals(
+            NativeAdDecision.Hide("disabled"),
+            NativeAdPolicy.decide(
+                flags = AppFlags(nativeLanguage1Enabled = false),
+                premium = false,
+                placementEnabled = false,
+                consent = AdConsentStatus.ALLOWED,
+                online = true,
+            ),
+        )
+        assertEquals(
+            NativeAdDecision.Show,
+            NativeAdPolicy.decide(
+                flags = AppFlags(nativeHomeEnabled = false, nativeOnboardingFullEnabled = true),
+                premium = false,
+                placementEnabled = true,
+                consent = AdConsentStatus.ALLOWED,
+                online = true,
+            ),
+        )
+    }
 }
