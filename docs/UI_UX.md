@@ -325,3 +325,20 @@ Kiểm chứng: xem `docs/PROGRESS.md` §20.
 - **Quyền thông báo (Android 13+):** bật switch lần đầu sẽ xin `POST_NOTIFICATIONS`; nếu bị từ chối hoặc thông báo đang tắt ở hệ thống → snackbar `Notifications are off. Turn them on in system settings to get reminders.`.
 - **Settings:** hàng đầu tiên `Notifications` (trạng thái `On`/`Off`, refresh khi resume) mở `Settings.ACTION_APP_NOTIFICATION_SETTINGS`.
 - **Notification:** icon nhỏ `ic_notification` (vector một nét), channel `habit_reminders` (IMPORTANCE_HIGH, tên/mô tả đã dịch), tiêu đề tên habit, body theo streak (`Keep your {0}-day streak going — tap to check in.` hoặc `A tiny win is waiting — tap to check in.`), `BigTextStyle`, `autoCancel`; tap mở `MainActivity` (singleTop) và điều hướng `habit/{id}`. Copy tiếng Anh, đã có bản dịch 16 ngôn ngữ (tổng 212 key).
+
+## 16. Settings redesign + placement native/banner mới (2026-12-25)
+
+### 16.1 Settings
+
+- **`PlanCard`** ở đầu màn: bento card hero — Free dùng nền **lilac**, Pro dùng nền **mint** kèm stamp `PRO`; hiển thị plan hiện tại + CTA `Go Pro`/`Pro demo`; giữ test tag/semantics cũ.
+- **Nhóm `Notifications` + `Language`:** hàng `Notifications` có `StatusPill` `On`/`Off` (refresh khi resume) mở cài đặt thông báo hệ thống; hàng `Language` có icon globe + tên ngôn ngữ hiện tại, mở Language screen.
+- **Nhóm `About`:** `Privacy policy`, `Privacy options` (chỉ hiện khi UMP yêu cầu), `Terms`, `Version`; `SectionTitle("About")`.
+- **Nhóm `Developer`** (chỉ debug build): trạng thái Firebase/flags, `Refresh remote config`, hàng `Ads debug` mở dialog 10 toggle theo placement (`Ads enabled`, `Launch interstitial`, `In-app interstitial`, `App open ad`, `Rewarded ad`, `Native ad on Home`, `Native Language 1`, `Native Language 2 (click)`, `Native Full (Onb 2→3)`, `Banner Habit Detail`) + `Use Remote Config values`; InfoRows thêm 4 dòng unit mới; `Reset onboarding`, `Reset demo entitlement`.
+- **Row style:** icon pastel tròn theo token bento, tiêu đề + subtitle, chevron; giữ nguyên flow/copy/analytics, không đổi contentDescription/test-critical.
+
+### 16.2 Màn hình có ad mới
+
+- **Language screen (first run):** dưới danh sách ngôn ngữ + CTA `Start now` có **native card slot 1** (`language_native_1`, floor `high`); khi người dùng chạm chọn ngôn ngữ lần đầu, slot **crossfade sang slot 2** (`language_native_2`, preload sẵn, floor `normal`). Ad nằm trong layout, không che CTA; popup AdMob Native Validator (test ad) đã được tắt để không che nút `Start now`.
+- **Onboarding — bước 2→3:** sau khi bấm `Continue` ở bước `Pick your first habits`, hiện **full-screen native overlay** `onboarding_native_full` (nền tối mờ phủ màn hình, card native với badge `Ad`, media 16:9, icon, headline/body, CTA `INSTALL`, nút `Close` góc trên). Chỉ hiện khi ad ready + consent + online + chưa Premium + cờ bật; nếu chưa sẵn sàng thì đi thẳng sang bước `ready`. Đóng overlay → vào bước `ready`.
+- **Habit detail:** **anchored adaptive banner** `habit_detail_banner` gắn `Scaffold.bottomBar` (dưới nội dung, không đè lịch sử/nút), shimmer khi load, teardown khi rời màn; hiển thị `Test Ad` với test unit ID.
+- **Home collapse native:** palette-aware light/dark (`rememberAdPalette()`), media `FIT_CENTER`, thẻ lớn overlay + strip dưới bottom nav như §13; màu surface/border/badge/shimmer theo theme thay vì tối hard-code.
