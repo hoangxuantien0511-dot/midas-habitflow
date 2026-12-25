@@ -147,7 +147,12 @@ class AdsInitializer @Inject constructor(
             val startedInit = runCatching {
                 MobileAds.initialize(
                     appContext,
-                    InitializationConfig.Builder(appId).build(),
+                    // Native Validator overlay (test ads only) covered the Language screen CTA.
+                    // Verified "No implementation issues found" first; disable the popup in favor of
+                    // a clean first-run layout.
+                    InitializationConfig.Builder(appId)
+                        .setNativeValidatorDisabled()
+                        .build(),
                 ) {
                     mainHandler.post { _status.value = AdConsentStatus.ALLOWED }
                 }
