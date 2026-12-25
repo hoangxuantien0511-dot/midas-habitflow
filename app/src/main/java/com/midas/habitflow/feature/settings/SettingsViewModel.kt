@@ -40,6 +40,10 @@ data class SettingsUiState(
     val annualPrice: String = "$29.99/year",
     val weeklyPrice: String = "$4.99/week",
     val nativeHomeEnabled: Boolean = true,
+    val nativeLanguage1Enabled: Boolean = true,
+    val nativeLanguage2Enabled: Boolean = true,
+    val nativeOnboardingFullEnabled: Boolean = true,
+    val bannerHabitDetailEnabled: Boolean = true,
     val adUnitSource: String = "test",
     val consentStatus: AdConsentStatus = AdConsentStatus.NOT_STARTED,
     val privacyOptionsRequired: Boolean = false,
@@ -101,11 +105,19 @@ class SettingsViewModel @Inject constructor(
             annualPrice = flags.paywallAnnualPrice,
             weeklyPrice = flags.paywallWeeklyPrice,
             nativeHomeEnabled = flags.nativeHomeEnabled,
+            nativeLanguage1Enabled = flags.nativeLanguage1Enabled,
+            nativeLanguage2Enabled = flags.nativeLanguage2Enabled,
+            nativeOnboardingFullEnabled = flags.nativeOnboardingFullEnabled,
+            bannerHabitDetailEnabled = flags.bannerHabitDetailEnabled,
             adUnitSource = if (listOf(
                     flags.admobInterstitialUnitId,
                     flags.admobAppOpenUnitId,
                     flags.admobRewardedUnitId,
                     flags.admobNativeUnitIds,
+                    flags.admobNativeLanguage1UnitIds,
+                    flags.admobNativeLanguage2UnitIds,
+                    flags.admobNativeOnboardingUnitIds,
+                    flags.admobBannerHabitDetailUnitIds,
                 ).all { it.isBlank() }
             ) {
                 "test"
@@ -175,6 +187,22 @@ class SettingsViewModel @Inject constructor(
 
     fun setNativeHomeOverride(value: Boolean) {
         viewModelScope.launch { debugAdOverrides.setNativeHomeEnabled(value) }
+    }
+
+    fun setNativeLanguage1Override(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setNativeLanguage1Enabled(value) }
+    }
+
+    fun setNativeLanguage2Override(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setNativeLanguage2Enabled(value) }
+    }
+
+    fun setNativeOnboardingFullOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setNativeOnboardingFullEnabled(value) }
+    }
+
+    fun setBannerHabitDetailOverride(value: Boolean) {
+        viewModelScope.launch { debugAdOverrides.setBannerHabitDetailEnabled(value) }
     }
 
     fun clearAdOverrides() {
