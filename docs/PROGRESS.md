@@ -1015,7 +1015,9 @@ PO yêu cầu làm tiếp các placement theo hướng Mixora (native ở Langua
 - `192ef31` — `feat(settings): redesign Settings screen and expose new placement overrides` (`SettingsScreen.kt` +485/−72, `SettingsViewModel.kt` +28)
 - `515033a` — `fix(ads): disable GMA native validator overlay on test ads` (`AdsInitializer.kt`)
 - `ec71257` — `chore(dist): update debug APK with new placements and validator fix` (`dist/habitflow-debug.apk` + `.sha256`)
-- commit docs này (số liệu bên dưới) + ghi nhận push.
+- `5d85033` — `docs: record 2026-12-25 ad placements, Settings redesign, validator fix and new APK` (13 file tài liệu).
+
+**Push (2026-12-25, PO duyệt "commit và push cho tôi đi"):** `git push origin main` → `5198508..5d85033  main -> main`; `git ls-remote origin refs/heads/main` = `5d85033b140752dd0039b0cd4d27311b903b1616`; kiểm tra `origin/main`: 232 file tracked, không có `google-services.json`/`factory/`/`local.properties`/PDF/keystore; `origin/main:dist/habitflow-debug.apk` 27,837,317 bytes, `dist/habitflow-debug.apk.sha256` = `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9 *habitflow-debug.apk` khớp APK local. Sau đó có thêm commit tài liệu ghi nhận push (hash mới nhất: `git log -1`).
 
 ### 31.1 Thay đổi
 

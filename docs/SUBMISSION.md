@@ -2,7 +2,7 @@
 
 Ngày chuẩn bị: 2026-12-23 · Cập nhật: 2026-12-25 (placement mở rộng + Settings redesign + fix validator) · Deadline nộp: **12h00 ngày 26/12/2026** · Nguồn: `.qoder/skills/release/SKILL.md`, `docs/REQUIREMENTS.md` (R14–R16), PDF đề bài.
 
-> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; push ban đầu `fd60038`, `fa2192e` sau nâng cấp). **Đã push nâng cấp (PO duyệt, 2026-12-24):** `2b0a31b..fa2192e` (`fe86ccd` thêm Gradle version catalog + nâng toàn bộ thư viện, `fa2192e` docs), APK khi đó **27,738,761 bytes** / SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` — chi tiết `docs/PROGRESS.md` §30. **Cập nhật 2026-12-25 (PO duyệt "commit và push cho tôi đi"):** thêm placement native Language 1/2, native full-screen Onboarding 2→3, banner Habit Detail, Home collapse palette-aware, Settings redesign, tắt popup Native Validator → commit `00767b0`, `192ef31`, `515033a`, `ec71257` + docs; APK mới **27,837,317 bytes** / SHA-256 `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9`; clean build **231 unit pass / 13 connected pass / lint 0 error, 7 warning, 2 hint** — chi tiết `docs/PROGRESS.md` §31. **Còn lại:** PO publish lại Remote Config **38 key** lên Firebase Console (Console còn 30 key cũ; 8 key mới đang dùng default local), cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
+> **Trạng thái:** phần kỹ thuật + APK + Firebase thật đã xong. **Đã push GitHub public ngày 2026-12-24:** https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; push ban đầu `fd60038`, `fa2192e` sau nâng cấp). **Đã push nâng cấp (PO duyệt, 2026-12-24):** `2b0a31b..fa2192e` (`fe86ccd` thêm Gradle version catalog + nâng toàn bộ thư viện, `fa2192e` docs), APK khi đó **27,738,761 bytes** / SHA-256 `4ec43b83592b104f89670177dc0a1370a281b4eaa77024ab4953ea1b3fd90168` — chi tiết `docs/PROGRESS.md` §30. **Cập nhật 2026-12-25 (PO duyệt "commit và push cho tôi đi"):** thêm placement native Language 1/2, native full-screen Onboarding 2→3, banner Habit Detail, Home collapse palette-aware, Settings redesign, tắt popup Native Validator → commit `00767b0`, `192ef31`, `515033a`, `ec71257` + docs `5d85033`, **đã push `main`** ngày 2026-12-25 (`5198508..5d85033`); APK mới **27,837,317 bytes** / SHA-256 `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9`; clean build **231 unit pass / 13 connected pass / lint 0 error, 7 warning, 2 hint** — chi tiết `docs/PROGRESS.md` §31. **Còn lại:** PO publish lại Remote Config **38 key** lên Firebase Console (Console còn 30 key cũ; 8 key mới đang dùng default local), cấp quyền Firebase Viewer cho evaluator (cần email Google) và gửi email nộp bài (cần PO xác nhận họ tên/SĐT + duyệt nội dung email).
 
 ## 1. Thông tin còn thiếu — PO điền trước khi thực hiện
 
@@ -61,7 +61,7 @@ cp app/build/outputs/apk/debug/app-debug.apk dist/habitflow-debug.apk
 - [x] Clone sạch commit `fe86ccd` (không `google-services.json`/`local.properties`): `testDebugUnitTest assembleDebug` **BUILD SUCCESSFUL in 1m 21s**, 227 unit pass, APK dev fallback 27,736,657 bytes — 2026-12-24 (§30). **Chưa chạy lại clone sạch cho commit 2026-12-25.**
 - [x] Secret scan sạch — 2026-12-25 (`app/google-services.json` thật nằm ngoài git; chỉ còn AdMob test ID công khai)
 - [x] Push commit nâng cấp lên GitHub `main` + chạy lại secret scan ngay trước khi push — 2026-12-24 (PO duyệt; `2b0a31b..fa2192e`; remote sạch)
-- [ ] Push commit 2026-12-25 (`00767b0`, `192ef31`, `515033a`, `ec71257` + docs) lên GitHub `main` — PO đã duyệt "commit và push cho tôi đi" (2026-12-25), thực hiện ngay sau khi cập nhật tài liệu
+- [x] Push commit 2026-12-25 (`00767b0`, `192ef31`, `515033a`, `ec71257` + docs `5d85033`) lên GitHub `main` — 2026-12-25 (PO duyệt "commit và push cho tôi đi"): `5198508..5d85033  main -> main`; `origin/main` = `5d85033b140752dd0039b0cd4d27311b903b1616`; remote 232 file, không có `google-services.json`/`factory/`/`local.properties`/PDF/keystore; `dist/habitflow-debug.apk.sha256` trên remote khớp `ac55186b…` (xem `docs/PROGRESS.md` §31)
 
 ## 3. Push GitHub — ĐÃ HOÀN THÀNH (2026-12-24)
 
@@ -104,7 +104,7 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 - [x] Clone sạch kiểm tra: không secret, checksum APK OK, README + `docs/PRODUCT_NOTES.md` + `dist/` hiển thị; build sạch + 227 unit test pass (`docs/PROGRESS.md` §29)
 - [x] Ghi link repo thật vào email (thay `<REPO_URL>`)
 - [x] Push commit nâng cấp (`fe86ccd` + docs `fa2192e`) lên GitHub `main` — 2026-12-24 (PO duyệt): `2b0a31b..fa2192e`, `origin/main` = `fa2192e`; tree remote sạch (không `google-services.json`/`factory/`/`local.properties`/PDF), `gradle/libs.versions.toml` có trên remote, `dist/habitflow-debug.apk.sha256` khớp hash mới
-- [ ] Push commit 2026-12-25 (placement mở rộng + Settings redesign + fix validator + APK mới + docs) lên GitHub `main` — PO đã duyệt ngày 2026-12-25; verify `origin/main`, remote tree sạch, `dist/habitflow-debug.apk.sha256` khớp `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9`
+- [x] Push commit 2026-12-25 (placement mở rộng + Settings redesign + fix validator + APK mới + docs) lên GitHub `main` — 2026-12-25 (PO duyệt): `5198508..5d85033`; `origin/main` sạch, `dist/habitflow-debug.apk.sha256` = `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9 *habitflow-debug.apk` (232 file tracked; không `google-services.json`/`factory/`/`local.properties`/PDF/keystore). Ghi chú: commit tài liệu ghi nhận push nằm sau `5d85033`.
 - [ ] PO duyệt nội dung email cuối cùng (họ tên/SĐT/trạng thái Firebase Viewer) trước khi gửi
 
 ## 4. Firebase access cho evaluator (PO thực hiện trên Firebase Console)
@@ -303,7 +303,7 @@ Best regards,
 - Kiểm tra deadline: gửi xong **trước 12h00 ngày 26/12/2026**, nên gửi sớm trong ngày 25/12 để có buffer.
 
 - [x] Đã push + verify repo sạch (`docs/PROGRESS.md` §29)
-- [ ] Đã push commit 2026-12-25 + verify `origin/main` + `dist/habitflow-debug.apk.sha256` khớp hash mới
+- [x] Đã push commit 2026-12-25 + verify `origin/main` + `dist/habitflow-debug.apk.sha256` khớp hash mới
 - [ ] Đã publish lại Remote Config 38 key trên Firebase Console
 - [ ] Đã cấp Firebase Viewer cho evaluator + đã ghi rõ trong email
 - [ ] Đã gửi email + lưu bằng chứng
