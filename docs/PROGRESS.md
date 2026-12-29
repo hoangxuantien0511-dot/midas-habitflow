@@ -1,6 +1,6 @@
 # Progress — HabitFlow
 
-Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ngày + push GitHub public + nâng cấp toolchain/Gradle version catalog) · Người cập nhật: Lead Orchestrator (Qoder)
+Cập nhật lần cuối: 2026-12-29 (Language screen compact + APK mới + tài liệu phỏng vấn Round 3; build/APK 2026-12-25) · Người cập nhật: Lead Orchestrator (Qoder)
 
 ## 1. Trạng thái tổng quan
 
@@ -11,7 +11,7 @@ Cập nhật lần cuối: 2026-12-24 (Firebase thật + nhắc nhở hằng ng�
 | Phase 2 — Core UX | **DONE — PO đã duyệt** | Onboarding, Home, create/edit/archive, check-in, habit detail, Insights, Settings, mock paywall UI; xem §12 |
 | Phase 3 — Monetization & Firebase | **DONE — PO đã duyệt** | GMA Next-Gen Preloading interstitial, multi-network router, mock paywall, Remote Config + Analytics + dev fallback; **Firebase thật kiểm chứng 2026-12-24** (§28) |
 | Phase 4 — QA & Hardening | **DONE — PO đã duyệt** | Unit/UI/manual matrix, timezone/offline/dark/font 200%/accessibility; xem §14 |
-| Phase 5 — Release & Submission | **GitHub public DONE — còn Firebase Viewer + email** | Repo public https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; commit tại thời điểm kiểm tra `fd60038`, §29); APK + checksum + README + product notes + secret scan + Firebase thật xong; **chưa cấp Firebase Viewer cho evaluator, chưa gửi email nộp bài** |
+| Phase 5 — Release & Submission | **GitHub public DONE — còn Firebase Viewer + email** | Repo public https://github.com/hoangxuantien0511-dot/midas-habitflow (nhánh `main`; commit code/APK mới nhất `c4ebd49`, §32; lịch sử push bắt đầu §29); APK + checksum + README + product notes + secret scan + Firebase thật xong; **chưa cấp Firebase Viewer cho evaluator, chưa gửi email nộp bài** |
 
 **Gate hiện tại:** P5.4 mới xong phần push GitHub public; còn chờ PO cung cấp email Google của evaluator để cấp quyền Firebase Viewer và duyệt nội dung email + gửi email nộp bài tới `hr@midasstudio.app`. Deadline nộp: **12h00 ngày 26/12/2026**.
 
@@ -1049,3 +1049,43 @@ PO yêu cầu làm tiếp các placement theo hướng Mixora (native ở Langua
 - Chưa kiểm chứng: dark mode/font 200%/rotation/TalkBack cho native Language, overlay onboarding full-screen và banner Habit Detail; Language slot 2 crossfade khi tap ngôn ngữ (đã có code + test policy, chưa quay lại kiểm tra trên emulator trong phiên này); nhánh fail/disabled/offline/premium của 4 placement mới trên UI (đã có `NativeAdPolicy` + unit test); Home collapse giữ strip khi đổi tab trên APK mới; ad native/banner thật không có validator.
 - Các luồng cũ (timezone bay, reminder, EEA UMP, process death, 20 habit perf, clone sạch không `google-services.json` từ commit mới) chưa chạy lại trên APK này; instrumented 13/13 pass trong clean build.
 - Firebase Viewer cho evaluator + email nộp bài vẫn chờ PO (xem `docs/SUBMISSION.md`).
+
+## 32. Language screen compact layout + APK mới + interview prep (code/APK 2026-12-25, docs 2026-12-29, đã có trên GitHub `main`)
+
+PO yêu cầu làm gọn màn Language (giống Mixora: nhiều ngôn ngữ hiện ngay trên màn đầu, CTA gọn, vẫn giữ native ad). Code/APK đã commit và có trên `main` từ 2026-12-25; tài liệu + `docs/INTERVIEW_PREP.md` (chuẩn bị Round 3 phỏng vấn 11h00 31/12/2026) cập nhật ngày 2026-12-29.
+
+### 32.1 Thay đổi
+
+- **`LanguageScreen.kt` compact (`c3c0b2e`, +131/−41):**
+  - First run: bỏ hero header lớn → `Spacer(10.dp)` + tiêu đề `Choose your language` **26sp/30sp Black**, subtitle **13sp/17sp Medium**, khoảng cách 6dp trước danh sách.
+  - Danh sách: `LazyVerticalGrid` **2 cột** (spacing 8dp) — hàng `Default language` full-width (`GridItemSpan(maxLineSpan)`), 17 ngôn ngữ còn lại dạng tile 2 cột (tên tiếng Anh 13sp/17sp SemiBold/Black, tên bản ngữ 11sp/14sp Medium, `maxLines=1`, `TextOverflow.Ellipsis`), tile bo 16dp, `heightIn(min=48.dp)`, padding 12/6dp.
+  - Hàng `Default language`: bo 16dp, min cao 48dp, padding 14/8dp; check tròn 18dp gộp trong `SelectedCheck()`.
+  - CTA `Start now` / `Apply`: `minHeight=48.dp`, `verticalPadding=10.dp`, `horizontalPadding=16.dp`, chữ 15sp/18sp ExtraBold; vẫn `AnimatedVisibility` khi đã chọn ở first-run.
+  - Native ad `LanguageNativeAdSlot` giữ nguyên logic/slot 1→2 crossfade, chỉ giảm padding trên từ 8dp → **6dp**.
+  - Settings variant (`firstRun=false`): giữ header Back 48dp + `headlineSmall` `Language`, grid 2 cột, CTA `Apply` luôn hiện; giữ nguyên `Role.RadioButton`, `semantics { selected }`, nội dung `tr(...)`, analytics/native ad/RC.
+- **Không đổi:** flow chọn ngôn ngữ/`language_code` DataStore, 18 ngôn ngữ, 212 i18n keys, native dual slot + onboarding full-screen preload, test-critical semantics (`Back`, `Start now`, `Apply`), analytics events.
+
+### 32.2 Bằng chứng kiểm chứng (2026-12-25)
+
+| Hạng mục | Kết quả |
+|---|---|
+| Clean build (`.\gradlew.bat --stop`; `.\gradlew.bat clean testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug --console=plain`, JDK 17, có `app/google-services.json` thật) | **BUILD SUCCESSFUL in 3m 48s**, 99 tasks |
+| `testDebugUnitTest` | **32 XML suite, 231 test, 0 failure/0 error/0 skipped** |
+| `connectedDebugAndroidTest` | **13 test, 0 failure/0 error/0 skipped** trên `Pixel_4(AVD) - 17` (`emulator-5554`, API 37) |
+| `lintDebug` | **0 error, 7 warning, 2 hint** (không đổi so với §31) |
+| `assembleDebug` + `dist` | APK **27,837,317 bytes**, SHA-256 `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230`; `dist/habitflow-debug.apk` + `.sha256` cập nhật; `(cd dist && sha256sum -c habitflow-debug.apk.sha256)` → `habitflow-debug.apk: OK`; artifact `app/build/outputs/apk/debug/app-debug.apk` cùng hash |
+| Manual emulator (`emulator-5554`, cài `dist` APK) | Language light: tiêu đề 1 dòng, grid 2 cột thấy 10+ ngôn ngữ phía trên ad, native ad vẫn hiển thị; dark mode render đúng; tap `English` → `Start now` vào onboarding; Settings → Language → `العربية` + `Apply` → RTL Arabic; sau đó reset emulator (light mode + clear app data) |
+
+### 32.3 Commit & push
+
+- `c3c0b2e` — `feat(language): compact Language screen layout` (`LanguageScreen.kt`)
+- `c4ebd49` — `chore(dist): update debug APK for compact Language screen` (`dist/habitflow-debug.apk`, `.sha256`)
+- Đã kiểm tra `git ls-remote origin refs/heads/main` = `c4ebd49dc614bf0a48d059d90cb7c0b614f4557b` (2 commit code/APK đã có trên `main`).
+- Commit tài liệu (§32 + `docs/UI_UX.md` + hash mới các file + `docs/INTERVIEW_PREP.md`) và push được ghi nhận sau khi push.
+
+### 32.4 Chưa kiểm chứng / giới hạn
+
+- Font 200%, rotation, TalkBack cho Language grid 2 cột mới.
+- Language slot 2 crossfade khi tap ngôn ngữ lần đầu trên UI (mới có code + unit test policy).
+- Clone sạch từ commit mới (không `google-services.json`) và các luồng cũ (timezone bay, reminder, EEA UMP, process death, 20 habit) trên APK mới; instrumented 13/13 pass trong clean build.
+- Firebase Console mới publish 30/38 RC key (8 key placement mới dùng default local); DebugView chưa kiểm chứng; Firebase Viewer + email nộp bài chờ PO.
