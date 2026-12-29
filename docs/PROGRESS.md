@@ -1083,6 +1083,7 @@ PO yêu cầu làm gọn màn Language (giống Mixora: nhiều ngôn ngữ hi�
 - `b1df10a` — `docs: record compact Language screen, APK hash and Round 3 interview prep` (12 file docs: README, AGENTS, PROGRESS, UI_UX, ADS_PLAN, SUBMISSION, FIREBASE_SETUP, ARCHITECTURE, PRODUCT_NOTES, IMPLEMENTATION_PLAN, TEST_PLAN + `docs/INTERVIEW_PREP.md` 514 dòng)
 - **Push (2026-12-29, PO duyệt "làm đi" cho cả 2 việc):** `git push origin main` → `c4ebd49..b1df10a  main -> main`; `git ls-remote origin refs/heads/main` = `b1df10a07c51ac816756d328e0530e253acbb805`; `git rev-parse HEAD` = `origin/main` = `b1df10a07c51ac816756d328e0530e253acbb805`.
 - **Kiểm tra remote `origin/main`:** 233 file tracked; `docs/INTERVIEW_PREP.md`, `gradle/libs.versions.toml`, `dist/habitflow-debug.apk` + `.sha256`, `docs/PROGRESS.md` đều có mặt; **không có** `google-services.json`, `factory/`, `local.properties`, `*.pdf`, keystore, `.env`; `git show origin/main:dist/habitflow-debug.apk.sha256` = `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230 *habitflow-debug.apk` (khớp APK local). Secret scan các file docs vừa sửa sạch (chỉ còn tham chiếu tên file + AdMob test ID công khai).
+- **Follow-up docs (2026-12-29):** commit `eaf054b` (`docs: record verified push b1df10a on main`) ghi nhận push trên và push tiếp lên `main`; remote tối thiểu đã kiểm tra là `eaf054b` (sau commit này remote tiến thêm 1 commit docs, không đổi code/APK/checksum).
 
 ### 32.4 Chưa kiểm chứng / giới hạn
 
