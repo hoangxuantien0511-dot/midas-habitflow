@@ -62,6 +62,7 @@ cp app/build/outputs/apk/debug/app-debug.apk dist/habitflow-debug.apk
 - [x] Secret scan sạch — 2026-12-25 (`app/google-services.json` thật nằm ngoài git; chỉ còn AdMob test ID công khai)
 - [x] Push commit nâng cấp lên GitHub `main` + chạy lại secret scan ngay trước khi push — 2026-12-24 (PO duyệt; `2b0a31b..fa2192e`; remote sạch)
 - [x] Push commit 2026-12-25 (`00767b0`, `192ef31`, `515033a`, `ec71257` + docs `5d85033`) lên GitHub `main` — 2026-12-25 (PO duyệt "commit và push cho tôi đi"): `5198508..5d85033  main -> main`; `origin/main` = `5d85033b140752dd0039b0cd4d27311b903b1616`; remote 232 file, không có `google-services.json`/`factory/`/`local.properties`/PDF/keystore; `dist/habitflow-debug.apk.sha256` trên remote khớp `ac55186b…` (xem `docs/PROGRESS.md` §31)
+- [x] Push commit Language compact (`c3c0b2e` code, `c4ebd49` APK) + docs `b1df10a` lên GitHub `main` — 2026-12-29 (PO duyệt): `c4ebd49..b1df10a  main -> main`; `origin/main` = `b1df10a07c51ac816756d328e0530e253acbb805`; remote 233 file, không có `google-services.json`/`factory/`/`local.properties`/PDF/keystore; `dist/habitflow-debug.apk.sha256` trên remote = `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230 *habitflow-debug.apk`; có `docs/INTERVIEW_PREP.md` (xem `docs/PROGRESS.md` §32)
 
 ## 3. Push GitHub — ĐÃ HOÀN THÀNH (2026-12-24)
 
@@ -105,6 +106,7 @@ gh repo view hoangxuantien0511-dot/midas-habitflow --web
 - [x] Ghi link repo thật vào email (thay `<REPO_URL>`)
 - [x] Push commit nâng cấp (`fe86ccd` + docs `fa2192e`) lên GitHub `main` — 2026-12-24 (PO duyệt): `2b0a31b..fa2192e`, `origin/main` = `fa2192e`; tree remote sạch (không `google-services.json`/`factory/`/`local.properties`/PDF), `gradle/libs.versions.toml` có trên remote, `dist/habitflow-debug.apk.sha256` khớp hash mới
 - [x] Push commit 2026-12-25 (placement mở rộng + Settings redesign + fix validator + APK mới + docs) lên GitHub `main` — 2026-12-25 (PO duyệt): `5198508..5d85033`; `origin/main` sạch, `dist/habitflow-debug.apk.sha256` = `ac55186b709b9f33af807eab9c83ae94db5cf3b743ddeeffc282d706a45fe3c9 *habitflow-debug.apk` (232 file tracked; không `google-services.json`/`factory/`/`local.properties`/PDF/keystore). Ghi chú: commit tài liệu ghi nhận push nằm sau `5d85033`.
+- [x] Push commit Language compact + docs phỏng vấn (`c3c0b2e`, `c4ebd49`, `b1df10a`) lên GitHub `main` — 2026-12-29: `c4ebd49..b1df10a`; `origin/main` = `b1df10a07c51ac816756d328e0530e253acbb805`; 233 file tracked, không có `google-services.json`/`factory/`/`local.properties`/PDF/keystore; `dist/habitflow-debug.apk.sha256` = `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230 *habitflow-debug.apk`; `docs/INTERVIEW_PREP.md` có trên remote.
 - [ ] PO duyệt nội dung email cuối cùng (họ tên/SĐT/trạng thái Firebase Viewer) trước khi gửi
 
 ## 4. Firebase access cho evaluator (PO thực hiện trên Firebase Console)
@@ -303,7 +305,7 @@ Best regards,
 - Kiểm tra deadline: gửi xong **trước 12h00 ngày 26/12/2026**, nên gửi sớm trong ngày 25/12 để có buffer.
 
 - [x] Đã push + verify repo sạch (`docs/PROGRESS.md` §29)
-- [x] Đã push commit 2026-12-25 + verify `origin/main` + `dist/habitflow-debug.apk.sha256` khớp hash mới (placement mở rộng: `ac55186b…`; Language compact: `2d338aa6…`, commit `c3c0b2e` + `c4ebd49`)
+- [x] Đã push commit 2026-12-25 + verify `origin/main` + `dist/habitflow-debug.apk.sha256` khớp hash mới (placement mở rộng: `ac55186b…`; Language compact: `2d338aa6…`, commit `c3c0b2e` + `c4ebd49`; docs `b1df10a` push 2026-12-29, remote `b1df10a07c51ac816756d328e0530e253acbb805`, 233 file sạch)
 - [ ] Đã publish lại Remote Config 38 key trên Firebase Console
 - [ ] Đã cấp Firebase Viewer cho evaluator + đã ghi rõ trong email
 - [ ] Đã gửi email + lưu bằng chứng

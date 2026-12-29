@@ -1076,12 +1076,13 @@ PO yêu cầu làm gọn màn Language (giống Mixora: nhiều ngôn ngữ hi�
 | `assembleDebug` + `dist` | APK **27,837,317 bytes**, SHA-256 `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230`; `dist/habitflow-debug.apk` + `.sha256` cập nhật; `(cd dist && sha256sum -c habitflow-debug.apk.sha256)` → `habitflow-debug.apk: OK`; artifact `app/build/outputs/apk/debug/app-debug.apk` cùng hash |
 | Manual emulator (`emulator-5554`, cài `dist` APK) | Language light: tiêu đề 1 dòng, grid 2 cột thấy 10+ ngôn ngữ phía trên ad, native ad vẫn hiển thị; dark mode render đúng; tap `English` → `Start now` vào onboarding; Settings → Language → `العربية` + `Apply` → RTL Arabic; sau đó reset emulator (light mode + clear app data) |
 
-### 32.3 Commit & push
+### 32.3 Commit & push (đã push + verify remote 2026-12-29)
 
 - `c3c0b2e` — `feat(language): compact Language screen layout` (`LanguageScreen.kt`)
 - `c4ebd49` — `chore(dist): update debug APK for compact Language screen` (`dist/habitflow-debug.apk`, `.sha256`)
-- Đã kiểm tra `git ls-remote origin refs/heads/main` = `c4ebd49dc614bf0a48d059d90cb7c0b614f4557b` (2 commit code/APK đã có trên `main`).
-- Commit tài liệu (§32 + `docs/UI_UX.md` + hash mới các file + `docs/INTERVIEW_PREP.md`) và push được ghi nhận sau khi push.
+- `b1df10a` — `docs: record compact Language screen, APK hash and Round 3 interview prep` (12 file docs: README, AGENTS, PROGRESS, UI_UX, ADS_PLAN, SUBMISSION, FIREBASE_SETUP, ARCHITECTURE, PRODUCT_NOTES, IMPLEMENTATION_PLAN, TEST_PLAN + `docs/INTERVIEW_PREP.md` 514 dòng)
+- **Push (2026-12-29, PO duyệt "làm đi" cho cả 2 việc):** `git push origin main` → `c4ebd49..b1df10a  main -> main`; `git ls-remote origin refs/heads/main` = `b1df10a07c51ac816756d328e0530e253acbb805`; `git rev-parse HEAD` = `origin/main` = `b1df10a07c51ac816756d328e0530e253acbb805`.
+- **Kiểm tra remote `origin/main`:** 233 file tracked; `docs/INTERVIEW_PREP.md`, `gradle/libs.versions.toml`, `dist/habitflow-debug.apk` + `.sha256`, `docs/PROGRESS.md` đều có mặt; **không có** `google-services.json`, `factory/`, `local.properties`, `*.pdf`, keystore, `.env`; `git show origin/main:dist/habitflow-debug.apk.sha256` = `2d338aa6ad7a2f4fdc8fbbf9432adb0aa3e04ce91490ccca08311bdf590bb230 *habitflow-debug.apk` (khớp APK local). Secret scan các file docs vừa sửa sạch (chỉ còn tham chiếu tên file + AdMob test ID công khai).
 
 ### 32.4 Chưa kiểm chứng / giới hạn
 
